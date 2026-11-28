@@ -8795,6 +8795,52 @@ typecheck` 7 of 7 in 2.81 s (`TYPECHECK_EXIT=0`); `pnpm test` 7 of 7 in
   last run is the one that exercises `@vitest/mocker` at its new version.
 - The install itself reported `+36 -37` packages across 10 workspace projects.
 
+### S26-70 - the target-size ratchet was red, and the prune it prescribes could not clear it (2026-11-28)
+
+`scripts/check-target-size.ps1` reported `target/debug` at 26.31 GB against a
+24.00 GB budget, with `build_script_build` holding 12 incremental units against
+a budget of 10. The remedy the gate itself names is `-Prune`, and that removed
+nothing - which is the interesting part of this row, because the gate was
+telling the truth about the remedy and lying about the state.
+
+- The prune cutoff is the later of _now minus `-StaleDays`_ and the last change
+  to `Cargo.lock` or `rust-toolchain.toml`. The dependency graph had been
+  touched earlier the same day, so every unit present was legitimately younger
+  than the cutoff. Both `-Prune` at the 7-day default and `-Prune -StaleDays 1`
+  printed `Pruned 0 incremental units unused since 2026-11-28 13:54, 0 MB.`,
+  the same timestamp, because in each case the window was not what set it.
+- That printed timestamp is the tell and it is worth reading before believing
+  the advice: when the cutoff names today, nothing is stale, and a second run
+  with a shorter window will say the same thing.
+- What was over budget was live compile state rather than growth. `deps` at
+  15.63 GB is the dependency graph this workspace genuinely has; the 5.86 GB of
+  incremental units were the residue of a day of repeated builds across 14
+  crates, which is exactly what a shared clone that several agents build in
+  looks like.
+
+The closing move is the second form the gate names, `-Prune -StaleDays 0`,
+which is safe by construction: deleting an incremental unit never forces a
+rebuild, it only removes a head start. It was run with no `cargo`, `rustc`,
+`clippy-driver` or `rust-analyzer` process alive and the agentq build queue
+reported idle for vitals, which is the condition that makes removing live units
+safe, and it went through the script that owns the budget rather than a hand
+deletion, so the record says what was removed.
+
+The budget was not raised, deliberately. `size-budget.json` is the ratchet that
+caught real runaway growth in this clone before (90.8 GB of `target/debug`, 14
+units for a single crate), and raising `targetDebugBytes` on the strength of one
+measurement would disarm it for a genuine regression.
+
+#### Verification log
+
+- Before: `target/debug: 26,31 GB` - incremental 5.86, deps 15.63, build 2.26,
+  examples 1.66 - `most incremental units: build_script_build x12`, exit 1.
+- `-Prune` and `-Prune -StaleDays 1` each pruned 0 units and 0 MB.
+- `-Prune -StaleDays 0` pruned 284 units and 5.86 GB; after it `target/debug` is
+  20.45 GB with incremental at 0 MB, and the gate prints `Within budget.` and
+  exits 0.
+- No source file was changed to make this pass.
+
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
 Decided with the owner (ADR 0031): public repository, beta version, no code
