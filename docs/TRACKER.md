@@ -8183,10 +8183,26 @@ of it reached a channel and 1.6.0 is where it ships.
 - `cargo test -p vitals-server --test openapi`: 4 passed, 0 failed.
 - `scripts/check-tracker.ps1`: 0 problem(s) over 369 records.
 - `scripts/check-drift.ps1`: 0 failure(s), 0 warning(s).
-- Open: the tag, the two update-proof run ids, the package-manager hashes,
-  the MSIX upload, and the per-user install of 1.6.0. The one red gate is
-  `rust: target size budget` on the shared build machine own cargo cache
-  (26.57 GB of target/debug against a 24.00 GB budget), not this tree.
+- **Released 2026-11-28.** The tag `v1.6.0` is on `0f40574` and its `Release`
+  run `46180400418` published at `2026-11-28T20:37:40Z` with every job at
+  `success` except `Rehearse publish`, which is skipped by design. Scoop,
+  Chocolatey, winget (`microsoft/winget-pkgs#491994`, created 20:38:07Z), npm
+  and Google Play all came from that run, and `Read the published Windows
+artefacts back` read the published binaries for both architectures.
+- `main` at `a419851`: CI run `46194345911` is green on every job, including
+  `Build installer` and `End-to-end (web)`, with only `Android (apps)`
+  skipped. Both update proofs succeeded - `46194357857` for the legacy scope
+  and `46194361452` for the user scope, the second printing `ok  the copy that
+started in Program Files now updates itself per user (read 1.6.0)`.
+- The MSIX packages were built by run `46182616973` and are in Store
+  certification (`S26-29`). The screenshots are the one gap: see `S26-68`.
+- This machine runs 1.6.0:
+  `%LOCALAPPDATA%\Programs\Vitals\vitals-desktop.exe` reports
+  `ProductVersion` and `FileVersion` `1.6.0`, and the `HKCU` Add/Remove entry
+  reads `Vitals 1.6.0`.
+- Still red, for the machine's own reason and not this tree's:
+  `rust: target size budget` (26.57-26.63 GB of `target/debug` against a
+  24.00 GB budget), which is the shared build machine's cargo cache.
 
 ### S26-60 - the installer installs per-user, and the program lands in Programs rather than in the folder its data lives in (2026-11-28)
 
@@ -8644,6 +8660,73 @@ installed at the user path, reports 1.5.0` and `ok  the per-user copy stayed
 per user and reports 1.6.0`. Both ended `update proof passed: 1.5.0 -> 1.6.0`.
 - The behaviour is written up in `docs/releasing.md`, so the next release's
   checklist describes the runs that exist rather than the ones it used to have.
+
+### S26-67 - one a11y run failed on a dialog axe could not find, and twelve runs have not repeated it (2026-11-28)
+
+`End-to-end (web)` failed once on the diagnosis dialog, and the failure text
+reads like a product defect while the code says otherwise: axe reports
+`No elements found for include in page Context` for
+`include: '[role="dialog"]'`, which is what a selector that matched nothing
+produces, not a violation. The test is not subtle about what it expects - the
+lines before the scan assert the dialog is visible and that it names
+`chrome.exe` - so the tree was there and then was not.
+
+The dialog is mounted only while `activeDiagnosis` is not `null`, and its open
+state is one boolean Radix reads through `onOpenChange`, so a dismiss event
+arriving in that window (Escape, a press outside, focus leaving the layer)
+unmounts the tree and leaves axe with nothing to scan. That is the mechanism
+that fits, and it is not claimed as the cause.
+
+- No change was made, deliberately. A retry around the scan would hide the
+  class of defect this suite exists to catch, and the guarantee worth keeping
+  is that the dialog is on screen when axe looks at it.
+- The rate is one failure in thirteen cloud runs of `e2e/a11y.spec.ts`, the
+  twelve after it green at 19 passed each. A rate that has not been
+  reproduced is not a rate, and the exact axe message is recorded so a repeat
+  is recognised as the same event instead of investigated from scratch.
+
+#### Verification log
+
+- Job `20261128-220724-8e66`: two runs of `e2e/a11y.spec.ts`, `EXIT=0`, 19
+  passed each, including the dialog test at `a11y.spec.ts:113`.
+- Job `20261128-222006-71ff`: the same spec eight more times, every run
+  `EXIT=0`, ending `A11Y-STRESS-DONE fails=0/8`.
+- Not verified: the mechanism. The row stays open until a first-hand
+  reproduction captures the axe error together with whether the dialog was
+  still in the DOM.
+
+### S26-68 - the Store screenshots predate the widgets wave, and a refresh needs a submission rather than a Save (2026-11-28)
+
+The ten desktop screenshots in the Store listing were captured on 2026-10-19
+and none shows the widgets, which are the headline of 1.6.0. They are not
+inaccurate - they are direct, unedited 1920x1080 captures of the product on a
+real PC - but the newest screen a visitor can see is older than the version
+being submitted. The listing went to certification before this was noticed,
+and what was corrected was the language, not the images: the certification
+notes no longer claim a version the captures do not show.
+
+- Refreshing the set means generating it with `scripts/screenshots/run.ps1` on
+  a real machine and replacing ten images in the console. The console does not
+  accept a listing edit while a submission is in certification, so doing it
+  now would mean cancelling a submission already in the queue and starting the
+  review clock again.
+- The trade was taken knowingly: a known, small gap in exchange for not
+  delaying a build that has already passed review once, and the current images
+  still satisfy what the reviewer asked for when this listing was last
+  rejected, which was that the screenshots be real captures rather than
+  mock-ups. The refresh belongs in the next submission, where it costs
+  nothing.
+
+#### Verification log
+
+- Every file in `packaging/msix/listing/screenshots/` has a `LastWriteTime`
+  of 2026-10-19, so the set predates 1.6.0.
+- The first image was opened at 900 px wide and contains no version string
+  anywhere in the frame, which is what makes a version-free note the honest
+  one rather than a vague one.
+- The claim that the console refuses a listing edit during certification is
+  read from its own state after submitting - it offers `Cancel certification`
+  and no editable listing - rather than assumed.
 
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
