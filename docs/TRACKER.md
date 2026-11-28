@@ -8489,8 +8489,10 @@ to `main`.
 - Windows, locally: `test result: ok. 18 passed; 0 failed` (`finished in
 6.95s`). The counts differ because the platform-gated tests are compiled out
   on the platform they do not describe.
-- The red this answers: `Rust (linux)` in run `46181317292` (sha `6075742`). The
-  commit carrying this row starts its own run, which is the last word on it.
+- The red this answers: `Rust (linux)` in run `46181317292` (sha `6075742`).
+  Re-run on the commit that carries the fix, `Rust (linux)` in run `46182416059`
+  (sha `f03865a`) completed success — the platform that was red is the one that
+  says it is fixed, and the rest of that run stayed green.
 
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
