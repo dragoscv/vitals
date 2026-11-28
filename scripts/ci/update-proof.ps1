@@ -20,12 +20,15 @@
       4. The app is quit: through its own `quit_app` command when the webview
          debugging port answers, else through the tray menu's Quit. Both run
          the install-on-exit path a user's Quit runs.
-      5. The installed executable now reports -To.
+        5. An installed executable now reports -To: the per-user one for a
+            `currentUser` release, the per-machine one for a `both` release.
 
     Against a published release (-From/-To on GitHub) it must run elevated:
     releases up to 1.5.x were `both`, and this installs the base copy per
-    machine under Program Files. A release built as `currentUser` (ADR 0053)
-    cannot install there, so drive that one through -Local instead.
+    machine under Program Files. A release built as `currentUser` (ADR 0053,
+    the default from 1.6.0) cannot install there, so the update lands in
+    %LOCALAPPDATA%\Programs\Vitals and leaves the old per-machine copy behind;
+    both paths are read here so either scope is proved in this mode.
 
     -Local proves DEV-3 instead, and must NOT run elevated: -Dir holds two
     installers and a latest.json built by update-proof-build.ps1 (throwaway
@@ -92,8 +95,33 @@ if (-not $elevated) {
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $work = Join-Path ([IO.Path]::GetTempPath()) "vitals-update-proof-$PID"
 New-Item -ItemType Directory -Force -Path $work | Out-Null
-$exe = Join-Path $env:ProgramFiles 'Vitals\vitals-desktop.exe'
+
+# Which path an installed copy lives at depends on the scope its setup was
+# built with: releases up to 1.5.x were `both` and install per machine under
+# Program Files, and from 1.6.0 the default is `currentUser`, which lands in
+# %LOCALAPPDATA%\Programs\Vitals. An update does not remove the other copy, so
+# afterwards both paths exist and only one of them reports -To — which is why
+# neither path can be assumed here (the 1.6.0 run, 46187688029, failed
+# "reports 1.5.0, expected 1.6.0" by reading the per-machine path that a
+# currentUser release never writes).
+$perUserExe = Join-Path $env:LOCALAPPDATA 'Programs\Vitals\vitals-desktop.exe'
+$perMachineExe = Join-Path $env:ProgramFiles 'Vitals\vitals-desktop.exe'
 $log = Join-Path $env:LOCALAPPDATA 'Vitals\logs\vitals.log'
+
+function Get-InstalledVersion([string]$Path) {
+    if (Test-Path -LiteralPath $Path) { return (Get-Item -LiteralPath $Path).VersionInfo.ProductVersion }
+    return $null
+}
+
+# The executable that reports $Version, whichever scope installed it, and null
+# when no installed copy does — which is the failure this check exists for.
+function Find-Installed([string]$Version) {
+    foreach ($path in @($perUserExe, $perMachineExe)) {
+        $found = Get-InstalledVersion $path
+        if ($null -ne $found -and $found -like "$Version*") { return $path }
+    }
+    return $null
+}
 
 # ── 1. The manifest and its signatures ──────────────────────────────────
 # A minisign key id is the 8 bytes after the 2-byte algorithm tag, in both
@@ -124,8 +152,12 @@ $setup = Join-Path $work "Vitals_${From}_x64-setup.exe"
 Invoke-WebRequest -Uri "https://github.com/$Repository/releases/download/v$From/Vitals_${From}_x64-setup.exe" -OutFile $setup
 $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
 Assert-True ($p.ExitCode -eq 0) "installer for $From exited 0 (got $($p.ExitCode))"
-$installed = (Get-Item $exe).VersionInfo.ProductVersion
-Assert-True ($installed -like "$From*") "installed executable reports $installed, expected $From"
+$exe = Find-Installed $From
+$installed = if ($null -eq $exe) { '(not installed)' } else { Get-InstalledVersion $exe }
+Assert-True ($null -ne $exe) "installed executable reports $installed, expected $From"
+# Without a copy of -From there is nothing to launch and nothing to update, so
+# report the failed check now rather than at Start-Process.
+if ($null -eq $exe) { exit $failures.Count }
 
 # ── 3. Launch it and wait for the verified download ─────────────────────
 if (Test-Path $log) { Remove-Item $log -Force }
@@ -198,15 +230,29 @@ if ($found) {
 # ── 5. The installed version afterwards ─────────────────────────────────
 $updated = Wait-Until {
     -not (Get-Process -Name "Vitals_${To}_x64-setup", 'Un_A' -ErrorAction SilentlyContinue) -and
-    (Test-Path $exe) -and ((Get-Item $exe).VersionInfo.ProductVersion -like "$To*")
+    $null -ne (Find-Installed $To)
 } $TimeoutSeconds
-$now = if (Test-Path $exe) { (Get-Item $exe).VersionInfo.ProductVersion } else { '(missing)' }
-Assert-True $updated "after quitting, the installed executable reports $now, expected $To"
+# Both paths in the message, because a failure here is read by someone who
+# cannot see the machine: it says which copies are installed and at what
+# version.
+$now = Find-Installed $To
+$read = if ($null -ne $now) {
+    $now
+} else {
+    "$perUserExe = $(Get-InstalledVersion $perUserExe), $perMachineExe = $(Get-InstalledVersion $perMachineExe)"
+}
+Assert-True $updated "after quitting, an installed executable reports $To (read $read)"
 
 if ($Uninstall) {
     Get-Process vitals-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
-    $un = Join-Path $env:ProgramFiles 'Vitals\uninstall.exe'
-    if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList '/S' -Wait }
+    # Both scopes: a machine that updated from a 1.5.x copy has one of each, and
+    # leaving the per-user uninstaller behind would poison the next run.
+    foreach ($un in @(
+            (Join-Path $env:LOCALAPPDATA 'Programs\Vitals\uninstall.exe'),
+            (Join-Path $env:ProgramFiles 'Vitals\uninstall.exe')
+        )) {
+        if (Test-Path -LiteralPath $un) { Start-Process -FilePath $un -ArgumentList '/S' -Wait }
+    }
 }
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 
