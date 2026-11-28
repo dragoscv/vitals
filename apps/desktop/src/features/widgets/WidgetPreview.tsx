@@ -195,7 +195,11 @@ function Row({
     // A group per reading, so a screen reader announces "Memory, 12 GB of 32 GB"
     // as one thing rather than as four loose numbers in a list of six.
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <span className="w-12 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
+      {/* w-20 (5rem), not w-12: a 48px column cut "DOWNLOAD" to "DOWNL…" and
+          "DESCĂRCARE" further still, which the layout suite measures as a
+          squeezed label. The column is still fixed, so the value, the detail
+          and the trace stay aligned down the card. */}
+      <span className="w-20 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
         {label}
       </span>
       <span className="w-[3.5rem] shrink-0 text-right font-mono text-sm leading-none font-semibold tabular-nums">
@@ -308,7 +312,7 @@ export function WidgetPreview({
           <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
             <div className="flex items-center gap-2">
               {spec.layout === 'stack' && (
-                <span className="w-12 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
+                <span className="w-20 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
                   {t(lead.labelKey)}
                 </span>
               )}

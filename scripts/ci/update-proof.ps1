@@ -20,15 +20,21 @@
       4. The app is quit: through its own `quit_app` command when the webview
          debugging port answers, else through the tray menu's Quit. Both run
          the install-on-exit path a user's Quit runs.
-        5. An installed executable now reports -To: the per-user one for a
-            `currentUser` release, the per-machine one for a `both` release.
+        5. The per-user executable now reports -To, whichever scope the base
+            copy was installed with.
 
-    Against a published release (-From/-To on GitHub) it must run elevated:
-    releases up to 1.5.x were `both`, and this installs the base copy per
-    machine under Program Files. A release built as `currentUser` (ADR 0053,
-    the default from 1.6.0) cannot install there, so the update lands in
-    %LOCALAPPDATA%\Programs\Vitals and leaves the old per-machine copy behind;
-    both paths are read here so either scope is proved in this mode.
+    Against a published release (-From/-To on GitHub) it must run elevated,
+    because -Scope picks where the base copy is installed and the per-machine
+    one needs Program Files: with -Scope legacy releases up to 1.5.x were
+    `both` and their `/S` install lands per machine, proving an update that
+    reaches a copy outside %LOCALAPPDATA%; with -Scope user the base copy is
+    installed per user (`/S /CurrentUser`, accepted by a `both` installer) and
+    must stay there. A release built as `currentUser` (ADR 0053, the default
+    from 1.6.0) cannot install into Program Files at all, so the update always
+    lands in %LOCALAPPDATA%\Programs\Vitals and leaves an old per-machine copy
+    behind; every path is read here, so a failure names the versions it found.
+    Run both scopes before publishing: one proves the move, the other the
+    ordinary path.
 
     -Local proves DEV-3 instead, and must NOT run elevated: -Dir holds two
     installers and a latest.json built by update-proof-build.ps1 (throwaway
@@ -147,14 +153,23 @@ foreach ($platform in 'windows-x86_64', 'windows-aarch64') {
 }
 
 # ── 2. Install the old version ──────────────────────────────────────────
+# The scope the base copy is installed with is the one thing the two
+# dispatches must not share: `user` installs it per user (/S /CurrentUser) and
+# the update has to keep it there, `legacy` installs it per machine — which is
+# what a 1.0-1.5.x copy is — and the update has to reach it from there. Until
+# 1.6.0 -Scope was read only by -Local, so both dispatched jobs installed the
+# base copy the same way, asserted the same path and proved the same thing
+# (the 1.6.0 pair, 46187688029 / 46187691686).
 Get-Process vitals-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
 $setup = Join-Path $work "Vitals_${From}_x64-setup.exe"
 Invoke-WebRequest -Uri "https://github.com/$Repository/releases/download/v$From/Vitals_${From}_x64-setup.exe" -OutFile $setup
-$p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
+$installArgs = if ($Scope -eq 'user') { @('/S', '/CurrentUser') } else { @('/S') }
+$p = Start-Process -FilePath $setup -ArgumentList $installArgs -PassThru -Wait
 Assert-True ($p.ExitCode -eq 0) "installer for $From exited 0 (got $($p.ExitCode))"
+$fromPath = if ($Scope -eq 'user') { $perUserExe } else { $perMachineExe }
+$installed = Get-InstalledVersion $fromPath
+Assert-True ($installed -like "$From*") "$From is installed at the $Scope path, reports $installed"
 $exe = Find-Installed $From
-$installed = if ($null -eq $exe) { '(not installed)' } else { Get-InstalledVersion $exe }
-Assert-True ($null -ne $exe) "installed executable reports $installed, expected $From"
 # Without a copy of -From there is nothing to launch and nothing to update, so
 # report the failed check now rather than at Start-Process.
 if ($null -eq $exe) { exit $failures.Count }
@@ -242,6 +257,18 @@ $read = if ($null -ne $now) {
     "$perUserExe = $(Get-InstalledVersion $perUserExe), $perMachineExe = $(Get-InstalledVersion $perMachineExe)"
 }
 Assert-True $updated "after quitting, an installed executable reports $To (read $read)"
+# The end state is per user whichever scope we started from: the update is run
+# by the app, unelevated, so it installs into %LOCALAPPDATA%\Programs\Vitals and
+# never prompts for UAC (S24-02, ADR 0053 — and since 1.6.0 that is the only
+# install the installer makes). Same assertion in both dispatches on purpose:
+# what differs is where the copy started.
+$perUserAfter = Get-InstalledVersion $perUserExe
+$afterMessage = if ($Scope -eq 'legacy') {
+    "the copy that started in Program Files now updates itself per user (read $perUserAfter)"
+} else {
+    "the per-user copy stayed per user and reports $To (read $perUserAfter)"
+}
+Assert-True ($perUserAfter -like "$To*") $afterMessage
 
 if ($Uninstall) {
     Get-Process vitals-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
