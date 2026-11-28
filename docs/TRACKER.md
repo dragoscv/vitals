@@ -8728,6 +8728,65 @@ notes no longer claim a version the captures do not show.
   read from its own state after submitting - it offers `Cancel certification`
   and no editable listing - rather than assumed.
 
+### S26-69 - three Dependabot advisories were cleared by moving dependencies rather than by adding an override (2026-11-28)
+
+GitHub raised three moderate advisories against `pnpm-lock.yaml` in the same
+push that closed out the 1.6.0 tracker. All three sit on paths a user never
+runs - vitest, ESLint and `rimraf` - and none of them reached the installer,
+the MSIX or the Android bundles. That is why they were not urgent; it is not a
+reason to leave them, because the lockfile is what every contributor and every
+CI run installs, and clearing them cost a version move.
+
+- `minimatch` from 7.0.0 up to but not including 11.0.1 (CVE-2026-118764): an
+  attacker-controlled pattern amplification in `firstPhasePreProcess` when
+  `optimizationLevel` is at least 2, which is a denial of service in whatever
+  hands it a pattern. Three parents reached it - `@eslint/config-array`
+  through eslint, `@typescript-eslint/typescript-estree`, and `glob`, which
+  only `rimraf` pulls in.
+- Two in `@vitest/mocker`, both fixed at 5.0.3 on the 5.x line:
+  CVE-2026-112949, code injection through unauthenticated manual mock
+  registration, and CVE-2026-112950, a Windows backslash traversal that
+  bypasses the redirect allowlist. `@vitest/coverage-v8` was moved as a
+  matched pair with vitest so the two cannot disagree about the internals they
+  share.
+
+The fix is four direct dependency moves - eslint 10.11.0 → 10.16.0,
+typescript-eslint 8.71.0 → 8.74.0, `rimraf` 6.1.3 → 6.1.4, and vitest with
+`@vitest/coverage-v8` 5.0.2 → 5.1.2 - and no new `overrides` entry. That
+distinction is the point of this row. An override pins a transitive dependency
+outside the range its parent declares, which is what the eight existing entries
+in this file are: each one a fix a dependant has not yet shipped. Here every
+patched range was already being asked for by a newer version of a direct
+dependency, so the lockfile could be cleared by choosing versions rather than
+by forcing them.
+
+- `glob` is where that nearly went wrong: 13.0.7, the fixed line of the glob
+  advisory, still asks for `minimatch ^10.2.2`, so only `rimraf` 6.1.4's move
+  to glob 14 removes that path. Reading the parent's range rather than its own
+  version is what found it.
+- Each chosen version was checked against the repository's 24-hour
+  `minimumReleaseAge` quarantine before it was taken; the four were 82.8,
+  30.3, 125.6 and 605 hours old.
+- One consequence is recorded rather than hidden: typescript-eslint 8.73.0 and
+  later declare a peer on `@typescript/native` at 7.1.0-dev or above, and the
+  only 7.1.x builds published are daily development snapshots. The stable
+  7.0.2 pin from ADR-0024 therefore stays and pnpm reports one unmet peer.
+  Lint runs green under it, which is the evidence that the stable pin still
+  serves this tree; taking a development build to silence a warning about a
+  compiler would trade a printed warning for an untested one.
+
+#### Verification log
+
+- `pnpm audit --audit-level moderate` prints `No known vulnerabilities found`,
+  where the same command listed the three before the change.
+- `pnpm why minimatch` resolves a single `minimatch@11.0.9` in the tree, under
+  `@eslint/config-array@0.23.7`.
+- `pnpm lint` 7 of 7 tasks successful in 47.08 s (`LINT_EXIT=0`); `pnpm
+typecheck` 7 of 7 in 2.81 s (`TYPECHECK_EXIT=0`); `pnpm test` 7 of 7 in
+  54.57 s with 208 test files and 2069 tests passing (`TEST_EXIT=0`) - that
+  last run is the one that exercises `@vitest/mocker` at its new version.
+- The install itself reported `+36 -37` packages across 10 workspace projects.
+
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
 Decided with the owner (ADR 0031): public repository, beta version, no code

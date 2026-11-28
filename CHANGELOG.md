@@ -7,6 +7,22 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Three Dependabot advisories in the lockfile are cleared by moving four direct
+  dependencies rather than by adding overrides, because each fix is now inside a
+  version the dependant itself asks for. `minimatch` (>= 7.0.0 and < 11.0.1,
+  denial of service through glob-part amplification) reached us through ESLint's
+  `@eslint/config-array`, `@typescript-eslint/typescript-estree` and `rimraf`'s
+  `glob`, so `eslint` 10.11.0 → 10.16.0, `typescript-eslint` 8.71.0 → 8.74.0 and
+  `rimraf` 6.1.3 → 6.1.4 move every one of those paths onto `minimatch` ^11,
+  and one `minimatch@11.0.9` remains in the tree. Both `@vitest/mocker`
+  advisories (code injection through an unauthenticated manual mock, and a
+  Windows backslash traversal bypassing the mock redirect allowlist) are fixed
+  by `vitest` and `@vitest/coverage-v8` 5.0.2 → 5.1.2. Every one of the three
+  was reachable only from a development or build-time path; nothing Vitals ships
+  contained them.
+
 ## [1.6.0] — 2026-11-28
 
 The first release to carry the changes below. A 1.5.1 tag was cut on
