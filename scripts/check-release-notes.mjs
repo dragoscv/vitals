@@ -35,10 +35,19 @@
 //     because a gate that passes by reading nothing is the exact defect this
 //     exists to prevent.
 //
+//   * A version is not the only thing a notes surface can get wrong. The
+//     Store's "what's new" field has a hard length — 1500 characters, in
+//     Partner Center and in the heading of each listing file — and a block that
+//     names the right version but cannot be pasted is still unusable. Measured:
+//     the 1.6.0 block reached 1730 code points with every gate green, because
+//     this gate only compared versions. Lengths are counted in code points,
+//     which is what a character counter counts.
+//
 // Exit codes:
 //   0  every surface that could be read names the version, and at least one was
 //      read and compared
-//   1  a surface names a different version, or no surface could be read at all
+//   1  a surface names a different version or exceeds its length, or no surface
+//      could be read at all
 //   2  usage error
 //
 //   node scripts/check-release-notes.mjs                version from package.json
@@ -56,6 +65,14 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+
+// Partner Center caps the Store's "what's new" field at 1500 characters, and
+// the heading of each listing file repeats that figure (the source is
+// docs/store-research-2026-10.md:36). Counted in code points rather than
+// UTF-16 units: they agree for every character these files hold, but only
+// because all of them are in the BMP, and the day one is not, the count that
+// agrees with Partner Center is the code-point one.
+const STORE_WHATS_NEW_MAX_CHARS = 1500;
 
 // ── arguments ──────────────────────────────────────────────────────────────
 
@@ -110,6 +127,25 @@ function main() {
     );
     return m ? [m[1]] : [];
   };
+  // The pasteable body of a "what's new" block: everything after its heading up
+  // to the next `## ` heading, trimmed. The heading is a note to the person
+  // pasting and is not part of the field.
+  const whatsNewBody = (text, heading) => {
+    const lines = text.split(/\r?\n/);
+    const start = lines.findIndex((l) => heading.test(l));
+    if (start < 0) return null;
+    let end = lines.length - 1;
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (lines[i].startsWith('## ')) {
+        end = i - 1;
+        break;
+      }
+    }
+    return lines
+      .slice(start + 1, end + 1)
+      .join('\n')
+      .trim();
+  };
 
   // The four surfaces. Each is a name and the files carrying its text; the
   // paths are the ones an `rg` for the version finds, not a list taken on
@@ -122,10 +158,12 @@ function main() {
         {
           path: 'packaging/msix/listing/en-us.md',
           pluck: (t) => all(t, new RegExp(String.raw`What's new in (${NUMBER})`, 'g')),
+          whatsNew: /^## What's new/,
         },
         {
           path: 'packaging/msix/listing/ro-ro.md',
           pluck: (t) => all(t, new RegExp(String.raw`Ce e nou în (${NUMBER})`, 'g')),
+          whatsNew: /^## Ce e nou/,
         },
       ],
     },
@@ -166,6 +204,22 @@ function main() {
         unreadable.push(`${file.path}: file missing`);
         continue;
       }
+      // The length is read from the same file as the version but on its own: a
+      // block too long to paste is a finding even when its version is unreadable
+      // for some other reason, and vice versa.
+      if (file.whatsNew) {
+        const body = whatsNewBody(read(file.path), file.whatsNew);
+        if (body === null) {
+          unreadable.push(`${file.path}: no "what's new" heading`);
+        } else {
+          const chars = [...body].length;
+          if (chars > STORE_WHATS_NEW_MAX_CHARS) {
+            wrong.push(
+              `${file.path}: the what's-new block is ${chars} characters, at most ${STORE_WHATS_NEW_MAX_CHARS} can be pasted`,
+            );
+          }
+        }
+      }
       let versions;
       try {
         versions = file.pluck(read(file.path));
@@ -203,7 +257,7 @@ function main() {
   // drop output that has not reached the OS yet when stdout is a pipe or a
   // file, which is how a gate prints a table a caller never sees.
   if (failures > 0) {
-    out.push(`release-notes: ${failures} surface(s) name a different version`);
+    out.push(`release-notes: ${failures} surface(s) have a finding`);
     process.stdout.write(`${out.join('\n')}\n`);
     process.exitCode = 1;
     return;

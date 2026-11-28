@@ -8407,6 +8407,45 @@ suite that takes 31 s here.
   was. `apps/desktop/src/features/tracking/**` holds `AGE_TICK_MS` on a real
   poll and was left alone as another agent's work in flight.
 
+### S26-62 - the Store what's-new block is held to its own 1500-character limit (2026-11-28)
+
+`scripts/check-release-notes.mjs` compared versions and nothing else, so the
+length of the block a person pastes into Partner Center was read by nothing.
+Both listing files had been over the limit their own heading states — 1730 code
+points for English, 1827 for Romanian against 1500 — while the gate reported
+four OK rows. A block that names the right version and cannot be pasted is
+still unusable, and the next release would have inherited it.
+
+- **What the gate does now.** It extracts the pasteable body of each MSIX
+  what's-new block — every line after the heading up to the next `## ` heading,
+  trimmed, because the heading is a note to the person pasting rather than part
+  of the field — counts its code points and fails with the file and the count
+  when it exceeds 1500. Code points rather than UTF-16 units: they agree for
+  every character these files hold, but only because all of them are in the
+  BMP, and the count that agrees with a character counter is the code-point one.
+- **Why inside the existing gate.** It already opens both files for their
+  version, the limit is a hard one the console enforces, and the defect class is
+  invisible to every other check: `scripts/check-store-listing.mjs` reads the
+  Apple and Play surfaces with a credential, and `release-doctor.mjs` reads
+  that a block exists, not that it fits. Trusting a writer to count is what
+  produced a 1730-character block under a heading that says 1500.
+- **The copy itself was trimmed in the same wave** (`1d2ca1d`): every 1.6.0
+  bullet kept, the carried-over 1.4 and 1.5 notes folded into one line each
+  language, to 1472 and 1454. `docs/releasing.md` and the Store submission
+  notes then read as paste-ready.
+
+### Verification log
+
+- `node scripts/check-release-notes.mjs` on the real files: four `OK` rows,
+  exit 0; the measured blocks are 1472 (en-us) and 1454 (ro-ro).
+- Mutation, proved and reverted: appending 200 characters to the English block
+  makes the gate print
+  `packaging/msix/listing/en-us.md: the what's-new block is 1674 characters, at most 1500 can be pasted`,
+  mark that surface `FAIL` and exit 1, while the other three stay `OK`. The file
+  was restored and its SHA256 matched the pre-mutation hash exactly, with the
+  gate green again — so the check is load-bearing rather than decorative.
+- Not run: a Store submission, which is the owner's action in Partner Center.
+
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
 Decided with the owner (ADR 0031): public repository, beta version, no code
