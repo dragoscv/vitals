@@ -8661,39 +8661,61 @@ per user and reports 1.6.0`. Both ended `update proof passed: 1.5.0 -> 1.6.0`.
 - The behaviour is written up in `docs/releasing.md`, so the next release's
   checklist describes the runs that exist rather than the ones it used to have.
 
-### S26-67 - one a11y run failed on a dialog axe could not find, and twelve runs have not repeated it (2026-11-28)
+### S26-67 - a failed a11y run was a dialog that had already left the DOM, and the suite now names the dismissal (2026-11-28)
 
 `End-to-end (web)` failed once on the diagnosis dialog, and the failure text
 reads like a product defect while the code says otherwise: axe reports
 `No elements found for include in page Context` for
 `include: '[role="dialog"]'`, which is what a selector that matched nothing
-produces, not a violation. The test is not subtle about what it expects - the
-lines before the scan assert the dialog is visible and that it names
-`chrome.exe` - so the tree was there and then was not.
+produces, not a violation.
+
+**The capture.** CI run `46189644455` (head `edf981bd`) failed that job alone
+
+- `End-to-end (web)` `141120110524`, attempt one red at 1.6 s and its retry
+  green at 3.1 s, `1 flaky`, `214 passed (3.2m)`, exit 1. The run's
+  `e2e-report` artifact includes `apps/desktop/test-results`, and the failing
+  attempt's `error-context.md` is Playwright's own page snapshot taken when the
+  error was raised. It contains **no dialog role at all**, while the dashboard is
+  intact: the `Why is my PC slow?` trigger is present and the processes widget
+  still lists `chrome.exe`. So the dialog had left the DOM before axe resolved
+  its context - the message is about a missing tree, not a missing violation.
 
 The dialog is mounted only while `activeDiagnosis` is not `null`, and its open
-state is one boolean Radix reads through `onOpenChange`, so a dismiss event
-arriving in that window (Escape, a press outside, focus leaving the layer)
-unmounts the tree and leaves axe with nothing to scan. That is the mechanism
-that fits, and it is not claimed as the cause.
+state is one boolean Radix writes through `onOpenChange`, so a dismiss event in
+that window (Escape, a press outside, focus leaving the layer) unmounts the
+tree. Which event fired is still unknown: twenty-five fresh openings after the
+capture (24 in the stress test plus a full 216-test suite) did not repeat it.
 
-- No change was made, deliberately. A retry around the scan would hide the
-  class of defect this suite exists to catch, and the guarantee worth keeping
-  is that the dialog is on screen when axe looks at it.
-- The rate is one failure in thirteen cloud runs of `e2e/a11y.spec.ts`, the
-  twelve after it green at 19 passed each. A rate that has not been
-  reproduced is not a rate, and the exact axe message is recorded so a repeat
-  is recognised as the same event instead of investigated from scratch.
+- Still no retry, deliberately. A retry around the scan would hide the class of
+  defect this suite exists to catch, and the guarantee worth keeping is that the
+  dialog is on screen when axe looks at it.
+- The scan no longer runs blind: `expectNoBlockingViolations` pre-checks that
+  its `include` matched something and otherwise throws the axe message together
+  with the recorder's findings - how many elements matched, how many dialog
+  removals were seen, which element was active when the dialog went, and the
+  last key/pointer/focus events labelled inside or outside.
+- The suite now fails at the dismissal instead of at the scan: the stress test
+  reads the recorder after a successful scan and requires zero removals, so a
+  dismissal that would have passed silently is named at the next run rather than
+  at the next unlikely CI failure.
 
 #### Verification log
 
-- Job `20261128-220724-8e66`: two runs of `e2e/a11y.spec.ts`, `EXIT=0`, 19
-  passed each, including the dialog test at `a11y.spec.ts:113`.
-- Job `20261128-222006-71ff`: the same spec eight more times, every run
-  `EXIT=0`, ending `A11Y-STRESS-DONE fails=0/8`.
-- Not verified: the mechanism. The row stays open until a first-hand
-  reproduction captures the axe error together with whether the dialog was
-  still in the DOM.
+- Artifact read: run `46189644455`, job `End-to-end (web)` `141120110524`,
+  `e2e-report` including `apps/desktop/test-results`; the snapshot at
+  `test-results/a11y-the-diagnosis-dialog--36561-ical-WCAG-2-2-AA-violations-chromium/error-context.md`
+  has no `dialog` role while the dashboard is intact.
+- Job `20261128-231156-6632a4`: `e2e/axe-scope.spec.ts`, `EXIT=0`, 2 passed in
+  20.6 s - the dismissal test asserts `dialog removals seen: 1` after a real
+  Escape, and the 24-opening stress requires `removals` to be 0. The same
+  counter is asserted to move in one test and to be still in the other, so the
+  guard cannot pass by never counting anything.
+- Job `20261128-230156-876358`: the full suite with the instrumentation,
+  `216 passed (58.3s)`, `EXIT=0`.
+- Typecheck (`apps/desktop/e2e/tsconfig.json`), ESLint and Prettier clean on
+  `e2e`.
+- Not verified: which dismiss event fired in CI on 2026-11-28. The recorder is
+  what will name it if it returns, and nothing here claims a fix.
 
 ### S26-68 - the Store screenshots predate the widgets wave, and a refresh needs a submission rather than a Save (2026-11-28)
 

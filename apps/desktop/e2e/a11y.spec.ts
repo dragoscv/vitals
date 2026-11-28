@@ -1,65 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
+import { expectNoBlockingViolations, watchDismissalsHere } from './axe';
+import { DIAGNOSIS } from './diagnosis-fixture';
 import { installFakeHost } from './fakeHost';
 import { openRoute, routes, visibleRoute } from './support';
-
-/** WCAG 2.2 AA, which the repo's accessibility rule commits to. */
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-/**
- * Serious and critical only. Moderate and minor findings are real, but they
- * are mostly best-practice advice, and a gate that fails on them gets
- * disabled rather than fixed. The blocking set is what stops someone using
- * the screen at all: missing names, unreadable contrast, broken ARIA.
- */
-const BLOCKING = new Set(['serious', 'critical']);
-
-/** A defect accepted on purpose, pinned so it cannot hide a second one. */
-interface KnownViolation {
-  /** axe rule id, e.g. `color-contrast`. */
-  readonly id: string;
-  /** How many offending nodes it must have, so a new node is not absorbed. */
-  readonly nodes: number;
-}
-
-/**
- * Runs an axe scan and fails with every blocking violation it found.
- *
- * `include` narrows the scan to one element — a dialog, an overlay panel — so
- * a surface that is only part of the document is still checked on its own.
- * `allow` names a defect that is real but lives outside this suite's reach;
- * it is matched on rule AND node count, so a second node failing the same rule
- * is still a failure.
- * Kept in one place so the violation report is formatted once and every scan,
- * whole-page or scoped, asserts the same set.
- */
-async function expectNoBlockingViolations(
-  page: Page,
-  options: { include?: string; allow?: readonly KnownViolation[] } = {},
-): Promise<void> {
-  let builder = new AxeBuilder({ page }).withTags(TAGS);
-  if (options.include !== undefined) builder = builder.include(options.include);
-  const results = await builder.analyze();
-  const allow = options.allow ?? [];
-  const blocking = results.violations.filter(
-    (violation) =>
-      violation.impact != null &&
-      BLOCKING.has(violation.impact) &&
-      !allow.some((known) => known.id === violation.id && known.nodes === violation.nodes.length),
-  );
-
-  const report = blocking
-    .map((violation) => {
-      const nodes = violation.nodes
-        .map((node) => `    ${node.target.join(' ')}\n      ${node.failureSummary ?? ''}`)
-        .join('\n');
-      return `[${violation.impact ?? '?'}] ${violation.id}: ${violation.help}\n  ${violation.helpUrl}\n${nodes}`;
-    })
-    .join('\n\n');
-
-  expect(blocking, report).toEqual([]);
-}
 
 for (const route of routes) {
   test(`${route.id} has no serious or critical WCAG 2.2 AA violations`, async ({ page }) => {
@@ -71,45 +15,6 @@ for (const route of routes) {
   });
 }
 
-/**
- * A verdict with something to act on: a CPU alert, two named contributors and
- * a secondary finding, so the "Show in Processes" buttons and the responsible
- * list are on screen for the scan. Field names mirror `Diagnosis` in
- * `@vitals/protocol`, which is generated from the Rust type.
- */
-const DIAGNOSIS = {
-  verdict: {
-    alert: {
-      kind: 'cpuSustained',
-      severity: 'warning',
-      subject: '',
-      title: 'alert.cpuSustained.title',
-      cause: 'alert.cpuSustained.cause',
-      values: { percent: 91, seconds: 15 },
-      route: 'processes',
-      sinceSample: 1,
-    },
-    subsystem: 'cpu',
-    contributors: [
-      { name: 'chrome.exe', pid: 4242, share: 61, value: 5560 },
-      { name: 'code.exe', pid: 77, share: 22, value: 2010 },
-    ],
-    diffuse: false,
-  },
-  also: [
-    {
-      kind: 'diskSpace',
-      severity: 'info',
-      subject: 'C:',
-      title: 'alert.diskSpace.title',
-      cause: 'alert.diskSpace.cause',
-      values: { disk: 'C:', percent: 4 },
-      route: 'storage',
-      sinceSample: 1,
-    },
-  ],
-};
-
 test('the diagnosis dialog has no serious or critical WCAG 2.2 AA violations', async ({ page }) => {
   await installFakeHost(page, { locale: 'en', diagnosis: DIAGNOSIS });
   await openRoute(page, 'dashboard');
@@ -118,6 +23,9 @@ test('the diagnosis dialog has no serious or critical WCAG 2.2 AA violations', a
   // until the first frame arrives — the fake host sends one, so it opens.
   const ask = visibleRoute(page).getByRole('button', { name: 'Why is my PC slow?' });
   await expect(ask).toBeEnabled();
+  // Installed while the dialog is still shut, so a dismissal is recorded from
+  // the first moment the dialog exists.
+  await watchDismissalsHere(page);
   await ask.click();
 
   const dialog = page.getByRole('dialog');
