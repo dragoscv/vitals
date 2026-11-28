@@ -8401,11 +8401,17 @@ suite that takes 31 s here.
   failed with `expected 'Waiting for the TV…' to match /the tv is paired/i`.
   Both files were restored byte-exact (SHA256 unchanged) and their suites
   passed again.
-- Open: the 120 s CI bound has not yet been answered by a run — the third
-  Verify is the decisive test, and this row stays `in-progress` until it is
-  green. The whole-suite soak was not run; only the 12-file dashboard subset
-  was. `apps/desktop/src/features/tracking/**` holds `AGE_TICK_MS` on a real
-  poll and was left alone as another agent's work in flight.
+- **The 120 s CI bound is answered.** Release run `46180400418` (event
+  `push`, ref `v1.6.0`, sha `0f4057431e09125fc303e91a07b49b79d4b6dd5b`) ran the
+  same step that had failed on run `46167647496`: `Every gate
+(scripts/verify.ps1)` **completed success in 699 s**, 19:20:12Z to 19:31:51Z,
+  with `Performance budget` after it, and the four platform builds were then
+  released to run. The suite that takes 31 s on this machine, and 900.8 s under
+  four gates on four vCPUs, finished inside its per-test and per-hook bound.
+- Not run, and not claimed: the whole-suite soak — only the 12-file dashboard
+  subset was measured under load. `apps/desktop/src/features/tracking/**`
+  holds `AGE_TICK_MS` on a real poll and was left alone as another agent's work
+  in flight.
 
 ### S26-62 - the Store what's-new block is held to its own 1500-character limit (2026-11-28)
 
