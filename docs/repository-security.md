@@ -74,6 +74,8 @@ agent commits are refused.
 Windows shows SmartScreen for an unsigned installer, and `vitals-sensors.exe`
 runs as SYSTEM unsigned. `release.yml` already signs when a certificate is
 present (see [releasing.md](releasing.md#authenticode-when-a-certificate-exists)).
+The decision record and the application pack for this route are in
+[signing.md](signing.md).
 
 1. Apply at https://signpath.org/apply with: project `dragoscv/vitals`,
    licence MIT, the release workflow `.github/workflows/release.yml`, and

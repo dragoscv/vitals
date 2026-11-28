@@ -665,6 +665,8 @@ so the updater signature covers the signed bytes. Nothing in
 `tauri.conf.json` changes. A hardware-token or cloud-HSM certificate (the
 norm for new OV and EV certificates) cannot be imported as a PFX; that needs
 `bundle.windows.signCommand` instead, set through the same override.
+The two routes, the decision record behind them and the application pack are
+in [signing.md](signing.md).
 
 ## Distribution channels
 

@@ -66,15 +66,7 @@ Ce e nou în 1.6.0
 • Panoul widgetului era prea transparent ca să fie citit peste un desktop luminos, iar un inel fără procent de umplut nu desena nimic; ambele sunt reparate
 • Fiecare unealtă Vitals arată acum marca Vitals şi versiunea, aşa că Windows nu îţi mai propune un program fără nume şi fără pictogramă
 
-Nou în 1.5.0:
-• Când citirile nu mai vin — o măsurătoare blocată, un calculator care a adormit, un PC care nu mai răspunde — fereastra îți spune acum de cât timp nu a primit nimic și cere valorile actuale, în loc să aștepte o schimbare care poate să nu vină niciodată
-• Un refuz se citește acum ca o propoziție în limba ta, cu textul tehnic păstrat sub Detalii
-• O citire pe care calculatorul nu a făcut-o apare ca o liniuță, nu ca un zero, pe fiecare ecran
-• Dacă un ecran nu se încarcă, primești o propoziție simplă și o cale de a reîncerca, nu o fereastră goală
-• Accesul la distanță rezistă la o conexiune care nu termină niciodată de trimis cererea
-
-Nou în 1.4.0:
-• Kodwen se numește acum Codwen: pagina Agenți AI se conectează la contul tău Codwen de la auth.codwen.com și îți citește sesiunile de la ai.codwen.com. O cheie salvată de o versiune anterioară este mutată singură, ca nimeni să nu fie delogat de actualizare
+De asemenea, din 1.4: când citirile nu mai vin — un calculator care a adormit, un PC care nu mai răspunde — fereastra îți spune de cât timp nu a primit nimic și cere valorile actuale, în loc să aștepte o schimbare care poate să nu vină; un refuz se citește ca o propoziție în limba ta; o citire pe care calculatorul nu a făcut-o apare ca o liniuță, nu ca un zero; un ecran care nu se încarcă îți dă o propoziție simplă și o cale de a reîncerca; iar pagina Agenți AI se conectează la contul tău Codwen, cu o cheie din versiunea anterioară mutată singură.
 
 ## Funcții (până la 20, ≤ 200 caractere fiecare)
 
