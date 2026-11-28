@@ -219,6 +219,11 @@ fn history_from_a_direct_sampler_exits_five() {
 /// 6, not 3: nothing was ever reached, but the source that exists here —
 /// this machine's own sampler — cannot own a window. The two codes are a
 /// script's "start the app" and "stop asking a source that cannot do it".
+///
+/// Windows and macOS only, because only there does `--source local` build a
+/// sampler at all; on Linux the source is refused before any action is read.
+/// The test below states that platform's half of the contract.
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn widget_action_without_a_running_app_exits_six_with_a_clear_message() {
     for args in [
@@ -233,6 +238,40 @@ fn widget_action_without_a_running_app_exits_six_with_a_clear_message() {
         assert!(
             stderr.contains("widget"),
             "{args:?}: the message must name the feature:\n{stderr}"
+        );
+        assert!(
+            out.stdout.is_empty(),
+            "{args:?}: a failed run must print nothing on stdout: {out:?}"
+        );
+    }
+}
+
+/// With no sampler on this platform, every widget action says which way to
+/// point the CLI instead of pretending the app is missing.
+///
+/// 3, not 6: nothing was asked of any app, because no source could be built.
+/// The wording matters as much as the code — a user on a platform whose
+/// sampler does not exist yet is told to attach to a machine that has one,
+/// rather than left to guess why nothing happened.
+#[cfg(not(any(windows, target_os = "macos")))]
+#[test]
+fn a_widget_action_without_a_local_sampler_names_the_way_to_attach() {
+    for args in [
+        vec!["--source", "local", "widget", "--kind", "cpu"],
+        vec!["--source", "local", "widget", "--list"],
+        vec!["--source", "local", "widget", "--close", "w1"],
+    ] {
+        let out = vitals(&args);
+        assert_eq!(out.status.code(), Some(3), "{args:?}: {out:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(!stderr.contains("panicked"), "{args:?}: {stderr}");
+        assert!(
+            stderr.contains("only available on Windows and macOS"),
+            "{args:?}: the message must name the platforms that do have one:\n{stderr}"
+        );
+        assert!(
+            stderr.contains("--attach"),
+            "{args:?}: the message must name the way out:\n{stderr}"
         );
         assert!(
             out.stdout.is_empty(),

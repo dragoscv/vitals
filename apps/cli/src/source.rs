@@ -721,7 +721,7 @@ impl Direct {
     /// Always: there is no sampler on this platform yet.
     pub fn new() -> Result<Self> {
         anyhow::bail!(
-            "direct sampling is only available on Windows for now; \
+            "direct sampling is only available on Windows and macOS for now; \
              point the CLI at a running Vitals with --attach http://host:port"
         )
     }

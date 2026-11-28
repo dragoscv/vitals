@@ -8452,6 +8452,46 @@ still unusable, and the next release would have inherited it.
   gate green again — so the check is load-bearing rather than decorative.
 - Not run: a Store submission, which is the owner's action in Partner Center.
 
+### S26-63 - the CLI's widget test states each platform's contract instead of one platform's (2026-11-28)
+
+`apps/cli/tests/cli.rs` asserted that a widget action against `--source local`
+exits six with the attach-pipe message. That is true only where a direct sampler
+exists: `Source::widget` on an attached or direct source calls
+`exit::unsupported`, while on a platform with no sampler `Direct::new` bails
+first, so the source is refused before the action is read at all and the CLI
+exits three. The `Rust (linux)` job read the assertion on Linux and failed from
+commit `4937967` onward — first seen in run `46141897660`, still red at
+`apps/cli/tests/cli.rs:230` in run `46181317292` — so a red followed every push
+to `main`.
+
+- **The gate is now the platforms that have one.** `any(windows, target_os = "macos")`,
+  not `windows` alone: macOS's `Direct::new` returns a real `SystemSampler`, so a
+  widget action there does reach exit six. The narrower gate would have turned
+  one platform's red into another's.
+- **Its companion test states Linux's half**, so the platform without a sampler
+  is covered rather than excused: the three widget actions (`--kind cpu`,
+  `--list`, `--close w1`) must each exit three, write nothing to stdout, not
+  panic, name the platforms that do have a sampler, and name `--attach` as the
+  way to reach a machine that has one.
+- **The message named the wrong list.** It said direct sampling was "only
+  available on Windows" after macOS gained a sampler, so it now names Windows
+  and macOS. A CLI's failure output is the whole of its interface in that case,
+  and a message a platform has outgrown is a small lie repeated in every bug
+  report.
+
+### Verification log
+
+- Linux, on `ws-codai` (`cargo test -p vitals-cli --test cli`):
+  `test result: ok. 8 passed; 0 failed`, exit 0, including
+  `a_widget_action_without_a_local_sampler_names_the_way_to_attach` — cloud job
+  `20261128-193738-270c19`, and `20261128-193439-546124` for the same test under
+  the pre-correction message.
+- Windows, locally: `test result: ok. 18 passed; 0 failed` (`finished in
+6.95s`). The counts differ because the platform-gated tests are compiled out
+  on the platform they do not describe.
+- The red this answers: `Rust (linux)` in run `46181317292` (sha `6075742`). The
+  commit carrying this row starts its own run, which is the last word on it.
+
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
 Decided with the owner (ADR 0031): public repository, beta version, no code
