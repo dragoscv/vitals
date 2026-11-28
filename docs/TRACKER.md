@@ -8494,6 +8494,73 @@ to `main`.
   (sha `f03865a`) completed success — the platform that was red is the one that
   says it is fixed, and the rest of that run stayed green.
 
+### S26-64 - the tag's own CI run found two reds on `main`, and both were one line out of date (2026-11-28)
+
+The `v1.6.0` CI run `46182416059` (sha `f03865a`) concluded failure with exactly
+two red jobs, and neither is a code defect: the tree is green, and the two gates
+had simply not been told what the release added. The two are worth one row
+because they fail the same way — a value or a list that was true when it was
+written and that nothing rebuilt until a tag.
+
+- **`Build installer` — the installer's ceiling was 41 KB behind the binary.**
+  The gate printed `installer 5,981.0 KB of 5,940.0 KB budget (100.7%) OVER`.
+  The growth is intended and already named in this tracker: the widgets wave
+  (S26-52..S26-58) put the widgets screen, the CLI's `widget` subcommand and the
+  tracking page inside the installed binary, and on 2026-11-28 the four webview
+  classes were raised for it while the installer was left alone.
+  `size-budget.json` now carries 6,000 KB (6,144,000 bytes) with the measurement
+  and the reason written into its `comment`. It is that round figure rather than
+  the next whole KiB the webview classes take, because two builds of one tree can
+  finally be put against each other: the release flow's own local build of the
+  same tag writes 5,988.0 KB (`Vitals_1.6.0_x64-setup.exe`, 6,131,649 bytes)
+  where CI writes 5,981.0 KB, so a 5,994 ceiling would have left this gate 6 KB
+  of room to flap in.
+  `scripts/check-size.ps1 -Update` was **not** run — it rewrites the raise
+  history into one generic sentence and writes a placeholder `installerBytes`
+  whenever no installer is present.
+- **`End-to-end (web)` — the e2e route list was missing a route the app
+  declares.** The navigation suite's parity test asserts that the list in
+  `apps/desktop/e2e/support.ts` names exactly the routes `navigation.ts`
+  declares. `widgets` was in the app and in the sidebar but not in the list, so
+  the assertion printed the two id lists side by side: received ended at
+  `tracking`, expected carried `widgets` before `health`. The entry is added in
+  declaration order, after `tracking` and before `health`, with a landmark on
+  the screen's own `<h1>` — `WidgetsScreen` is the one screen that titles itself
+  with a level-1 heading, and it draws it in every state, because what switches
+  below it is the gallery and the widget list — so the heading proves the screen
+  rendered rather than the shell around an empty slot.
+- **Nothing had built the widgets tree end to end on `main`**, which is why
+  review saw neither: this run is the first one to do it, and that is what a tag
+  is for. Both fixes are one edit each and neither touches runtime code, so the
+  only thing that could prove them was the same two jobs on the fixed tree.
+
+### Verification log
+
+- The reds: `Build installer` and `End-to-end (web)` in run `46182416059` at sha
+  `f03865a`. The size gate's line: `installer 5,981.0 KB of 5,940.0 KB budget
+(100.7%) OVER`. The e2e failure: 1 failed,
+  `expect(received).toEqual(expected)` in "the e2e route list names exactly the
+  routes the app declares".
+- The four webview classes were inside their budgets on that same build:
+  initial 222.0 of 223.0, all assets 567.1 of 568.0, hud 128.5 of 129.0, mobile
+  156.5 of 157.0 and widget 169.5 of 170.0 KB — the installer was the only class
+  over.
+- Cloud run of the navigation suite on the fixed tree
+  (`pwsh -NoProfile -File scripts/e2e-cloud.ps1 -Spec e2e/navigation.spec.ts`):
+  `18 passed (18.1s)`, exit 0 — cloud job `20261128-201359-33a350` on
+  `ws-vitals-win`, which applied this fix as a 30.0 KB patch over `722e631`. The
+  two tests that were red in CI are in it: `the e2e route list names exactly the
+routes the app declares` (ok, 6 ms) and `widgets renders its own screen with no
+console or page errors` (ok, 1.4 s), beside `visiting every section in one
+session` (ok, 9.2 s), which now walks the new section too.
+- The new ceiling against both known builds of the tag: CI measures 5,981.0 KB
+  and the release flow's local build of the same tree 5,988.0 KB
+  (`Vitals_1.6.0_x64-setup.exe`, 6,131,649 bytes), so 6,000 KB clears each with
+  room for a rebuild — which the next-whole-KiB rule would not have left the
+  local one.
+- `pwsh -NoProfile -File scripts/check-tracker.ps1` on the tree carrying this
+  row: `tracker: 0 problem(s)`.
+
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
 Decided with the owner (ADR 0031): public repository, beta version, no code

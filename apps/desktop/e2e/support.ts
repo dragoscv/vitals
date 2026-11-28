@@ -65,6 +65,19 @@ export const routes = [
     // empty slot.
     landmark: heading('Tracking'),
   },
+  {
+    id: 'widgets',
+    label: 'Desktop widgets',
+    // The one screen that titles itself with a level-1 heading, and it draws
+    // it in every state: what switches is the gallery and the widget list
+    // below it, not the title. Exact, so the shell's own heading cannot stand
+    // in for it.
+    landmark: (scope: Locator) =>
+      scope
+        .getByRole('heading', { level: 1, name: 'Desktop widgets', exact: true })
+        .or(noHost(scope))
+        .first(),
+  },
 ] as const;
 
 /**
