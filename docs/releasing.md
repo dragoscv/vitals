@@ -164,6 +164,17 @@ gh workflow run update-proof.yml -f scope=legacy -f from=1.1.0 -f to=1.3.0
 gh workflow run update-proof.yml -f scope=user   -f from=1.2.0 -f to=1.3.0
 ```
 
+`scope` is not a label: it decides where the base copy is installed before the
+update runs. `user` installs it per user (`/S /CurrentUser`, accepted by a
+`both` installer) and the update has to keep it there; `legacy` installs it per
+machine, which is what a 1.0-1.5.x copy is, and the update has to reach it from
+Program Files and move it into `%LOCALAPPDATA%\Programs\Vitals`. Both end
+per user — the update is run by the app, unelevated, so it can install nowhere
+else — but they start from the two scopes a real user can be in, and only one of
+them proves the move. Until 2026-11-28 the published mode ignored `scope` and
+installed the base copy the same way in both runs, so the pair proved the same
+thing twice (`46187688029` / `46187691686`); the fix is `edf981b`.
+
 Record both run ids in the tracker row for the release. On a machine you
 own the same proof runs from a checkout —
 `pwsh -NoProfile -File scripts/ci/update-proof.ps1 -From 1.1.0 -To 1.3.0 -Scope legacy -Uninstall`,
@@ -564,6 +575,49 @@ branch and starts CI on the new commit. It runs on `pull_request` (never
 repository, with `contents: write` for that one job, and executes no
 dependency code: `cargo metadata`, `pnpm install --ignore-scripts` and the
 notices script.
+
+### Which run to read, and which size to trust
+
+Four things about reading CI cost the 1.6.0 release an afternoon each. None of
+them was a broken build.
+
+**A green run is not always a run.** `ci.yml` is path-filtered: a push that
+touches no installer input skips `Build installer`, `End-to-end (web)` and the
+rest, and the run still concludes `success`. On 1.6.0 the tag commit looked
+green for exactly that reason — `46182778622` reported success with both heavy
+jobs `completed/skipped`. Read the verdict **per job**, not per run:
+
+```powershell
+gh run view <id> --json jobs --jq '.jobs[] | "\(.conclusion)\t\(.name)"'
+```
+
+The run that actually built and tested the release is the one on `main` for the
+commit the tag points at (`46182416059`, `event=push`), and a skipped job is a
+job that proved nothing.
+
+**A tag does not run `CI`.** `ci.yml` has no tag trigger, so `v1.6.0` produced a
+`Release` run, an `MQTT` run and the dispatched `MSIX` one — and no `CI` run at
+all. When you need the state of a tag, look up the commit the tag points at on
+`main`; `git rev-list -n1 v1.6.0` and then `gh run list --commit <sha>`.
+
+**Measure the size on CI, not on your machine.** `check-size.ps1` and CI both
+build the installer and the two builds do not agree byte for byte: the 1.6.0
+installer measured 5,987.9 KB here and 5,981.4 KB on the runner — 6.5 KB apart,
+against a 6,000 KB ceiling. Take a ceiling decision from the CI number (printed
+in the `Build installer` job's log, and the artefact is downloadable), keep
+comfortably more than the difference as headroom, and never run
+`check-size.ps1 -Update` to make it pass. The same job measures the front-end
+bundles, and those sit at 99.6-99.8 % of their budgets, so a route added without
+a budget decision turns CI red too.
+
+**A new route is a new layout test.** Adding a screen to the list in
+`apps/desktop/e2e/support.ts` makes `content-layout.spec.ts` measure it in both
+locales at three widths, so a route that has never been looked at can turn the
+suite red on its own. That is how the `widgets` screen was caught: a 48 px label
+column ellipsised "DOWNLOAD" to "DOWNL…" and the Romanian "Descărcare" further
+still. The detector treats an ellipsised box narrower than five characters as
+squeezed, so the fix was a wider fixed column (`w-12` → `w-20`), not a longer
+test timeout. Expect to fix a screen the first time you list it.
 
 ## Secrets and variables
 

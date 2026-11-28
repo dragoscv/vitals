@@ -8494,13 +8494,14 @@ to `main`.
   (sha `f03865a`) completed success — the platform that was red is the one that
   says it is fixed, and the rest of that run stayed green.
 
-### S26-64 - the tag's own CI run found two reds on `main`, and both were one line out of date (2026-11-28)
+### S26-64 - a push to main found two reds one line out of date, and the tag has no CI of its own (2026-11-28)
 
-The `v1.6.0` CI run `46182416059` (sha `f03865a`) concluded failure with exactly
-two red jobs, and neither is a code defect: the tree is green, and the two gates
-had simply not been told what the release added. The two are worth one row
-because they fail the same way — a value or a list that was true when it was
-written and that nothing rebuilt until a tag.
+The `CI` workflow run `46182416059` — a push to `main`, sha `f03865a`, after the
+`v1.6.0` tag — concluded failure with exactly two red jobs, and neither is a code
+defect: the tree is green, and the two gates had simply not been told what the
+widgets wave added. The two are worth one row because they fail the same way — a
+value or a list that was true when it was written and that nothing rebuilt until
+the two jobs next ran.
 
 - **`Build installer` — the installer's ceiling was 41 KB behind the binary.**
   The gate printed `installer 5,981.0 KB of 5,940.0 KB budget (100.7%) OVER`.
@@ -8529,9 +8530,14 @@ written and that nothing rebuilt until a tag.
   with a level-1 heading, and it draws it in every state, because what switches
   below it is the gallery and the widget list — so the heading proves the screen
   rendered rather than the shell around an empty slot.
-- **Nothing had built the widgets tree end to end on `main`**, which is why
-  review saw neither: this run is the first one to do it, and that is what a tag
-  is for. Both fixes are one edit each and neither touches runtime code, so the
+- **Two jobs that a docs-only push skips let the reds survive a green run.** The
+  `CI` workflow runs `Build installer` and `End-to-end (web)` only when its own
+  `Changes` job decides their inputs moved. On the very next push to `main`
+  (`722e631`, run `46182778622`) both were `completed/skipped`, so that run
+  concluded success with the reds still in the tree — and the tag has no `CI` run
+  at all: `v1.6.0` (`0f40574`) triggered `Release` and `MQTT` only. Nothing else
+  in the repository builds the widgets tree end to end, which is why review saw
+  neither. Both fixes are one edit each and neither touches runtime code, so the
   only thing that could prove them was the same two jobs on the fixed tree.
 
 ### Verification log
@@ -8560,6 +8566,84 @@ session` (ok, 9.2 s), which now walks the new section too.
   local one.
 - `pwsh -NoProfile -File scripts/check-tracker.ps1` on the tree carrying this
   row: `tracker: 0 problem(s)`.
+- The failing run's identity, read back rather than assumed:
+  `gh run view 46182416059 --json name,event,headBranch,headSha` reports `CI`,
+  `push`, `main`, `f03865a` — a push to `main`, not a tag run. The `CI` workflow
+  does not run on tags at all: for ref `v1.6.0` (`0f40574`) the only runs are
+  `Release` `46180400418`, `MQTT` `46180400548` and the dispatched `MSIX`
+  `46182616973`. Run `46182778622` (`722e631`) concludes `success` while both
+  jobs read `completed/skipped` — the green run the reds survived.
+
+### S26-65 - the layout suite caught a squeezed widget label the first time it looked at that screen (2026-11-28)
+
+`End-to-end (web)` on run `46186359778` (sha `696d580`) failed six tests, and all
+six are the same test in both locales and at all three widths:
+`widgets keeps every label inside its box`. The screen had never been measured
+before, and that is the point: the same commit added `widgets` to
+`apps/desktop/e2e/support.ts`, and listing a route is what makes
+`content-layout.spec.ts` walk it. The suite was reporting a real defect the
+moment it was asked to look, which is the cheapest kind of bug report there is.
+
+- The detector calls a box squeezed when it is ellipsised **and** narrower than
+  five characters: `span.w-12.shrink-0.truncate.text-[10px] squeezed | Download
+| +14px`. At 10 px type the floor is 50 px, the column was 48 px, and the
+  Romanian `Descărcare` runs 22 px past the column where `Download` runs 14 px.
+- The fix is in the column, not in the tolerance: `w-12` to `w-20` (80 px) on
+  both labels of the `stack` layout in `WidgetPreview.tsx`. The column stays
+  fixed on purpose, so the value, the detail and the trace stay aligned down the
+  card; the two locales needed the room, not a per-locale width.
+
+### Verification log
+
+- The red, read per job rather than from the run's own verdict: run
+  `46186359778` at `696d580`, job `End-to-end (web)` failed, and all six
+  failures are titled `widgets keeps every label inside its box` (`en` and `ro`,
+  at 900, 1280 and 1920), each printing `Error: text wider than its box, or
+outside its container` from `content-layout.spec.ts:171`.
+- Strings measured in the browser: `DOWNLOAD` is 62 px in a 48 px column, and in
+  Romanian `Descărcare` runs 22 px past it, `Cea mai ridicată` 47 px,
+  `Activitate` 11 px and `Procesor` 9 px.
+- The fix proved where the failure was found: `pwsh -NoProfile -File
+scripts/e2e-cloud.ps1 -Spec e2e/content-layout.spec.ts`, job
+  `20261128-205619-30b3` on `ws-vitals-win`, `99 passed (23.4s)`, exit 0,
+  including `ro at 1920px widgets keeps every label inside its box`.
+- Committed as `edf981b`; its `CI` run is `46189644455`.
+
+### S26-66 - both update-proof runs proved the same thing until `-Scope` was read in published mode (2026-11-28)
+
+The two jobs dispatched for a release are meant to prove the two install scopes
+a user can be in, and the runbook says so. They did not: `-Scope` was read only
+by the `-Local` mode, so in published mode both runs installed the previous
+release with `/S` and asserted the same install path — one path, proved twice,
+under two job names. The 1.6.0 pair also failed for a second and independent
+reason: the script hard-coded the per-machine path, while every release from
+1.6.0 installs per user (ADR 0053), so after the update it read 1.5.0 out of
+Program Files and reported the move as a failure.
+
+- `-Scope` is now decisive in published mode: `user` installs the base copy
+  `/S /CurrentUser`, `legacy` installs it `/S` per machine, and each run asserts
+  the base copy sits at the path its own scope names before it does anything
+  else.
+- Neither run guesses a path any more: both install locations are read, so a
+  failure names the versions it found. Both assert the end state is the per-user
+  copy at `-To`, which is the only place an unelevated update can land.
+
+### Verification log
+
+- The red pair: `46187688029` (`[legacy]`) and `46187691686` (`[user]`), each
+  `1 check(s) failed` with `FAIL  after quitting, the installed executable
+reports 1.5.0, expected 1.6.0`.
+- The path fix, committed as `a6ff3a1`: `46189124636` (`[legacy]`) and
+  `46189128196` (`[user]`), both `completed/success`, each reading 1.6.0 from
+  `C:\Users\runneradmin\AppData\Local\Programs\Vitals\vitals-desktop.exe`.
+- The scope fix, committed as `edf981b`, and what each run printed:
+  `46189656760` (`[legacy]`) — `ok  1.5.0 is installed at the legacy path,
+reports 1.5.0` and `ok  the copy that started in Program Files now updates
+itself per user (read 1.6.0)`; `46189660335` (`[user]`) — `ok  1.5.0 is
+installed at the user path, reports 1.5.0` and `ok  the per-user copy stayed
+per user and reports 1.6.0`. Both ended `update proof passed: 1.5.0 -> 1.6.0`.
+- The behaviour is written up in `docs/releasing.md`, so the next release's
+  checklist describes the runs that exist rather than the ones it used to have.
 
 ## S13 — public beta 0.9.0-beta.1 (2026-09-28)
 
