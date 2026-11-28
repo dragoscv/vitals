@@ -8777,6 +8777,14 @@ by forcing them.
 
 #### Verification log
 
+- The Dependabot alert list is the stronger evidence, because it is the thing
+  the advisories were raised by: `gh api
+/repos/dragoscv/vitals/dependabot/alerts` returns 11 alerts, every one
+  `fixed` or dismissed and none open, where three of them were open before this
+  wave. The `GitHub found 3 vulnerabilities` line that `git push` prints is the
+  dependency graph as it stood before Dependabot re-analysed the pushed commit,
+  not a count of what was just pushed; reading it as live would have sent
+  somebody looking for a defect that is not there.
 - `pnpm audit --audit-level moderate` prints `No known vulnerabilities found`,
   where the same command listed the three before the change.
 - `pnpm why minimatch` resolves a single `minimatch@11.0.9` in the tree, under
