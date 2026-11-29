@@ -9454,3 +9454,53 @@ build 505`).
   associated error quoted above; the readback still reads
   `UNRESOLVED_ISSUES`, which is why the attempt is repeated rather than reported
   as a failure.
+
+## Settings: Accounts, Prerequisites, and the accents that were all one colour
+
+Three changes to one dialog, kept together because they are one user story: the
+settings window should be honest about what is connected, honest about what is
+missing, and correct about what it is showing.
+
+### The swatches were the whole theme painted ten times
+
+A custom property whose value contains `var()` is substituted where it is
+**declared**, not where it is used. `:root` therefore hands every descendant an
+already-resolved `--color-accent`, and the Settings swatch subtree — ten buttons
+each carrying its own `data-accent` — only re-pointed `--accent-hue`, which no
+longer fed anything. All ten painted the accent the app was already using, and
+all ten moved together when it changed. `theme.css` carried this exact warning
+for `[data-category]` and had no equivalent rule for `[data-accent]`; the fix is
+that rule, with the formulas copied character for character from `:root` and
+`.dark` so the two cannot drift.
+
+### Health became Accounts
+
+The tab described one integration as if it were the only one. It now lists every
+connection Vitals has — the Codwen account and Vatra, each owning its own
+protocol and its own tested component — and the email-and-password form is gone.
+An account secret must never be typed into this window: it turns Vitals into a
+password field, puts the secret in the webview, and teaches the habit for a
+system that never agreed to hold it. A test asserts the fields cannot come back.
+
+### Prerequisites reads a catalogue, and adding to it is one object
+
+The list lives in `settings/apps/catalogue.ts`. Rust gained a fixed vocabulary
+rather than an entry per application: a path probe, a loopback port probe, and
+one silent install by package id, with the id checked against a character
+allowlist because the value reaches a child process as an argument. The three
+programs Vitals works alongside publish no package id yet, and those entries say
+so instead of offering a button that would fail.
+
+### Verification log
+
+- `packages/ui/src/lib/styles.test.ts` -> 15 passed. The new guard was proved by
+  mutation: setting the re-derived lightness to 0.99 failed it. Its first
+  version normalised every number away and passed the mutation, which is how it
+  was found to be worthless.
+- `pnpm --filter @vitals/desktop exec tsc --noEmit` -> exit 0.
+- `src/settings` -> 135 passed across 16 files; `src/settings/apps` -> 18 passed.
+- The install confirmation was proved by mutation: removing it from the button
+  failed the panel test.
+- `scripts/check-drift.ps1` -> 0 failures, 0 warnings, 147 invokes against 147
+  commands. It first reported all three new commands as synchronous work on the
+  UI thread, which moved them onto a worker.
