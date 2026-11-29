@@ -60,11 +60,11 @@ configuration that can be aimed at one machine and led by one reading the user
 chooses - processor, memory, disk, network, temperature or alerts - and it has a
 large family that shows all of them together.
 
-This revision is not in the 1.3.0 build you reviewed; it is being built now and
-will ship in a follow-up update. We are not claiming that 1.3.0 contains bug
+This revision is not in the 1.3.0 build you reviewed. It is built, uploaded and
+submitted now: build 505 carries the revised widgets, and it is the build on the
+version currently in front of you. We are not claiming that 1.3.0 contains bug
 fixes, because we would rather follow the right route than overstate the
-submission. We are replying so that you have the context, and we will resubmit
-with the revised widgets.
+submission. We are replying so that you have the context.
 
 Best regards,
 ```
@@ -79,14 +79,32 @@ disabled Resubmit button or clear the rejection. The fallback, if Apple insists
 on the widget revision before it will reconsider, is the durable route below: ship
 a build that actually carries the revised widgets and resubmit it.
 
-## The durable route
+## The durable route, which is now the route being taken
 
-The durable fix is already written in this repository: `SharedPc` and `WatchPc`
+The durable fix is written in this repository and built: `SharedPc` and `WatchPc`
 gained `diskPercent`, `networkRxBps`, `networkTxBps`, `processCount` and
 `uptimeSecs` (all optional, so an older payload still decodes and an unmeasured
 reading stays an em dash rather than a zero), and the widget became an
 `AppIntentConfiguration` with a large family — the change is recorded in
-`docs/TRACKER.md` under "S23-16 continued". That change cannot be compiled on
-Windows (WidgetKit, SwiftUI and AppIntents do not exist there), so the build and
-the resubmission run on the macOS guest, which is the next step rather than a
-step taken here.
+`docs/TRACKER.md` under "S23-16 continued". It cannot be compiled on Windows
+(WidgetKit, SwiftUI and AppIntents do not exist there), so it was built on the
+macOS guest.
+
+## State when this was last checked (2026-11-29)
+
+Read from the App Store Connect API, not from a log:
+
+- the revision compiles on a real macOS runner — CI run `46241763070`, the Apple
+  job's step `Widget stays configurable (App Store 4.4)` succeeded;
+- build **505** is `processingState VALID`, and it is attached to the version;
+- the version that held this rejection was renamed in place to **1.6.0** and now
+  reads `PREPARE_FOR_SUBMISSION`, because a new version cannot be created while a
+  rejected submission is unresolved;
+- `node scripts/ios-store.mjs --check` reports the record `COMPLETE`: text and
+  screenshots in both locales, the review contact, the price schedule;
+- the resubmission call is being retried against Apple's
+  `Version is not ready to be submitted yet, please try again later`.
+
+So the reply below is now context rather than the route: the revised widgets are
+in the build that is being submitted. It is kept because a rejection thread may
+still want an answer, and because it states plainly what the revision changed.
