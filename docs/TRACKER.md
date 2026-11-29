@@ -9606,7 +9606,9 @@ that lies — leaves the built-in catalogue exactly as it was.
   its literal name.
 - The scheme predicate has its own test: `http`, `ftp` and `file` are refused,
   `https` passes.
-- NOT YET OBSERVED: `cargo clippy -p vitals-desktop --all-targets -- -D warnings`
-  and `cargo test -p vitals-desktop prereq` on `ws-vitals-win`. They were queued
-  behind another holder when this row was written, and they are the gates that
-  would catch a pedantic lint in the new command.
+- `cargo clippy -p vitals-desktop --all-targets -- -D warnings` -> `Finished`
+  `dev` profile in 29.09s`, no diagnostics. Run on this workstation rather than
+on `ws-vitals-win`, because the cloud lane was held by another agent and the
+  lane is not mine to take.
+- `cargo test -p vitals-desktop prereq` -> **11 passed, 0 failed**, including the
+  new scheme test. Same lane, same reason.
