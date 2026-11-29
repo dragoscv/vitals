@@ -82,10 +82,12 @@ export const FULL: MeHealth = {
 
 export function fakeHealthApi(overrides: Partial<HealthApi> = {}): HealthApi {
   return {
-    status: () => Promise.resolve({ configured: false, base: null, tokenPrefix: null }),
+    status: () =>
+      Promise.resolve({ configured: false, base: null, tokenPrefix: null, lastUsedAt: null }),
     pairStart: () => Promise.resolve({ id: 'abcdef0123456789', code: '4821' }),
     pairPoll: () => Promise.resolve('pending'),
-    disconnect: () => Promise.resolve(),
+    disconnect: () => Promise.resolve('revoked'),
+    markUsed: () => Promise.resolve(),
     fetch: () => Promise.resolve(FULL),
     ...overrides,
   };

@@ -40,6 +40,7 @@ import { useTaskManagerReplacement } from './useTaskManagerReplacement';
 import { useIsStoreBuild, useStore } from './useDistribution';
 import { useNavVisibility } from '../shell/navigation';
 import { runsOn } from '../shell/platform';
+import { ReplayOnboardingRow } from '../onboarding/ReplayOnboardingRow';
 import { UpdateSection } from './UpdatePanel';
 
 /** Mirrors `ChannelStatus` in `apps/desktop/src-tauri/src/channels.rs`. */
@@ -278,6 +279,11 @@ export function GeneralPanel() {
           )}
         </SettingsRow>
       )}
+
+      {/* The first-run tour is shown once. This is the way back to it: clearing
+          the seen flag is what re-shows it, since the tour's own gate derives
+          "open" from that flag rather than keeping a second switch. */}
+      <ReplayOnboardingRow />
 
       <SettingsRow label={t('settings.general.quit')} description={t('settings.general.quitHint')}>
         {({ labelId }) => (

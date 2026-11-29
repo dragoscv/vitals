@@ -28,15 +28,22 @@ import { useTranslation } from 'react-i18next';
 
 import { SHELL_NS } from '../../shell/strings';
 import { CloudAccount } from '../../features/agents/CloudAccount';
+import type { HealthApi } from '../../features/health/api';
 import { HealthPanel } from '../health/HealthPanel';
 import { SettingsSection } from '../SettingsRow';
 
 export interface AccountsPanelProps {
   /** Where "remote access" lives, for the pointer at the bottom. */
   readonly onOpenRemote?: () => void;
+  /**
+   * Injectable so the tab renders without a Tauri host. Passed straight to the
+   * Vatra panel, which owns the state the Accounts tab shows for that
+   * connection.
+   */
+  readonly healthApi?: HealthApi;
 }
 
-export function AccountsPanel({ onOpenRemote }: AccountsPanelProps = {}) {
+export function AccountsPanel({ onOpenRemote, healthApi }: AccountsPanelProps = {}) {
   const { t } = useTranslation(SHELL_NS);
 
   return (
@@ -58,7 +65,7 @@ export function AccountsPanel({ onOpenRemote }: AccountsPanelProps = {}) {
         </p>
         {/* Renders its own sections; kept whole so its pairing state, polling
             and error taxonomy stay in the one place that already tests them. */}
-        <HealthPanel />
+        <HealthPanel {...(healthApi !== undefined && { api: healthApi })} />
       </SettingsSection>
 
       <SettingsSection title={t('settings.accounts.remote')}>

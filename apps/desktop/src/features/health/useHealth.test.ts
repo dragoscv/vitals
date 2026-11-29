@@ -103,4 +103,30 @@ describe('useHealth', () => {
     });
     expect(result.current.state.data).toBeNull();
   });
+
+  it('notes a use on a successful read, and never on a failed one', async () => {
+    const markUsed = vi.fn(() => Promise.resolve());
+
+    const ok = fakeHealthApi({ fetch: () => Promise.resolve(FULL), markUsed });
+    const { doc } = fakeDoc('visible');
+    const first = renderHook(() => useHealth(ok, 60_000, doc));
+    await waitFor(() => {
+      expect(first.result.current.state.status).toBe('ok');
+    });
+    expect(markUsed).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    markUsed.mockClear();
+    const bad = fakeHealthApi({
+      fetch: () => Promise.reject(new HealthError('unreachable')),
+      markUsed,
+    });
+    const { doc: failingDoc } = fakeDoc('visible');
+    const second = renderHook(() => useHealth(bad, 60_000, failingDoc));
+    await waitFor(() => {
+      expect(second.result.current.state.status).toBe('error');
+    });
+    expect(markUsed).not.toHaveBeenCalled();
+    second.unmount();
+  });
 });

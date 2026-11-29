@@ -31,6 +31,13 @@ const TOKEN_TARGET: &str = "vitals/vmui-health-token";
 /// step removes it.
 #[cfg(windows)]
 const BASE_TARGET: &str = "vitals/vmui-health-base";
+/// When a read last succeeded, kept beside the token. The time is not a
+/// secret, but it describes the credential, so it is stored with it rather
+/// than in the settings file: deleting the connection must delete the moment
+/// it was last used, and the webview never needs the value to outlive the
+/// pairing.
+#[cfg(windows)]
+const LAST_USED_TARGET: &str = "vitals/vmui-health-last-used";
 #[cfg(windows)]
 const CREDENTIAL_USER: &str = "Vatra";
 #[cfg(target_os = "macos")]
@@ -45,6 +52,7 @@ const PLATFORM: &str = "vitals-desktop";
 enum Slot {
     Token,
     Base,
+    LastUsed,
 }
 
 #[cfg(windows)]
@@ -53,6 +61,7 @@ impl Slot {
         match self {
             Self::Token => TOKEN_TARGET,
             Self::Base => BASE_TARGET,
+            Self::LastUsed => LAST_USED_TARGET,
         }
     }
 }
@@ -63,6 +72,7 @@ impl Slot {
         match self {
             Self::Token => "token",
             Self::Base => "base",
+            Self::LastUsed => "lastUsed",
         }
     }
 }
@@ -151,6 +161,27 @@ async fn save(base: String, token: String) -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// The last time a read succeeded, in epoch milliseconds, if it was ever noted.
+///
+/// Read off the IPC thread like the rest of the store. A value that is absent
+/// or unparsable is `None`, which the screen renders as "never used" rather
+/// than as some epoch of 1970.
+async fn last_used() -> Result<Option<f64>, String> {
+    let raw = tauri::async_runtime::spawn_blocking(|| store_get(Slot::LastUsed))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(raw.and_then(|value| value.trim().parse::<f64>().ok()))
+}
+
+/// Milliseconds since the Unix epoch, saturating at 0 before it — the same
+/// clamp `history.rs` uses, for the same reason: a wound-back clock must not
+/// produce a time nobody downstream is prepared for.
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 // ── validation ─────────────────────────────────────────────────────────────
@@ -268,6 +299,10 @@ pub struct HealthStatus {
     pub configured: bool,
     pub base: Option<String>,
     pub token_prefix: Option<String>,
+    /// Epoch milliseconds of the last successful read, or `None` if Vitals has
+    /// never read from this connection. Kept beside the token, never written by
+    /// the webview.
+    pub last_used_at: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -320,7 +355,23 @@ pub async fn health_status() -> Result<HealthStatus, String> {
         configured: base.is_some() && token.is_some(),
         base,
         token_prefix: token.as_deref().map(prefix),
+        last_used_at: last_used().await?,
     })
+}
+
+/// Notes that a read from Vatra just succeeded, beside the token.
+///
+/// The webview calls this after `health_fetch` resolves, and only then: a
+/// successful read is the one thing that counts as a use. It is deliberately
+/// separate from the read so the decision to record lives where it can be
+/// tested, and best-effort here: a store that cannot be written must not turn
+/// a read that worked into a failure.
+#[tauri::command]
+pub async fn health_mark_used() -> Result<(), String> {
+    let now = now_ms().to_string();
+    tauri::async_runtime::spawn_blocking(move || store_put(Slot::LastUsed, &now))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Step one of pairing: asks Vatra for a code the owner approves there.
@@ -389,15 +440,93 @@ pub async fn health_pair_poll(id: String) -> Result<PairPoll, String> {
     Ok(PairPoll { status })
 }
 
-/// Forgets the token. The address stays, so pairing again is one click.
+/// Vatra's self-revoke endpoint: the device asks the service to forget it, the
+/// way signing out of Codwen revokes the key with the key itself.
+///
+/// The contract (`docs/api/vmui-health.md`) defines pairing and reading but no
+/// revocation yet, so `vmui/docs/handoff/vitals-integration-brief-2026-11-29.md`
+/// records this as the Vatra-side gap to close. The path is a fixed constant,
+/// never assembled at runtime: a client that built the address from user input
+/// or a partial answer would post a bearer token to whatever it guessed. A
+/// Vatra that does not offer the route answers 404 (or 405), which the screen
+/// reports as "not offered" rather than as a failure.
+const REVOKE_PATH: &str = "/api/devices/self/revoke";
+
+/// How a disconnect's revoke attempt ended, for the one line the screen shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RevokeOutcome {
+    /// Vatra confirmed the device token no longer works.
+    Revoked,
+    /// Vatra answered that it does not offer this. The key is gone here and
+    /// may still be live in Vatra.
+    NotOffered,
+    /// Vatra could not be reached, or answered something else. The key is gone
+    /// here and may still be live in Vatra.
+    Failed,
+    /// Nothing was stored, so there was nothing to revoke.
+    NotConfigured,
+}
+
+/// Maps a revoke response status to the outcome. 404 and 405 both mean "this
+/// service has no such route", which is not an error: the account may simply be
+/// older than the feature.
+pub fn revoke_outcome(status: u16) -> RevokeOutcome {
+    match status {
+        200..=299 => RevokeOutcome::Revoked,
+        404 | 405 => RevokeOutcome::NotOffered,
+        _ => RevokeOutcome::Failed,
+    }
+}
+
+/// Asks Vatra to revoke the stored device token, if there is one.
+///
+/// Never returns an error: every way this can go is an outcome the screen has
+/// words for, and none of them may stop the local key from being removed.
+async fn revoke_stored() -> RevokeOutcome {
+    let Ok((base, token)) = stored().await else {
+        return RevokeOutcome::Failed;
+    };
+    let (Some(base), Some(token)) = (base, token) else {
+        return RevokeOutcome::NotConfigured;
+    };
+    let Ok(client) = client() else {
+        return RevokeOutcome::Failed;
+    };
+    match client
+        .post(format!("{base}{REVOKE_PATH}"))
+        .bearer_auth(&token)
+        .send()
+        .await
+    {
+        Ok(res) => revoke_outcome(res.status().as_u16()),
+        Err(_) => RevokeOutcome::Failed,
+    }
+}
+
+/// Forgets the token, after asking Vatra to revoke it. The address stays, so
+/// pairing again is one click.
+///
+/// The local key is removed whatever the revoke answered: signing out must work
+/// while Vatra is unreachable, and a service without the revoke route must not
+/// be able to trap a key here. The outcome says which of those happened, so the
+/// screen can be honest about a key that may still be live in Vatra.
 #[tauri::command]
-pub async fn health_disconnect() -> Result<(), String> {
+pub async fn health_disconnect() -> Result<RevokeOutcome, String> {
     if let Some(m) = PENDING.lock().as_mut() {
         m.clear();
     }
-    tauri::async_runtime::spawn_blocking(|| store_delete(Slot::Token))
-        .await
-        .map_err(|e| e.to_string())?
+    // Computed before the delete and never short-circuited, so the delete runs
+    // even when the service could not be asked at all.
+    let outcome = revoke_stored().await;
+    tauri::async_runtime::spawn_blocking(|| {
+        store_delete(Slot::Token)?;
+        // Succeeds when there was never a time written; a failure here is real.
+        store_delete(Slot::LastUsed)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(outcome)
 }
 
 // ── reading ────────────────────────────────────────────────────────────────
@@ -742,6 +871,29 @@ mod tests {
     fn the_error_kind_reaches_the_webview_in_camel_case() {
         let json = serde_json::to_string(&FetchError::from(FetchErrorKind::SignedOut)).unwrap();
         assert_eq!(json, r#"{"kind":"signedOut"}"#);
+    }
+
+    #[test]
+    fn a_revoke_that_the_service_does_not_offer_is_not_a_failure() {
+        assert_eq!(revoke_outcome(200), RevokeOutcome::Revoked);
+        assert_eq!(revoke_outcome(204), RevokeOutcome::Revoked);
+        // "no such route" and "not implemented here": offered is the honest word
+        assert_eq!(revoke_outcome(404), RevokeOutcome::NotOffered);
+        assert_eq!(revoke_outcome(405), RevokeOutcome::NotOffered);
+        assert_eq!(revoke_outcome(401), RevokeOutcome::Failed);
+        assert_eq!(revoke_outcome(500), RevokeOutcome::Failed);
+    }
+
+    #[test]
+    fn the_revoke_outcome_reaches_the_webview_in_camel_case() {
+        assert_eq!(
+            serde_json::to_string(&RevokeOutcome::NotOffered).unwrap(),
+            r#""notOffered""#
+        );
+        assert_eq!(
+            serde_json::to_string(&RevokeOutcome::Revoked).unwrap(),
+            r#""revoked""#
+        );
     }
 
     #[test]

@@ -13,6 +13,7 @@ import {
   type HealthApi,
   type HealthStatus,
   type PairStatus,
+  type RevokeOutcome,
 } from '../../features/health/api';
 import { useNavVisibility } from '../../shell/navigation';
 
@@ -30,12 +31,19 @@ export interface HealthConnection {
   readonly error: string | null;
   readonly code: string | null;
   readonly codeOutcome: CodeOutcome | null;
+  /** How the last disconnect's revoke attempt ended, or `null` before one. */
+  readonly revoked: RevokeOutcome | null;
   pair(base: string, name: string): Promise<void>;
   cancelPair(): void;
   disconnect(): Promise<void>;
 }
 
-const EMPTY: HealthStatus = { configured: false, base: null, tokenPrefix: null };
+const EMPTY: HealthStatus = {
+  configured: false,
+  base: null,
+  tokenPrefix: null,
+  lastUsedAt: null,
+};
 
 function message(error: unknown): string {
   if (typeof error === 'string') return error;
@@ -53,6 +61,7 @@ export function useHealthConnection(
   const [error, setError] = useState<string | null>(null);
   const [pairing, setPairing] = useState<{ id: string; code: string; since: number } | null>(null);
   const [codeOutcome, setCodeOutcome] = useState<CodeOutcome | null>(null);
+  const [revoked, setRevoked] = useState<RevokeOutcome | null>(null);
   const shown = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -89,6 +98,8 @@ export function useHealthConnection(
   const pair = useCallback(
     (base: string, name: string) =>
       run(async () => {
+        // A new pairing supersedes the last disconnect's outcome.
+        setRevoked(null);
         const started = await resolved.pairStart(base, name);
         shown.current = started.id;
         setPairing({ ...started, since: Date.now() });
@@ -107,7 +118,9 @@ export function useHealthConnection(
     () =>
       run(async () => {
         cancelPair();
-        await resolved.disconnect();
+        // The local key is removed inside the command whatever this answers;
+        // the outcome only says whether Vatra also forgot the device.
+        setRevoked(await resolved.disconnect());
       }),
     [run, resolved, cancelPair],
   );
@@ -152,6 +165,7 @@ export function useHealthConnection(
     error,
     code: pairing?.code ?? null,
     codeOutcome,
+    revoked,
     pair,
     cancelPair,
     disconnect,

@@ -127,4 +127,19 @@ describe('settings store', () => {
     expect(useSettings.getState().settings.sidebarCollapsed).toBe(true);
     expect((read() as { sidebarCollapsed: boolean }).sidebarCollapsed).toBe(true);
   });
+
+  it('persists that the first-run wizard has been seen', async () => {
+    // The tour is shown once. If this flag did not survive a restart the
+    // wizard would reappear on every launch, which is the one failure that
+    // makes it nagging rather than onboarding.
+    const { backend, read } = memoryBackend();
+    setSettingsBackend(backend);
+    await useSettings.getState().hydrate();
+    expect(useSettings.getState().settings.onboardingSeen).toBe(false);
+    useSettings.getState().markOnboardingSeen(true);
+    await flushSettings();
+
+    expect(useSettings.getState().settings.onboardingSeen).toBe(true);
+    expect((read() as { onboardingSeen: boolean }).onboardingSeen).toBe(true);
+  });
 });

@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initI18n } from '@vitals/i18n';
 
-import type { HealthStatus } from '../../features/health/api';
+import type { HealthStatus, RevokeOutcome } from '../../features/health/api';
 import { fakeHealthApi } from '../../features/health/fixtures.test-utils';
 import { useNavVisibility } from '../../shell/navigation';
 import { registerShellStrings } from '../../shell/strings';
+import { AccountsPanel } from '../accounts/AccountsPanel';
 import { HealthPanel } from './HealthPanel';
 
 /**
@@ -28,12 +29,19 @@ vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl }));
  */
 const LIVENESS_TIMEOUT_MS = 10_000;
 
-const OFF: HealthStatus = { configured: false, base: null, tokenPrefix: null };
+const OFF: HealthStatus = { configured: false, base: null, tokenPrefix: null, lastUsedAt: null };
 const ON: HealthStatus = {
   configured: true,
   base: 'https://Vatra.example.com',
   tokenPrefix: 'vmd_abcd',
+  lastUsedAt: null,
 };
+
+/** A fixed clock, so a relative age is an exact string rather than a race. */
+const NOW = Date.parse('2026-06-15T12:00:00Z');
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RECENT: HealthStatus = { ...ON, lastUsedAt: NOW - 90_000 };
+const OLD: HealthStatus = { ...ON, lastUsedAt: NOW - 10 * DAY_MS };
 
 /** Polls fast so a test waits milliseconds, not the real three seconds. */
 const FAST_POLL = 20;
@@ -46,6 +54,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   act(() => {
     useNavVisibility.setState({ health: null });
   });
@@ -159,9 +168,9 @@ describe('HealthPanel', () => {
 
   it('disconnects only after a confirmation and hides the page again', async () => {
     let status = ON;
-    const disconnect = vi.fn(() => {
+    const disconnect = vi.fn((): Promise<RevokeOutcome> => {
       status = OFF;
-      return Promise.resolve();
+      return Promise.resolve('revoked');
     });
     render(
       <HealthPanel
@@ -176,5 +185,80 @@ describe('HealthPanel', () => {
     expect(await screen.findByText('Not connected')).toBeTruthy();
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(useNavVisibility.getState().health).toBe(false);
+  });
+
+  it('shows a relative age for a read within the last day', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    render(<HealthPanel api={fakeHealthApi({ status: () => Promise.resolve(RECENT) })} />);
+    expect(await screen.findByText('Last used 1m 30s ago')).toBeTruthy();
+  });
+
+  it('shows the date rather than an ever-growing age once a read is old', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    render(<HealthPanel api={fakeHealthApi({ status: () => Promise.resolve(OLD) })} />);
+    const expected = new Intl.DateTimeFormat('en', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(OLD.lastUsedAt ?? 0));
+    expect(await screen.findByText(`Last used ${expected}`)).toBeTruthy();
+  });
+
+  it('says a connection has never been used rather than showing a zero time', async () => {
+    render(<HealthPanel api={fakeHealthApi({ status: () => Promise.resolve(ON) })} />);
+    expect(await screen.findByText('Not used yet')).toBeTruthy();
+  });
+
+  it('removes the local key even when the revoke call fails, and says the key may be live', async () => {
+    let status = ON;
+    const disconnect = vi.fn((): Promise<RevokeOutcome> => {
+      status = OFF;
+      return Promise.resolve('failed');
+    });
+    render(
+      <HealthPanel
+        api={fakeHealthApi({ status: () => Promise.resolve(status), disconnect })}
+        pollMs={FAST_POLL}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, disconnect' }));
+
+    // Gone from this computer whatever Vatra answered, and honest that the key
+    // may live on there.
+    expect(await screen.findByText('Not connected')).toBeTruthy();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(useNavVisibility.getState().health).toBe(false);
+    expect(await screen.findByText(/could not be reached to revoke the key/i)).toBeTruthy();
+  });
+
+  it('reports a service that does not offer revocation as "not offered", not as a failure', async () => {
+    let status = ON;
+    const disconnect = vi.fn((): Promise<RevokeOutcome> => {
+      status = OFF;
+      return Promise.resolve('notOffered');
+    });
+    render(
+      <HealthPanel
+        api={fakeHealthApi({ status: () => Promise.resolve(status), disconnect })}
+        pollMs={FAST_POLL}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, disconnect' }));
+
+    expect(await screen.findByText(/does not offer key revocation yet/i)).toBeTruthy();
+    expect(screen.queryByText(/could not be reached to revoke the key/i)).toBeNull();
+  });
+});
+
+/**
+ * The same guarantee at the tab that contains the panel: the Accounts tab is
+ * where a person looks to see when a connection was last used.
+ */
+describe('Accounts tab', () => {
+  it('shows when the Vatra connection was last used', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    render(<AccountsPanel healthApi={fakeHealthApi({ status: () => Promise.resolve(RECENT) })} />);
+    expect(await screen.findByText('Last used 1m 30s ago')).toBeTruthy();
   });
 });

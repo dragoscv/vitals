@@ -117,6 +117,14 @@ const en = {
     disconnectConfirm:
       'Disconnect from Vatra? The Health page will be hidden until you pair again.',
     disconnectYes: 'Yes, disconnect',
+    lastUsedAgo: 'Last used {{ago}} ago',
+    lastUsedOn: 'Last used {{date}}',
+    lastUsedNever: 'Not used yet',
+    revoked: 'Vatra revoked this device’s key.',
+    revokeNotOffered:
+      'Vatra does not offer key revocation yet — the key was removed from this computer only.',
+    revokeFailed:
+      'Vatra could not be reached to revoke the key — the key was removed from this computer only.',
     failure: {
       invalidUrl: 'That does not look like a web address.',
       insecureUrl: 'The address must start with https:// (http:// works only for this computer).',
@@ -237,6 +245,14 @@ const ro: typeof en = {
     disconnectConfirm:
       'Te deconectezi de la Vatra? Pagina Sănătate va fi ascunsă până asociezi din nou.',
     disconnectYes: 'Da, deconectează',
+    lastUsedAgo: 'Folosit ultima dată acum {{ago}}',
+    lastUsedOn: 'Folosit ultima dată {{date}}',
+    lastUsedNever: 'Încă nefolosit',
+    revoked: 'Vatra a revocat cheia acestui dispozitiv.',
+    revokeNotOffered:
+      'Vatra încă nu oferă revocarea cheii — cheia a fost ștearsă doar de pe acest calculator.',
+    revokeFailed:
+      'Vatra nu a putut fi contactată pentru revocarea cheii — cheia a fost ștearsă doar de pe acest calculator.',
     failure: {
       invalidUrl: 'Nu pare a fi o adresă web.',
       insecureUrl:

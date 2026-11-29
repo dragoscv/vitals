@@ -57,6 +57,12 @@ export function useHealth(
       if (!live.current) return;
       last.current = data;
       setState({ status: 'ok', data, error: null });
+      // A successful read is the moment this connection was used, and it is the
+      // only moment that counts as one. Fire-and-forget and best effort: the
+      // read worked, and failing to note the time must not undo that. It is
+      // deliberately in the success path alone, so a failed read records
+      // nothing.
+      void resolved.markUsed().catch(() => undefined);
     } catch (cause) {
       if (!live.current) return;
       const kind = errorKind(cause);

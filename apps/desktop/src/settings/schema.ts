@@ -147,6 +147,13 @@ export interface AppSettings {
    */
   readonly firstRunDismissed: boolean;
   /**
+   * The first-run wizard (the prerequisite tour) has been seen. The same
+   * reasoning as `firstRunDismissed`: a tour that reappeared on every launch
+   * is nagging, and clearing this flag is how the tour is asked for again
+   * (Settings → General). The tour is open exactly while this is false.
+   */
+  readonly onboardingSeen: boolean;
+  /**
    * "Remember my choices for this drive" in the drive clean-up wizard: the
    * item KINDS last chosen, keyed by mount (`C:`). Kinds rather than ids,
    * because ids belong to one analysis and mean nothing the next time.
@@ -212,6 +219,7 @@ export const defaultSettings: AppSettings = {
   resourceVisibility: {},
   showHiddenResources: false,
   firstRunDismissed: false,
+  onboardingSeen: false,
   driveCleanupProfiles: {},
   // Off for every drive: deleting on a timer is something the user asks for.
   driveCleanupSchedules: {},
@@ -488,6 +496,7 @@ export function parseSettings(raw: unknown): AppSettings {
     resourceVisibility: parseVisibility(record['resourceVisibility']),
     showHiddenResources: bool(record['showHiddenResources'], defaultSettings.showHiddenResources),
     firstRunDismissed: bool(record['firstRunDismissed'], defaultSettings.firstRunDismissed),
+    onboardingSeen: bool(record['onboardingSeen'], defaultSettings.onboardingSeen),
     driveCleanupProfiles: parseProfiles(record['driveCleanupProfiles']),
     driveCleanupSchedules: parseSchedules(record['driveCleanupSchedules']),
     mqtt: parseMqtt(record['mqtt']),

@@ -15,6 +15,12 @@ export interface HealthStatus {
   readonly base: string | null;
   /** First eight characters of the device token; the rest never leaves Rust. */
   readonly tokenPrefix: string | null;
+  /**
+   * Epoch milliseconds of the last successful read from Vatra, or `null` if
+   * there has never been one. Recorded beside the token in the OS secret store
+   * (health.rs `health_mark_used`), never written by the webview.
+   */
+  readonly lastUsedAt: number | null;
 }
 
 export interface PairStart {
@@ -26,6 +32,14 @@ export interface PairStart {
 export type PairStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 
 export type HealthErrorKind = 'signedOut' | 'notOwner' | 'unreachable' | 'notConfigured';
+
+/**
+ * How a disconnect's revoke attempt ended (health.rs `RevokeOutcome`).
+ *
+ * `notOffered` is a Vatra that has no revoke route — not an error: the local
+ * key was still removed, and the screen says it may be live in Vatra.
+ */
+export type RevokeOutcome = 'revoked' | 'notOffered' | 'failed' | 'notConfigured';
 
 export interface HrPoint {
   readonly t: number | null;
@@ -104,7 +118,9 @@ export interface HealthApi {
   status(): Promise<HealthStatus>;
   pairStart(base: string, name: string): Promise<PairStart>;
   pairPoll(id: string): Promise<PairStatus>;
-  disconnect(): Promise<void>;
+  disconnect(): Promise<RevokeOutcome>;
+  /** Notes that a read just succeeded. Called only after a successful fetch. */
+  markUsed(): Promise<void>;
   fetch(): Promise<MeHealth>;
 }
 
@@ -141,16 +157,19 @@ export const tauriHealthApi: HealthApi = {
   status: () => invoke<HealthStatus>('health_status'),
   pairStart: (base, name) => invoke<PairStart>('health_pair_start', { base, name }),
   pairPoll: async (id) => (await invoke<{ status: PairStatus }>('health_pair_poll', { id })).status,
-  disconnect: () => invoke<void>('health_disconnect'),
+  disconnect: () => invoke<RevokeOutcome>('health_disconnect'),
+  markUsed: () => invoke<void>('health_mark_used'),
   fetch: () => invoke<MeHealth>('health_fetch'),
 };
 
 /** The browser preview: never connected, nothing to read. */
 export const noHostHealthApi: HealthApi = {
-  status: () => Promise.resolve({ configured: false, base: null, tokenPrefix: null }),
+  status: () =>
+    Promise.resolve({ configured: false, base: null, tokenPrefix: null, lastUsedAt: null }),
   pairStart: () => Promise.reject(new Error('no host')),
   pairPoll: () => Promise.resolve('expired'),
-  disconnect: () => Promise.resolve(),
+  disconnect: () => Promise.resolve('notConfigured'),
+  markUsed: () => Promise.resolve(),
   fetch: () => Promise.reject(new HealthError('notConfigured')),
 };
 

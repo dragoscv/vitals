@@ -124,4 +124,13 @@ describe('parseSettings', () => {
     expect(parseSettings({ hudVisible: true }).hudVisible).toBe(true);
     expect(parseSettings({ hudVisible: 'yes' }).hudVisible).toBe(false);
   });
+
+  it('ships the first-run wizard unseen, and keeps a seen flag through a restart', () => {
+    // The tour is shown once, so the default is "not seen" and a stored `true`
+    // must survive — clearing it is what shows the tour again.
+    expect(defaultSettings.onboardingSeen).toBe(false);
+    expect(parseSettings({}).onboardingSeen).toBe(false);
+    expect(parseSettings({ onboardingSeen: true }).onboardingSeen).toBe(true);
+    expect(parseSettings({ onboardingSeen: 'yes' }).onboardingSeen).toBe(false);
+  });
 });

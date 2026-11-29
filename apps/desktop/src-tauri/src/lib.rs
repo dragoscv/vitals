@@ -499,6 +499,10 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         health::health_pair_poll,
         health::health_disconnect,
         health::health_fetch,
+        // Records that a connection was just used, so the Accounts tab can say
+        // when each one last was. Written by Rust beside the token, never by
+        // the webview.
+        health::health_mark_used,
         // The Prerequisites tab. The catalogue lives in the webview, so these
         // two are generic: one asks which loopback ports answer, the other
         // installs a package by id. Neither builds a command from its input.

@@ -51,6 +51,13 @@ interface SettingsState {
   setTheme: (theme: ThemeSettings) => void;
   navigate: (route: RouteId) => void;
   toggleSidebar: () => void;
+  /**
+   * Records that the first-run wizard has been seen, or clears it to show it
+   * again. A named action rather than a bare `patch` so the tour's two
+   * writers — its own close handler and the Settings → General row — say the
+   * same thing, and a test can assert the flag moved.
+   */
+  markOnboardingSeen: (seen: boolean) => void;
 }
 
 /**
@@ -128,6 +135,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
   toggleSidebar() {
     const { settings } = get();
     get().patch({ sidebarCollapsed: !settings.sidebarCollapsed });
+  },
+
+  markOnboardingSeen(seen) {
+    get().patch({ onboardingSeen: seen });
   },
 }));
 

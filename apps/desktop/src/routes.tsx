@@ -12,6 +12,8 @@ import {
 import { Skeleton, useReducedMotion } from '@vitals/ui';
 
 import { DashboardScreen } from './features/dashboard';
+import { FirstRunWizardGate } from './onboarding/FirstRunWizardGate';
+import { ErrorBoundary } from './shell/ErrorBoundary';
 import { hasTauriHost } from './shell/host';
 import { isRouteVisible, routeIds, type RouteId } from './shell/navigation';
 import { useCodwenVisibility } from './features/agents/visibility';
@@ -438,6 +440,17 @@ export function RouteView({
           </Activity>
         </div>
       ))}
+      {/* The first-run tour belongs to the whole application rather than to
+          any one section, so it is mounted here and not inside a route: it
+          must survive every navigation, and it renders `null` on every launch
+          after the first. It portals itself to the body, so sitting inside
+          this wrapper costs the layout nothing and never picks up the route
+          fade's transform. Its own boundary, rendering nothing on failure, is
+          what keeps a decorative overlay from ever displacing the screen
+          behind it. */}
+      <ErrorBoundary fallback={() => null}>
+        <FirstRunWizardGate />
+      </ErrorBoundary>
     </RouteTransition>
   );
 }

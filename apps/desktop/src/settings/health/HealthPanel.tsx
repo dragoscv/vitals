@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input, Skeleton } from '@vitals/ui';
 
-import type { HealthApi } from '../../features/health/api';
+import { since } from '../../features/agents/model';
+import type { HealthApi, RevokeOutcome } from '../../features/health/api';
 import { HEALTH_NS, registerHealthStrings } from '../../features/health/strings';
 import { SettingsSection } from '../SettingsRow';
 import { type CodeOutcome, useHealthConnection } from './useHealthConnection';
@@ -22,6 +23,75 @@ const OUTCOME_KEY: Record<CodeOutcome, string> = {
   rejected: 'settings.codeRejected',
   expired: 'settings.codeExpired',
 };
+
+type T = (key: string, options?: Record<string, unknown>) => string;
+
+/** Within a day an age is useful; beyond it a date is. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * When this connection last served a read.
+ *
+ * Relative within the last day, rendered by the same duration formatter the AI
+ * page uses (`since`), so "1h 04m" reads the same everywhere in the app. Beyond
+ * that it becomes an absolute date, because a large relative age is a
+ * subtraction the reader should not have to do.
+ */
+function lastUsedLine(t: T, at: number, now: number, locale: string): string {
+  if (now - at < DAY_MS) return t('settings.lastUsedAgo', { ago: since(at, now) });
+  return t('settings.lastUsedOn', {
+    date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(at),
+    ),
+  });
+}
+
+/** The one line a finished disconnect shows; nothing for a state that cannot arise here. */
+function revokeLine(t: T, outcome: RevokeOutcome): string | null {
+  switch (outcome) {
+    case 'revoked':
+      return t('settings.revoked');
+    case 'notOffered':
+      return t('settings.revokeNotOffered');
+    case 'failed':
+      return t('settings.revokeFailed');
+    case 'notConfigured':
+      return null;
+  }
+}
+
+/** How often the last-used line re-reads the clock. A minute is plenty. */
+const AGE_TICK_MS = 60_000;
+
+/**
+ * The last-used line, with its own clock.
+ *
+ * Its own component so a tick redraws one line instead of the whole panel, and
+ * the clock is read in an initialiser and an effect, never during the panel's
+ * render: `Date.now()` on a render path is impure (`react-hooks/purity`) and
+ * React is free to draw two different ages for the same read. Same shape as the
+ * shell's `StaleBanner` and the tracking page's `ScanAge`.
+ */
+function LastUsedLine({ at }: { readonly at: number | null }) {
+  const { t: raw, i18n } = useTranslation(HEALTH_NS);
+  const t = raw as unknown as T;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, AGE_TICK_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <p className="py-1 text-2xs text-[var(--color-fg-muted)]">
+      {at === null ? t('settings.lastUsedNever') : lastUsedLine(t, at, now, i18n.language)}
+    </p>
+  );
+}
 
 function defaultDeviceName(): string {
   return 'Vitals';
@@ -67,7 +137,8 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
     registerHealthStrings();
     return null;
   });
-  const { t } = useTranslation(HEALTH_NS);
+  const { t: raw } = useTranslation(HEALTH_NS);
+  const t = raw as unknown as T;
   const conn = useHealthConnection(api, pollMs);
   const [base, setBase] = useState<string | null>(null);
   const [name, setName] = useState(defaultDeviceName);
@@ -91,6 +162,7 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
   }
 
   const connected = conn.status.configured;
+  const revoke = conn.revoked === null ? null : revokeLine(t, conn.revoked);
 
   return (
     <div>
@@ -107,6 +179,14 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
             </span>
           )}
         </p>
+
+        {connected && <LastUsedLine at={conn.status.lastUsedAt} />}
+
+        {revoke !== null && (
+          <p role="status" className="py-1 text-2xs text-[var(--color-fg-muted)]">
+            {revoke}
+          </p>
+        )}
 
         {failure !== null && (
           <p role="alert" className="py-1 text-2xs text-[var(--color-danger-text)]">
