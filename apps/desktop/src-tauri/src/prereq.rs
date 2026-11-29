@@ -675,7 +675,15 @@ mod tests {
         // The bug this pins: resolving `agentq.exe` against the process's own
         // directory would make the answer depend on how Vitals was started.
         assert!(resolves_to("bin/agentq.exe").is_none());
-        assert!(resolves_to("C:\\Windows\\notepad.exe").is_some());
+        // Absolute *for the platform this runs on*. A Windows path is not
+        // absolute on Linux, so asserting one there tested the fixture rather
+        // than the code — which is exactly how CI caught it (run 46268699650).
+        let absolute = if cfg!(windows) {
+            "C:\\Windows\\notepad.exe"
+        } else {
+            "/usr/bin/env"
+        };
+        assert!(resolves_to(absolute).is_some());
     }
 
     #[test]
