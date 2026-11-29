@@ -228,11 +228,17 @@ export function OnboardingWizard({ host, entries }: OnboardingWizardProps = {}):
   };
   const primaryLabel = isLast ? t('finish') : t('next');
 
+  // A region, not a dialog. The panel does not trap focus and does not block
+  // the screen behind it, so `role="dialog"` described something it is not —
+  // and a modal role on a corner panel makes every global
+  // `getByRole('dialog')` ambiguous. That is not hypothetical: the e2e suite
+  // looks dialogs up that way in three files, and the first browser
+  // measurement of the Settings dialog resolved to this tour instead of to the
+  // dialog (2026-11-29).
   return (
     <div
       ref={panel}
-      role="dialog"
-      aria-modal="false"
+      role="region"
       aria-labelledby={headingId}
       tabIndex={-1}
       data-onboarding-step={step}

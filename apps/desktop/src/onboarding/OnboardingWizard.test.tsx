@@ -134,7 +134,7 @@ describe('OnboardingWizard', () => {
     const h = harness();
     render(<OnboardingWizard host={h.host} entries={[NOVEL]} />);
 
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('region'), { key: 'Escape' });
 
     expect(useSettings.getState().settings.onboardingSeen).toBe(true);
   });

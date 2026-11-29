@@ -18,6 +18,7 @@ import type { SettingsBackend } from '../settings/persistence';
 import { resetSettingsForTests, setSettingsBackend, useSettings } from '../settings/store';
 import { registerShellStrings } from '../shell/strings';
 import { FirstRunWizardGate } from './FirstRunWizardGate';
+import { registerOnboardingStrings } from './strings';
 
 /** An in-memory backend, so the gate hydrates without a Tauri host. */
 function memoryBackend(seed: unknown) {
@@ -35,6 +36,10 @@ function memoryBackend(seed: unknown) {
 beforeEach(async () => {
   await initI18n('en');
   registerShellStrings();
+  // The tour is a `region`, and a region with no accessible name is not
+  // exposed as a landmark at all — so without this the panel is on screen and
+  // no role lookup can see it.
+  registerOnboardingStrings();
   resetSettingsForTests();
 });
 
@@ -49,7 +54,7 @@ describe('FirstRunWizardGate', () => {
     // second — the same effect the e2e config documents for a cold transform
     // ("took over 5 s" at 85-100 % CPU). A timeout there reads as "the tour
     // never opened", which is a different and much worse claim.
-    expect(await screen.findByRole('dialog', undefined, { timeout: 5_000 })).toBeTruthy();
+    expect(await screen.findByRole('region', undefined, { timeout: 5_000 })).toBeTruthy();
     first.unmount();
 
     setSettingsBackend(memoryBackend({ onboardingSeen: true }).backend);
@@ -58,7 +63,7 @@ describe('FirstRunWizardGate', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('region')).toBeNull();
   });
 
   it('records the flag on close and hands focus back to the window', async () => {
@@ -78,12 +83,12 @@ describe('FirstRunWizardGate', () => {
     act(() => {
       useSettings.getState().markOnboardingSeen(false);
     });
-    const dialog = await screen.findByRole('dialog', undefined, { timeout: 5_000 });
+    const tour = await screen.findByRole('region', undefined, { timeout: 5_000 });
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close the welcome tour' }));
+    fireEvent.click(within(tour).getByRole('button', { name: 'Close the welcome tour' }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('region')).toBeNull();
     });
     // The flag moved, which is what keeps it from opening again next launch.
     expect(useSettings.getState().settings.onboardingSeen).toBe(true);
