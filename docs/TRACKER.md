@@ -9682,3 +9682,25 @@ previous run on every push, so chasing a verdict across rapid commits returns
 `cancelled` rather than `failure`; and a docs-only commit skips every code job
 through the `Changes` path filter, so a `success` there proves only that
 `Frontend` ran.
+
+### S27 — what the parallel wave delivered, and what it did not
+
+Four writers ran at once on disjoint files. Three delivered; one stopped before
+writing anything.
+
+- **S27-01 done.** Last used is recorded by Rust beside the token, on the
+  success path alone, and disconnect asks Vatra to revoke before removing the
+  local key — whatever the revoke answers, because signing out must work while
+  the service is unreachable. Vatra has no revoke route yet, so every
+  disconnect reports `notOffered`, which is the honest degraded state.
+- **S27-02 done.** A non-modal first-run tour built over the prerequisites
+  catalogue, so adding an application there is the only step needed for the
+  tour to mention it.
+- **S27-05 started.** The research is delivered: the overlay wave is a
+  generalisation of the existing widgets feature, not a new subsystem. The
+  window mechanism already exists; what is missing is a monitor in the model, a
+  metrics array instead of one fixed kind, and three unmeasured readings — NPU,
+  FPS and input lag.
+- **S27-03 not finished.** The writer stopped before writing the measurement
+  script, so the row is untouched and says so. A failed attempt recorded
+  honestly is worth more than a plausible number.
