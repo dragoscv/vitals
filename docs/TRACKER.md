@@ -9578,3 +9578,35 @@ values, that one rename moved both platforms.
   the command; the repository runs it on a macOS runner on push. What is
   verified is that the references are gone and the request shapes are single
   sourced — not that a Swift compiler has agreed.
+
+## The manifest is read, not only specified
+
+A specification nothing reads is a document, not a mechanism. Wiring it needed
+the one thing the webview is not allowed to do — an HTTP request — so
+`prereq.rs` gained `fetch_manifest`: https checked before dialling, a 64 KB cap,
+3 s to connect and 10 s overall, and the **raw text** returned so the
+hand-written parser stays the only parser. Two parsers would be two places for
+them to disagree about what is valid.
+
+The merge happens before the probes, not after, because a manifest can name a
+path or a port the built-in catalogue does not carry and the probes are built
+from the list they are handed.
+
+There is no new address for anyone to type: the manifest lives under the
+address of the account that is already paired, read through `health_status`.
+Every failure path — no account, no manifest, unreadable document, endpoint
+that lies — leaves the built-in catalogue exactly as it was.
+
+### Verification log
+
+- `tsc --noEmit` -> exit 0.
+- `src/settings/apps` + `src/settings/health` -> 51 passed, 4 files.
+- `scripts/check-drift.ps1` -> 0 failures, 0 warnings, 148 invokes against 148
+  commands, which is what proves the new command is registered and called by
+  its literal name.
+- The scheme predicate has its own test: `http`, `ftp` and `file` are refused,
+  `https` passes.
+- NOT YET OBSERVED: `cargo clippy -p vitals-desktop --all-targets -- -D warnings`
+  and `cargo test -p vitals-desktop prereq` on `ws-vitals-win`. They were queued
+  behind another holder when this row was written, and they are the gates that
+  would catch a pedantic lint in the new command.
