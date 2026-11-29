@@ -625,16 +625,16 @@ mod tests {
     #[test]
     fn a_public_host_over_plain_http_is_refused_so_the_token_never_travels_unencrypted() {
         assert_eq!(
-            validate_base("http://Vatra.example.com").unwrap_err(),
+            validate_base("http://vatra.example.com").unwrap_err(),
             "insecureUrl"
         );
         assert_eq!(
-            validate_base("ftp://Vatra.example.com").unwrap_err(),
+            validate_base("ftp://vatra.example.com").unwrap_err(),
             "insecureUrl"
         );
         assert_eq!(validate_base("not a url").unwrap_err(), "invalidUrl");
         assert_eq!(
-            validate_base("https://user:pw@Vatra.example.com").unwrap_err(),
+            validate_base("https://user:pw@vatra.example.com").unwrap_err(),
             "invalidUrl"
         );
     }
@@ -642,8 +642,8 @@ mod tests {
     #[test]
     fn https_and_local_development_addresses_are_accepted_without_a_trailing_slash() {
         assert_eq!(
-            validate_base("https://Vatra.example.com/").unwrap(),
-            "https://Vatra.example.com"
+            validate_base("https://vatra.example.com/").unwrap(),
+            "https://vatra.example.com"
         );
         assert_eq!(
             validate_base(" https://h.example/Vatra/ ").unwrap(),
