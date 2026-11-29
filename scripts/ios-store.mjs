@@ -15,6 +15,15 @@
 //   node scripts/ios-store.mjs --check --all           both records, one report
 //   node scripts/ios-store.mjs --check --json          the same report, machine-readable
 //   node scripts/ios-store.mjs --platform macos
+//   node scripts/ios-store.mjs --version 3.1           apply to one named version
+//
+// Without `--version` the apply path edits the one version in an editable
+// state and fails loudly — naming what it found — when there is more than one
+// or none; `--version <string>` names the version string exactly and fails when
+// it does not exist or is not editable. When VITALS_REVIEW_EMAIL or
+// VITALS_REVIEW_PHONE is unset the contact already on the version's review
+// detail is reused, and the script says which source each value came from; the
+// values themselves are never printed.
 //
 // `--check` reads back every record a submission needs — availability, whether
 // the version has a build, the per-locale version text and screenshots (and
@@ -40,6 +49,12 @@ const check = argv.includes('--check');
 const asJson = argv.includes('--json');
 const all = argv.includes('--all');
 const mac = argv.includes('--platform') && argv.includes('macos');
+// `--version <string>` names the version string to edit exactly. Without it the
+// apply path uses the single editable version; see `selectVersion` below.
+const versionFlag = argv.indexOf('--version');
+if (versionFlag !== -1 && (!argv[versionFlag + 1] || argv[versionFlag + 1].startsWith('--')))
+  throw new Error('--version needs a version string, e.g. --version 3.1');
+const versionArg = versionFlag !== -1 ? argv[versionFlag + 1] : undefined;
 // In `--json` mode stdout carries the report and nothing else, so a consumer
 // can parse it; the human lines go through `log` and are suppressed.
 const log = (...a) => {
@@ -92,20 +107,48 @@ const checkLimits = (spec) => {
 };
 for (const key of targets) checkLimits(loadListing(RECORDS[key].listing));
 
-// The states in which App Store Connect still lets us change a version. The
-// apply path edits the first one; that selection is unchanged.
+// The states in which App Store Connect still lets us change a version.
 const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'];
+
+// Pick the version to edit. `--version <string>` matches the version string
+// exactly; without it there must be exactly one editable version, and any other
+// count fails naming what was found rather than picking one arbitrarily
+// (2026-11-29: an apply edited whichever version happened to come first).
+const versionList = (data) =>
+  data.map((v) => `${v.attributes.versionString} (${v.attributes.appStoreState})`).join(', ') ||
+  'none';
+const selectVersion = (data) => {
+  if (versionArg) {
+    const chosen = data.find((v) => v.attributes.versionString === versionArg);
+    if (!chosen)
+      throw new Error(`${PLATFORM} version ${versionArg} not found; found ${versionList(data)}`);
+    if (!EDITABLE.includes(chosen.attributes.appStoreState))
+      throw new Error(
+        `${PLATFORM} version ${versionArg} is ${chosen.attributes.appStoreState}, not editable`,
+      );
+    return chosen;
+  }
+  const editable = data.filter((v) => EDITABLE.includes(v.attributes.appStoreState));
+  if (editable.length > 1)
+    throw new Error(
+      `more than one editable ${PLATFORM} version; pass --version <string>: ${versionList(editable)}`,
+    );
+  if (editable.length === 0)
+    throw new Error(`no editable ${PLATFORM} version; found ${versionList(data)}`);
+  return editable[0];
+};
 
 // The apply path: the editable version, and the app info that is not yet live.
 // Read-only runs skip both, so a record with nothing editable — a build waiting
 // for review, as on 2026-11-18 — still gets audited instead of exiting on
 // "no editable version", which is what the incident needed and did not get.
+// The limit is 50 so several versions are visible to the ambiguity check.
 const version = check
   ? undefined
-  : (
-      await asc('GET', `/v1/apps/${APP}/appStoreVersions?filter[platform]=${PLATFORM}&limit=5`)
-    ).data.find((v) => EDITABLE.includes(v.attributes.appStoreState));
-if (!check && !version) throw new Error(`no editable ${PLATFORM} version`);
+  : selectVersion(
+      (await asc('GET', `/v1/apps/${APP}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`))
+        .data,
+    );
 const info = check
   ? undefined
   : (await asc('GET', `/v1/apps/${APP}/appInfos`)).data.find(
@@ -437,19 +480,45 @@ await asc('PATCH', `/v1/ageRatingDeclarations/${age.id}`, {
 );
 
 // Review details. The contact email/phone come from the environment so they
-// never sit in the repository.
+// never sit in the repository. When the environment does not carry them the
+// contact already on the record is reused, so an apply does not fail on a
+// version that has one (2026-11-29: it did, on the live app 6827931747). The
+// review detail hangs off the VERSION, not the app — asking the app answers
+// 404 PATH_ERROR, "the relationship 'appStoreReviewDetail' does not exist".
 const rd = listing.review;
+const existing = await raw(
+  'GET',
+  `/v1/appStoreVersions/${version.id}/appStoreReviewDetail` +
+    '?fields[appStoreReviewDetails]=contactFirstName,contactLastName,contactEmail,' +
+    'contactPhone,demoAccountRequired,notes',
+);
+const existingAttrs =
+  existing.status === 200 && existing.json.data ? (existing.json.data.attributes ?? {}) : {};
+// Which source each contact value came from — the value itself is personal data
+// and is never printed.
+const contact = (envName, recorded) =>
+  process.env[envName]
+    ? { value: process.env[envName], source: 'the environment' }
+    : { value: recorded, source: 'the record' };
+const email = contact('VITALS_REVIEW_EMAIL', existingAttrs.contactEmail);
+const phone = contact('VITALS_REVIEW_PHONE', existingAttrs.contactPhone);
+const absent = [
+  ...(email.value ? [] : ['VITALS_REVIEW_EMAIL']),
+  ...(phone.value ? [] : ['VITALS_REVIEW_PHONE']),
+];
+if (absent.length)
+  throw new Error(
+    `review contact missing: ${absent.join(' and ')} — neither the environment nor the record has it`,
+  );
+log(`review contact: email from ${email.source}, phone from ${phone.source}`);
 const reviewAttrs = {
   contactFirstName: rd.contactFirstName,
   contactLastName: rd.contactLastName,
-  contactEmail: process.env.VITALS_REVIEW_EMAIL,
-  contactPhone: process.env.VITALS_REVIEW_PHONE,
+  contactEmail: email.value,
+  contactPhone: phone.value,
   notes: rd.notes,
   demoAccountRequired: rd.demoAccountRequired,
 };
-if (!reviewAttrs.contactEmail || !reviewAttrs.contactPhone)
-  throw new Error('set VITALS_REVIEW_EMAIL and VITALS_REVIEW_PHONE');
-const existing = await raw('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`);
 if (existing.status === 200 && existing.json.data) {
   await asc('PATCH', `/v1/appStoreReviewDetails/${existing.json.data.id}`, {
     data: { type: 'appStoreReviewDetails', id: existing.json.data.id, attributes: reviewAttrs },

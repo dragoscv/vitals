@@ -39,6 +39,12 @@ jobs:
       - name: Capture
         run: bash apps/ios/scripts/build.sh screenshots
 
+      # The iPhone artefact holds 01..05 (the Sample PC's screens) and
+      # 06-widget.png, the widget itself on the Home Screen, per locale. The
+      # widget image is made by driving the Simulator's Home Screen, so it is
+      # absent if the runner denies that automation; upload it with
+      # `node scripts/ios-screenshots-upload.mjs <dir>` and the Apple Watch
+      # images with `node scripts/ios-screenshots-upload.mjs <dir> --watch`.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: ios-screenshots
