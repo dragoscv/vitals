@@ -9613,3 +9613,31 @@ that lies — leaves the built-in catalogue exactly as it was.
   10.52s, exit 0. Both lanes agree.
 - `cargo test -p vitals-desktop prereq` -> **11 passed, 0 failed**, including the
   new scheme test. Same lane, same reason.
+
+## S27 — the overlay wave, and four slices the settings wave left (2026-11-29)
+
+Recorded as `todo` rows, not as claims. Four are slices the settings wave left
+behind, and the fifth is a feature of its own.
+
+### The overlay system is its own wave
+
+The owner asked for overlays that show CPU, RAM, GPU, NPU, FPS, latency, network
+and input lag as values and graphs, percentages and averages, fully customisable
+in skin, colour, layout, placement, size, spacing and font, duplicable so several
+can be spread across monitors, each with a right-click menu offering hide, lock,
+duplicate, open-in-Vitals-to-edit and a submenu of what to hide, and all of them
+managed from a Settings tab that lists, previews, hides, duplicates, creates and
+edits them with titles.
+
+Two things make it a wave rather than a slice. First, what already exists has to
+be read before anything is designed: the HUD in `hud.rs`, the widgets feature and
+its route, the single `hudVisible` switch, and what the window layer can do about
+several always-on-top windows on several monitors. Second, it needs a data model
+(which metrics, which layout, which skin, which monitor) before an editor can be
+written, and an editor before a right-click menu is worth having.
+
+The readings themselves are the ones the sampler already produces, so the work is
+presentation and management rather than new measurement — with one exception to
+check first: whether NPU and input lag are measured at all today, or whether they
+would be new metrics with their own ripple through the protocol, the SDK and the
+Prometheus exporter.
