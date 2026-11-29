@@ -506,6 +506,7 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         prereq::probe_paths,
         prereq::install_prerequisite,
         prereq::launch_prerequisite,
+        prereq::fetch_manifest,
     ]
 }
 

@@ -31,6 +31,7 @@ import {
   type PrereqState,
   type Prerequisite,
 } from './catalogue';
+import { applyManifest, manifestUrl, parseManifest } from './manifest';
 
 /** How one entry looks after the probes have answered. */
 export interface PrereqReading {
@@ -74,6 +75,16 @@ export interface PrereqHost {
   install(appId: string, packageId: string): Promise<void>;
   /** Launches one program, given the executable the catalogue named for it. */
   launch(appId: string, executable: string): Promise<void>;
+  /**
+   * The address of the connected Vatra, or null when there is none.
+   *
+   * Optional, and its absence means "this host cannot describe anything": the
+   * browser build and every existing test keep working unchanged, and a host
+   * that cannot answer simply gets the built-in catalogue.
+   */
+  base?(): Promise<string | null>;
+  /** Reads a program's self-description as text; the parser lives in `manifest.ts`. */
+  manifest?(url: string): Promise<string>;
   /** Subscribes to progress; returns the unsubscribe. */
   onProgress(handler: (progress: InstallProgress & { appId: string }) => void): Promise<() => void>;
 }
@@ -96,6 +107,20 @@ export const tauriPrereqHost: PrereqHost = {
   async ports(ports) {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke('probe_endpoints', { ports });
+  },
+  /**
+   * The connected account's address, from the same command the Accounts tab
+   * reads. A manifest lives under it at a well-known path, which is what makes
+   * this wiring free: there is no second address for the user to type.
+   */
+  async base() {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const status = await invoke<{ base: string | null }>('health_status');
+    return status.base;
+  },
+  async manifest(url) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke('fetch_manifest', { url });
   },
   async install(appId, packageId) {
     const { invoke } = await import('@tauri-apps/api/core');
@@ -125,6 +150,31 @@ export const noHostPrereqHost: PrereqHost = {
 
 export function defaultPrereqHost(): PrereqHost {
   return hasTauriHost() ? tauriPrereqHost : noHostPrereqHost;
+}
+
+/**
+ * The catalogue, with any connected program's own description merged in.
+ *
+ * Best-effort by design. A program that cannot describe itself, a document
+ * this build cannot read, an endpoint that answers with something else — each
+ * of them leaves the list exactly as it was. A panel that failed to render
+ * because a stranger's endpoint answered badly would be worse than one that
+ * shows the answers built in.
+ */
+async function mergeManifest(
+  host: PrereqHost,
+  entries: readonly Prerequisite[],
+): Promise<readonly Prerequisite[]> {
+  if (host.base === undefined || host.manifest === undefined) return entries;
+  try {
+    const base = await host.base();
+    const url = base === null ? null : manifestUrl(base);
+    if (url === null) return entries;
+    const parsed = parseManifest(JSON.parse(await host.manifest(url)) as unknown);
+    return parsed.ok ? applyManifest(entries, parsed.manifest) : entries;
+  } catch {
+    return entries;
+  }
 }
 
 const STARTING: StartPhase = 'starting';
@@ -283,7 +333,10 @@ export function usePrerequisites(
 
   const measure = useCallback(async () => {
     const src = resolved.current;
-    const catalogueNow = list.current;
+    // Merged before the probes, not after: a manifest can introduce a path or
+    // a port the built-in catalogue does not carry, and the probes are built
+    // from the list they are handed.
+    const catalogueNow = await mergeManifest(src, list.current);
     const [apps, paths, ports] = await Promise.all([
       src.installed().catch(() => [] as readonly InstalledApp[]),
       src.paths(uniquePaths(catalogueNow)).catch(() => []),

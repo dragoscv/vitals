@@ -50,6 +50,89 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(20
 /// install started from a second panel cannot silently share a channel.
 pub const PREREQ_EVENT: &str = "vitals://prereq";
 
+/// How much of a manifest this will read.
+///
+/// A document is a few hundred bytes. The cap is not about the size of a real
+/// one — it is what stops an endpoint that never stops talking from filling
+/// memory on someone's machine.
+const MANIFEST_MAX_BYTES: usize = 64 * 1024;
+
+/// One client for every manifest read: a pool is reused instead of a TLS
+/// handshake per application. 3 s to connect and 10 s overall, the same budget
+/// the Codwen calls use, so an endpoint that accepts and then says nothing
+/// cannot hold the panel.
+fn http_client() -> Result<&'static reqwest::Client, CommandError> {
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    if let Some(client) = CLIENT.get() {
+        return Ok(client);
+    }
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // Fails only when another thread installed one first, which is fine.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    }
+    let built = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(3))
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|err| CommandError::Internal {
+            message: format!("could not build an HTTP client: {err}"),
+        })?;
+    Ok(CLIENT.get_or_init(|| built))
+}
+
+/// Reads a program's self-description and hands the **raw text** back.
+///
+/// Nothing is parsed here, deliberately: the parser in the webview is the only
+/// one, it is written to accept untrusted input, and a second parser in Rust
+/// would be a second place for the two to disagree about what is valid.
+///
+/// The scheme is checked rather than assumed. An `http` address would let
+/// anything on the network path rewrite the document that decides what Vitals
+/// offers to install, so it is refused instead of downgraded — and the refusal
+/// says which address was refused.
+#[tauri::command]
+pub async fn fetch_manifest(url: String) -> CommandResult<String> {
+    if !is_https(&url) {
+        return Err(CommandError::Refused {
+            message: format!("refusing to read a manifest from {url:?}: it must be https"),
+        });
+    }
+    let response = http_client()?
+        .get(&url)
+        .send()
+        .await
+        .map_err(|err| CommandError::NotFound {
+            message: format!("could not read the manifest at {url}: {err}"),
+        })?;
+    if !response.status().is_success() {
+        return Err(CommandError::NotFound {
+            message: format!("the manifest at {url} answered {}", response.status()),
+        });
+    }
+    let text = response
+        .text()
+        .await
+        .map_err(|err| CommandError::NotFound {
+            message: format!("could not read the manifest body from {url}: {err}"),
+        })?;
+    if text.len() > MANIFEST_MAX_BYTES {
+        return Err(CommandError::Refused {
+            message: format!(
+                "the manifest at {url} is {} bytes, past the {MANIFEST_MAX_BYTES} this reads",
+                text.len()
+            ),
+        });
+    }
+    Ok(text)
+}
+
+/// Whether a manifest address is one this will dial. Split out so the rule can
+/// be tested without a socket: the refusal is the safety property, and a test
+/// that needs a network to prove it runs only when the network happens to work.
+fn is_https(url: &str) -> bool {
+    url.starts_with("https://")
+}
+
 /// One endpoint's answer.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -559,6 +642,18 @@ mod tests {
     fn a_port_nobody_listens_on_reads_as_unreachable() {
         // Port 1 is reserved and never bound by a userspace listener.
         assert!(!answers(1));
+    }
+
+    #[test]
+    fn a_manifest_address_that_is_not_https_is_refused_so_nothing_on_the_path_can_rewrite_it() {
+        assert!(!is_https(
+            "http://vatra.example.com/.well-known/prerequisite.json"
+        ));
+        assert!(!is_https("ftp://vatra.example.com/x"));
+        assert!(!is_https("file:///C:/x.json"));
+        assert!(is_https(
+            "https://vatra.example.com/.well-known/prerequisite.json"
+        ));
     }
 
     #[test]
