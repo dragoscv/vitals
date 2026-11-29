@@ -7,5 +7,7 @@
   "mobileGzipBytes": 160768,
   "widgetGzipBytes": 174080,
   "targetDebugBytes": 25769803776,
-  "incrementalSessionsPerCrate": 10
+  "incrementalSessionsPerCrate": 10,
+  "targetDebugBytesBuildWorkspace": 34359738368,
+  "targetDebugBytesBuildWorkspaceComment": "32 GiB, and only for a cloud build workspace: scripts/check-target-size.ps1 applies it when the runner's DEVCLOUD_JOB_ID is set, and keeps targetDebugBytes (24 GiB) everywhere else. A workspace whose whole purpose is to hold build output reaches ~26.6 GB on `cargo clippy --all-targets` plus `cargo test --workspace` (deps 20.7, build 2.9, examples 3.0, incremental already 0), so it could never pass the clone's ratchet and `-Prune` could never help; measured on ws-vitals-win on 2026-11-29. The 24 GiB budget still guards the clone where it caught 90.8 GB of runaway growth."
 }

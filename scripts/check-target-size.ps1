@@ -95,7 +95,33 @@ if ($Prune) {
 }
 
 $total = Get-Bytes $debug
-Write-Host ("target/debug: {0}" -f (Format-Size $total))
+# Which budget applies depends on WHERE this runs, and the answer is printed
+# with it. A developer clone and a cloud build workspace are different machines
+# with different jobs: the clone's 24 GB ratchet caught real runaway growth and
+# stays strict, while a 16-vCPU workspace whose entire purpose is to hold build
+# output legitimately reaches ~27 GB with `clippy --all-targets` plus
+# `cargo test --workspace`, and its `target/` survives between jobs by design.
+# There the gate could never pass and `-Prune` could never help, because
+# `incremental` was already 0 (measured 2026-11-29, S26-72/S26-70).
+#
+# `DEVCLOUD_JOB_ID` is the runner's own marker, set for every job and measured
+# on ws-vitals-win on 2026-11-29 rather than assumed. A missing key is a
+# failure, not a silent fall back to the looser or the tighter number.
+$buildWorkspace = -not [string]::IsNullOrEmpty($env:DEVCLOUD_JOB_ID)
+if ($buildWorkspace) {
+    $budgetProperty = $budget.PSObject.Properties['targetDebugBytesBuildWorkspace']
+    if ($null -eq $budgetProperty) {
+        Write-Host "size-budget.json has no targetDebugBytesBuildWorkspace, so this build workspace (DEVCLOUD_JOB_ID=$($env:DEVCLOUD_JOB_ID)) has no budget to measure against." -ForegroundColor Red
+        if ($ReportOnly) { exit 0 }
+        exit 1
+    }
+    $targetBudget = [long]$budgetProperty.Value
+} else {
+    $targetBudget = [long]$budget.targetDebugBytes
+}
+$budgetNote = if ($buildWorkspace) { "build workspace, DEVCLOUD_JOB_ID=$($env:DEVCLOUD_JOB_ID)" } else { 'developer clone' }
+
+Write-Host ("target/debug: {0}  (budget {1}: {2})" -f (Format-Size $total), (Format-Size $targetBudget), $budgetNote)
 foreach ($name in 'incremental', 'deps', 'build', 'examples') {
     $path = Join-Path $debug $name
     if (Test-Path $path) { Write-Host ("  {0,-12} {1}" -f $name, (Format-Size (Get-Bytes $path))) }
@@ -109,8 +135,8 @@ if ($worst) { Write-Host ("  most incremental units: {0} x{1}" -f $worst.Name, $
 $linked = @(Get-ChildItem -LiteralPath $debug -File -Filter 'vitals_desktop_lib.lib' -ErrorAction SilentlyContinue)
 
 $failures = @()
-if ($total -gt [long]$budget.targetDebugBytes) {
-    $failures += "target/debug is $(Format-Size $total), over the $(Format-Size ([long]$budget.targetDebugBytes)) budget. Run with -Prune; if it is still over, find what grew."
+if ($total -gt $targetBudget) {
+    $failures += "target/debug is $(Format-Size $total), over the $(Format-Size $targetBudget) budget for the $budgetNote. Run with -Prune; if it is still over, find what grew."
 }
 if ($maxSessions -gt [int]$budget.incrementalSessionsPerCrate) {
     $failures += "$($worst.Name) has $maxSessions incremental units (budget $($budget.incrementalSessionsPerCrate)). Run with -Prune, or -Prune -StaleDays 0 after a toolchain change."
@@ -120,7 +146,7 @@ if ($linked.Count -gt 0) {
 }
 
 if ($failures.Count -eq 0) {
-    Write-Host 'Within budget.' -ForegroundColor Green
+    Write-Host "Within budget ($budgetNote)." -ForegroundColor Green
     exit 0
 }
 foreach ($f in $failures) { Write-Host $f -ForegroundColor Red }
