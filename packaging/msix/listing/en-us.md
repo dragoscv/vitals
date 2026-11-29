@@ -114,8 +114,17 @@ release build on a clean machine (`scripts/screenshots/run.ps1`).
 | `03-processes-light.png`    | Processes with icons and totals, in the light theme.                                                                            |
 | `04-performance-light.png`  | Performance graphs, in the light theme.                                                                                         |
 
-Partner Center allows ten desktop screenshots; the light storage and remote
-access captures are in the folder for the website but not uploaded.
+`07-widgets-dark.png` and `07-widgets-light.png` are the screen 1.6.0 is about:
+the widgets, which the ten images uploaded with the first submission did not
+show at all (S26-68). The capture run produces them last so they can be dropped
+in without disturbing the numbering above.
+
+Partner Center allows ten desktop screenshots and the walk now produces fourteen
+files: six dark, six light, and the widget pair. Ten are uploaded. The light
+storage and remote access captures are in the folder for the website but not
+uploaded, which leaves `04-performance-light.png` as the one to leave out so the
+dark widgets can go in: the dark performance capture already shows the same
+charts, whereas the widget screen appears nowhere else in the set.
 
 ## Category
 

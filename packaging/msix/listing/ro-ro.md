@@ -113,6 +113,19 @@ aplicația din capturi este în engleză, legendele sunt în română.
 | `03-processes-light.png`    | Procese cu pictograme și totaluri, în tema deschisă.                                                                              |
 | `04-performance-light.png`  | Graficele de performanță, în tema deschisă.                                                                                       |
 
+`07-widgets-dark.png` și `07-widgets-light.png` sunt ecranul despre care este
+vorba versiunea 1.6.0: widgeturile, care nu apăreau deloc în cele zece imagini
+încărcate la prima trimitere (S26-68). Parcurgerea le produce la final, ca să
+poată fi adăugate fără să schimbe numerotarea de mai sus.
+
+Partner Center acceptă zece capturi pentru desktop, iar parcurgerea produce acum
+paisprezece fișiere: șase întunecate, șase deschise și perechea de widgeturi.
+Zece se încarcă. Capturile cu spațiul de stocare și cu accesul de la distanță în
+tema deschisă stau în folder pentru site, dar nu se încarcă, ceea ce lasă
+`04-performance-light.png` ca fișierul care iese, ca să intre widgeturile
+întunecate: varianta întunecată de performanță arată deja aceleași grafice, în
+timp ce ecranul cu widgeturi nu apare nicăieri altundeva.
+
 ## Politica de confidențialitate
 
 https://vitals.dragoscatalin.ro/ro/privacy/

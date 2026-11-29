@@ -293,6 +293,13 @@ for (const mode of ['dark', 'light']) {
     windowsVirtualKeyCode: 27,
   });
   await sleep(800);
+
+  // Last, because it is the newest screen and the one the Store listing was
+  // missing: the widgets are what 1.6.0 is about, and the set uploaded before
+  // this change had no image of them at all (S26-68).
+  await nav('widgets');
+  await sleep(3000);
+  await shot(`${mode}-07-widgets`);
 }
 
 // Frames for the hero loop: dashboard, then the diagnosis opening.
