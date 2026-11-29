@@ -144,4 +144,30 @@ public enum Readings {
     public static func hottest(_ s: SystemMetrics) -> Double? {
         ([s.cpu.temperature] + s.gpus.map(\.temperature)).compactMap { $0 }.max()
     }
+
+    /// The drive a widget talks about when it has room for one: the largest,
+    /// which is the system volume on every machine this app has seen. Picking
+    /// it by size rather than by name keeps the choice out of localisation.
+    public static func primaryDisk(_ s: SystemMetrics) -> DiskMetrics? {
+        s.disks.max { $0.total < $1.total }
+    }
+
+    /// The used share of that drive. nil when nothing is measured, so a machine
+    /// that reports no disks stays an em dash rather than reading as empty.
+    public static func primaryDiskUsedPercent(_ s: SystemMetrics) -> Double? {
+        guard let disk = primaryDisk(s), disk.total > 0 else { return nil }
+        return Double(disk.total - disk.free) / Double(disk.total) * 100
+    }
+
+    /// Bytes per second over every adapter, summed: a widget shows what the
+    /// machine is passing, not which card it went through. nil (not 0) when no
+    /// adapter is measured, and the adapter's name, address and MAC never leave
+    /// the phone — only these two numbers do.
+    public static func networkRxBps(_ s: SystemMetrics) -> Int64? {
+        s.networks.isEmpty ? nil : s.networks.reduce(0) { $0 + $1.rx }
+    }
+
+    public static func networkTxBps(_ s: SystemMetrics) -> Int64? {
+        s.networks.isEmpty ? nil : s.networks.reduce(0) { $0 + $1.tx }
+    }
 }

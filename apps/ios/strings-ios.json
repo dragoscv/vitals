@@ -1,17 +1,41 @@
 {
   "_comment": "iOS-only strings. Everything else comes from the Android phone app's strings.xml (EN + RO) via scripts/ios-strings.mjs, so both phones say the same thing.",
-  "add_code": { "en": "Code", "ro": "Cod" },
+  "add_code": {
+    "en": "Code",
+    "ro": "Cod"
+  },
   "add_code_hint": {
     "en": "On your PC, open Vitals, go to Settings, Remote access and choose “Pair with a code”. Type the address and the six digits it shows.",
     "ro": "Pe PC, deschide Vitals, mergi la Setări, Acces la distanță și alege „Asociază cu un cod”. Introdu adresa și cele șase cifre afișate."
   },
-  "add_address": { "en": "Address", "ro": "Adresă" },
-  "add_address_hint": { "en": "192.168.1.20 or pc.local", "ro": "192.168.1.20 sau pc.local" },
-  "add_token": { "en": "Token", "ro": "Token" },
-  "add_name": { "en": "Name (optional)", "ro": "Nume (opțional)" },
-  "add_code_digits": { "en": "Six-digit code", "ro": "Codul din șase cifre" },
-  "add_pair": { "en": "Pair", "ro": "Asociază" },
-  "add_confirm_title": { "en": "Pair with this PC?", "ro": "Asociezi acest PC?" },
+  "add_address": {
+    "en": "Address",
+    "ro": "Adresă"
+  },
+  "add_address_hint": {
+    "en": "192.168.1.20 or pc.local",
+    "ro": "192.168.1.20 sau pc.local"
+  },
+  "add_token": {
+    "en": "Token",
+    "ro": "Token"
+  },
+  "add_name": {
+    "en": "Name (optional)",
+    "ro": "Nume (opțional)"
+  },
+  "add_code_digits": {
+    "en": "Six-digit code",
+    "ro": "Codul din șase cifre"
+  },
+  "add_pair": {
+    "en": "Pair",
+    "ro": "Asociază"
+  },
+  "add_confirm_title": {
+    "en": "Pair with this PC?",
+    "ro": "Asociezi acest PC?"
+  },
   "add_nearby_empty": {
     "en": "Looking for PCs with Remote access turned on…",
     "ro": "Se caută PC-uri cu Accesul la distanță pornit…"
@@ -24,7 +48,10 @@
     "en": "Vitals cannot use the camera. Allow it in Settings, or type the address instead.",
     "ro": "Vitals nu poate folosi camera. Permite-o în Setări sau introdu adresa manual."
   },
-  "add_open_settings": { "en": "Open Settings", "ro": "Deschide Setările" },
+  "add_open_settings": {
+    "en": "Open Settings",
+    "ro": "Deschide Setările"
+  },
   "add_camera_unavailable": {
     "en": "This device has no camera Vitals can use.",
     "ro": "Acest dispozitiv nu are o cameră pe care Vitals o poate folosi."
@@ -41,13 +68,22 @@
     "en": "This PC cannot pair with a code. Update Vitals on the PC, or scan its QR code.",
     "ro": "Acest PC nu se poate asocia cu un cod. Actualizează Vitals pe PC sau scanează codul QR."
   },
-  "sample_title": { "en": "Sample PC", "ro": "PC de probă" },
-  "sample_try": { "en": "Try with sample data", "ro": "Încearcă cu date de probă" },
+  "sample_title": {
+    "en": "Sample PC",
+    "ro": "PC de probă"
+  },
+  "sample_try": {
+    "en": "Try with sample data",
+    "ro": "Încearcă cu date de probă"
+  },
   "sample_banner": {
     "en": "Sample data, not a real PC. Pair your own PC to see its real readings.",
     "ro": "Date de probă, nu un PC real. Asociază PC-ul tău ca să vezi citirile reale."
   },
-  "sample_remove": { "en": "Hide sample PC", "ro": "Ascunde PC-ul de probă" },
+  "sample_remove": {
+    "en": "Hide sample PC",
+    "ro": "Ascunde PC-ul de probă"
+  },
   "local_network_title": {
     "en": "Allow local network access",
     "ro": "Permite accesul la rețeaua locală"
@@ -56,12 +92,30 @@
     "en": "iPhone asks once whether Vitals may reach devices on your network. Without it, Vitals cannot see your PCs. You can change it in Settings, Vitals, Local Network.",
     "ro": "iPhone-ul întreabă o dată dacă Vitals poate accesa dispozitive din rețea. Fără acest acord, Vitals nu vede PC-urile tale. Poți schimba asta în Setări, Vitals, Rețea locală."
   },
-  "state_last_seen": { "en": "Last seen %@", "ro": "Văzut ultima dată %@" },
-  "process_sort_cpu": { "en": "CPU", "ro": "Procesor" },
-  "process_sort_memory": { "en": "Memory", "ro": "Memorie" },
-  "process_sort_name": { "en": "Name", "ro": "Nume" },
-  "process_memory": { "en": "Memory", "ro": "Memorie" },
-  "process_gpu": { "en": "Graphics", "ro": "Placă video" },
+  "state_last_seen": {
+    "en": "Last seen %@",
+    "ro": "Văzut ultima dată %@"
+  },
+  "process_sort_cpu": {
+    "en": "CPU",
+    "ro": "Procesor"
+  },
+  "process_sort_memory": {
+    "en": "Memory",
+    "ro": "Memorie"
+  },
+  "process_sort_name": {
+    "en": "Name",
+    "ro": "Nume"
+  },
+  "process_memory": {
+    "en": "Memory",
+    "ro": "Memorie"
+  },
+  "process_gpu": {
+    "en": "Graphics",
+    "ro": "Placă video"
+  },
   "settings_about_body_ios": {
     "en": "Vitals shows the readings of PCs you pair on your home network. No ads, no account, no analytics: nothing is sent to the developer, and nothing leaves your network.",
     "ro": "Vitals arată citirile PC-urilor pe care le asociezi în rețeaua de acasă. Fără reclame, fără cont, fără analiză: dezvoltatorul nu primește nimic și nimic nu iese din rețeaua ta."
@@ -70,20 +124,62 @@
     "en": "Vitals is MIT-licensed and uses only Apple's frameworks on iPhone.",
     "ro": "Vitals are licență MIT și folosește pe iPhone doar framework-urile Apple."
   },
-  "common_cancel": { "en": "Cancel", "ro": "Anulează" },
-  "common_done": { "en": "Done", "ro": "Gata" },
-  "common_retry": { "en": "Try again", "ro": "Încearcă din nou" },
-  "common_save": { "en": "Save", "ro": "Salvează" },
-  "unit_rpm": { "en": "RPM", "ro": "RPM" },
-  "health_hr_24h": { "en": "Heart rate, last 24 hours", "ro": "Puls, ultimele 24 de ore" },
-  "health_time": { "en": "Time", "ro": "Ora" },
-  "health_unit_breaths": { "en": "breaths/min", "ro": "respirații/min" },
-  "health_calories_eaten": { "en": "Calories eaten", "ro": "Calorii consumate" },
-  "health_calories_target": { "en": "Calorie target", "ro": "Ținta de calorii" },
-  "health_calories_remaining": { "en": "Calories left", "ro": "Calorii rămase" },
-  "health_base_url_hint": { "en": "https://vmui.example.com", "ro": "https://vmui.exemplu.ro" },
-  "health_code_title": { "en": "Pairing code", "ro": "Cod de asociere" },
-  "health_waiting": { "en": "Waiting for approval…", "ro": "Se așteaptă aprobarea…" },
+  "common_cancel": {
+    "en": "Cancel",
+    "ro": "Anulează"
+  },
+  "common_done": {
+    "en": "Done",
+    "ro": "Gata"
+  },
+  "common_retry": {
+    "en": "Try again",
+    "ro": "Încearcă din nou"
+  },
+  "common_save": {
+    "en": "Save",
+    "ro": "Salvează"
+  },
+  "unit_rpm": {
+    "en": "RPM",
+    "ro": "RPM"
+  },
+  "health_hr_24h": {
+    "en": "Heart rate, last 24 hours",
+    "ro": "Puls, ultimele 24 de ore"
+  },
+  "health_time": {
+    "en": "Time",
+    "ro": "Ora"
+  },
+  "health_unit_breaths": {
+    "en": "breaths/min",
+    "ro": "respirații/min"
+  },
+  "health_calories_eaten": {
+    "en": "Calories eaten",
+    "ro": "Calorii consumate"
+  },
+  "health_calories_target": {
+    "en": "Calorie target",
+    "ro": "Ținta de calorii"
+  },
+  "health_calories_remaining": {
+    "en": "Calories left",
+    "ro": "Calorii rămase"
+  },
+  "health_base_url_hint": {
+    "en": "https://vmui.example.com",
+    "ro": "https://vmui.exemplu.ro"
+  },
+  "health_code_title": {
+    "en": "Pairing code",
+    "ro": "Cod de asociere"
+  },
+  "health_waiting": {
+    "en": "Waiting for approval…",
+    "ro": "Se așteaptă aprobarea…"
+  },
   "health_error_timed_out": {
     "en": "No approval within 10 minutes. Try again.",
     "ro": "Nicio aprobare în 10 minute. Încearcă din nou."
@@ -92,24 +188,66 @@
     "en": "Too many attempts. Wait a moment and try again.",
     "ro": "Prea multe încercări. Așteaptă puțin și încearcă din nou."
   },
-  "watch_waiting": { "en": "Waiting for your iPhone…", "ro": "Se așteaptă iPhone-ul…" },
-  "watch_empty_title": { "en": "No PCs yet", "ro": "Niciun PC încă" },
+  "watch_waiting": {
+    "en": "Waiting for your iPhone…",
+    "ro": "Se așteaptă iPhone-ul…"
+  },
+  "watch_empty_title": {
+    "en": "No PCs yet",
+    "ro": "Niciun PC încă"
+  },
   "watch_empty_body": {
     "en": "Open Vitals on iPhone to pair a PC.",
     "ro": "Deschide Vitals pe iPhone ca să asociezi un PC."
   },
-  "watch_sample": { "en": "Sample data", "ro": "Date de probă" },
-  "watch_updated": { "en": "Updated %@", "ro": "Actualizat %@" },
-  "watch_no_alerts": { "en": "No warnings", "ro": "Niciun avertisment" },
-  "watch_state_live": { "en": "Live", "ro": "În direct" },
-  "watch_state_connecting": { "en": "Connecting…", "ro": "Se conectează…" },
-  "watch_state_offline": { "en": "Can’t reach this PC", "ro": "PC-ul nu răspunde" },
-  "watch_state_off_lan": { "en": "iPhone not on Wi-Fi", "ro": "iPhone-ul nu e pe Wi-Fi" },
-  "watch_state_unauthorised": { "en": "Pair again on iPhone", "ro": "Asociază din nou pe iPhone" },
-  "watch_state_incompatible": { "en": "Update Vitals", "ro": "Actualizează Vitals" },
-  "watch_state_unknown": { "en": "Unknown state", "ro": "Stare necunoscută" },
-  "watch_open_phone": { "en": "Open Vitals on iPhone", "ro": "Deschide Vitals pe iPhone" },
-  "add_device_name": { "en": "This iPhone's name", "ro": "Numele acestui iPhone" },
+  "watch_sample": {
+    "en": "Sample data",
+    "ro": "Date de probă"
+  },
+  "watch_updated": {
+    "en": "Updated %@",
+    "ro": "Actualizat %@"
+  },
+  "watch_no_alerts": {
+    "en": "No warnings",
+    "ro": "Niciun avertisment"
+  },
+  "watch_state_live": {
+    "en": "Live",
+    "ro": "În direct"
+  },
+  "watch_state_connecting": {
+    "en": "Connecting…",
+    "ro": "Se conectează…"
+  },
+  "watch_state_offline": {
+    "en": "Can’t reach this PC",
+    "ro": "PC-ul nu răspunde"
+  },
+  "watch_state_off_lan": {
+    "en": "iPhone not on Wi-Fi",
+    "ro": "iPhone-ul nu e pe Wi-Fi"
+  },
+  "watch_state_unauthorised": {
+    "en": "Pair again on iPhone",
+    "ro": "Asociază din nou pe iPhone"
+  },
+  "watch_state_incompatible": {
+    "en": "Update Vitals",
+    "ro": "Actualizează Vitals"
+  },
+  "watch_state_unknown": {
+    "en": "Unknown state",
+    "ro": "Stare necunoscută"
+  },
+  "watch_open_phone": {
+    "en": "Open Vitals on iPhone",
+    "ro": "Deschide Vitals pe iPhone"
+  },
+  "add_device_name": {
+    "en": "This iPhone's name",
+    "ro": "Numele acestui iPhone"
+  },
   "process_unsupported": {
     "en": "This PC does not allow process controls.",
     "ro": "Acest PC nu permite controlul proceselor."
@@ -118,13 +256,34 @@
     "en": "Vitals could not save this pairing securely (Keychain error %@). It may be lost when the app closes.",
     "ro": "Vitals nu a putut salva asocierea în siguranță (eroare Keychain %@). S-ar putea pierde la închiderea aplicației."
   },
-  "unit_day": { "en": "d", "ro": "z" },
-  "unit_hour": { "en": "h", "ro": "o" },
-  "unit_minute": { "en": "m", "ro": "min" },
-  "sensors_sample_cpu": { "en": "CPU package", "ro": "Pachet CPU" },
-  "sensors_sample_gpu": { "en": "GPU core", "ro": "Nucleu GPU" },
-  "sensors_sample_fan": { "en": "Fan 1", "ro": "Ventilator 1" },
-  "widget_title": { "en": "Vitals", "ro": "Vitals" },
+  "unit_day": {
+    "en": "d",
+    "ro": "z"
+  },
+  "unit_hour": {
+    "en": "h",
+    "ro": "o"
+  },
+  "unit_minute": {
+    "en": "m",
+    "ro": "min"
+  },
+  "sensors_sample_cpu": {
+    "en": "CPU package",
+    "ro": "Pachet CPU"
+  },
+  "sensors_sample_gpu": {
+    "en": "GPU core",
+    "ro": "Nucleu GPU"
+  },
+  "sensors_sample_fan": {
+    "en": "Fan 1",
+    "ro": "Ventilator 1"
+  },
+  "widget_title": {
+    "en": "Vitals",
+    "ro": "Vitals"
+  },
   "widget_description": {
     "en": "Processor, memory and temperature of one PC, from the last time Vitals on the iPhone was active.",
     "ro": "Procesorul, memoria și temperatura unui PC, de la ultima dată când Vitals pe iPhone a fost activ."
@@ -132,5 +291,17 @@
   "widget_empty": {
     "en": "Open Vitals on iPhone to keep this up to date.",
     "ro": "Deschide Vitals pe iPhone ca să rămână la zi."
+  },
+  "widget_metric_name": {
+    "en": "Reading",
+    "ro": "Citire"
+  },
+  "widget_pc_name": {
+    "en": "Computer",
+    "ro": "Calculator"
+  },
+  "widget_alerts": {
+    "en": "Alerts",
+    "ro": "Alerte"
   }
 }

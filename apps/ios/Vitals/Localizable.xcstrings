@@ -9071,6 +9071,23 @@
         }
       }
     },
+    "widget_alerts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerte"
+          }
+        }
+      }
+    },
     "widget_description": {
       "extractionState": "manual",
       "localizations": {
@@ -9105,6 +9122,23 @@
         }
       }
     },
+    "widget_metric_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citire"
+          }
+        }
+      }
+    },
     "widget_no_pc": {
       "extractionState": "manual",
       "localizations": {
@@ -9118,6 +9152,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deschide Vitals ca să asociezi un PC"
+          }
+        }
+      }
+    },
+    "widget_pc_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computer"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculator"
           }
         }
       }

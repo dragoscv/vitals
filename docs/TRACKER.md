@@ -9118,3 +9118,53 @@ alive, while every `fetch` hangs for the full deadline - including a plain
 `GET /api/v1/health` that `curl` answers in 5 ms. Read as a firewall or CORS
 problem, it is neither. Relaunch the app and run the whole probe in one shot
 while `document.visibilityState` is `visible`.
+
+### S23-16 continued - the iPhone leg of 1.3.0 was rejected for the widget, and the widget now has something in it (2026-11-29)
+
+Two things were wrong and only one of them was in the row: the note said the
+iPhone was READY_FOR_SALE, and the live App Store Connect state said the 1.3.0
+version was REJECTED with its submission UNRESOLVED_ISSUES. The reason was
+readable only in the console, and the console session had expired, so the row was
+stale rather than wrong about the Mac.
+
+**The reason.** Guideline 4.4 - Design - Extensions: _"There are insufficient
+features or functionality in your widgets. Widgets should provide users with
+dynamic, informative, and personalized content at a glance on their Home screen."_
+The next step Apple asked for is to revise the widgets. So the iPhone build,
+metadata and review notes were never the problem; the widget was.
+
+**Why it was thin, at the source.** `SharedPc`, the one picture a widget reads,
+carried CPU, memory, temperature and an alert count - while the desktop's own
+keyframe carries disks, networks, GPUs, processes and uptime. A widget cannot be
+informative about data it is never given, so the fix is in the model, not in the
+view.
+
+**What changed.** `SharedPc` and `WatchPc` gained `diskPercent`, `networkRxBps`,
+`networkTxBps`, `processCount` and `uptimeSecs`, all optional so an older payload
+still decodes and an unmeasured reading is still the em dash rather than a zero.
+The phone fills them from the keyframe (`Readings.primaryDiskUsedPercent`,
+`networkRxBps`, `networkTxBps`, `cpu.processCount`, `cpu.uptimeSecs`); rates only
+cross the boundary, never an adapter's name, address or MAC. The widget is now an
+`AppIntentConfiguration`: it can be aimed at one machine and led by one reading
+(processor, memory, disk, network, temperature or alerts), and it has a large
+family that shows all of them at once with the process count and the uptime.
+
+#### Verification log
+
+- The model change type-checks: `swift build` in `apps/ios/VitalsCore` on this
+  machine (Swift 6.3.3, Windows) reports errors in exactly two files,
+  `Health.swift` and `VitalsClient.swift`, and every one of them is the
+  Windows-Foundation family - `URLSession`/`URLRequest`/`HTTPURLResponse` "has
+  moved to the FoundationNetworking module". Neither is a file this change
+  touches, and no error names `Format.swift`, `SharedSnapshot.swift` or
+  `WatchSnapshot.swift`.
+- The string catalog is in step: `node scripts/ios-strings.mjs` then
+  `--check` prints `ios strings ok (542 keys)`, and `scripts/check-drift.ps1`
+  reports `drift: 0 failure(s), 0 warning(s)`.
+- `scripts/check-tracker.ps1` reports `tracker: 0 problem(s)`.
+- The widget target's `sources` is the `VitalsWidget` folder, so the new
+  `VitalsWidgetIntent.swift` is picked up without a project.yml edit.
+- NOT VERIFIED HERE, and the reason it is not: WidgetKit, SwiftUI and AppIntents
+  do not exist on Windows, so neither the widget target nor the tests can be
+  compiled on this machine. The build and the resubmission run on the macOS
+  guest, which is the next step rather than a step taken here.

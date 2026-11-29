@@ -19,11 +19,22 @@ public struct SharedPc: Codable, Sendable, Equatable, Identifiable {
     public let memoryPercent: Double?
     public let tempC: Double?
     public let alerts: Int
+    /// Added with the widget revision App Store review 4.4 asked for: a widget
+    /// showing two percentages was judged to have too little in it. Optional,
+    /// so a snapshot written by an older build still decodes and an unmeasured
+    /// reading stays an em dash. Rates only — no adapter name, address or MAC.
+    public let diskPercent: Double?
+    public let networkRxBps: Int64?
+    public let networkTxBps: Int64?
+    public let processCount: Int?
+    public let uptimeSecs: Int64?
     public let sample: Bool
 
     public init(
         id: String, label: String, live: Bool, cpuPercent: Double?, memoryPercent: Double?,
-        tempC: Double?, alerts: Int, sample: Bool
+        tempC: Double?, alerts: Int, sample: Bool,
+        diskPercent: Double? = nil, networkRxBps: Int64? = nil, networkTxBps: Int64? = nil,
+        processCount: Int? = nil, uptimeSecs: Int64? = nil
     ) {
         self.id = id
         self.label = label
@@ -32,6 +43,11 @@ public struct SharedPc: Codable, Sendable, Equatable, Identifiable {
         self.memoryPercent = Self.finite(memoryPercent)
         self.tempC = Self.finite(tempC)
         self.alerts = max(0, alerts)
+        self.diskPercent = Self.finite(diskPercent)
+        self.networkRxBps = networkRxBps
+        self.networkTxBps = networkTxBps
+        self.processCount = processCount
+        self.uptimeSecs = uptimeSecs
         self.sample = sample
     }
 
@@ -74,7 +90,12 @@ public extension SharedSnapshot {
                     cpuPercent: live ? pc.cpuPercent : nil,
                     memoryPercent: live ? pc.memoryPercent : nil,
                     tempC: live ? pc.tempC : nil,
-                    alerts: pc.alerts, sample: pc.sample)
+                    alerts: pc.alerts, sample: pc.sample,
+                    diskPercent: live ? pc.diskPercent : nil,
+                    networkRxBps: live ? pc.networkRxBps : nil,
+                    networkTxBps: live ? pc.networkTxBps : nil,
+                    processCount: live ? pc.processCount : nil,
+                    uptimeSecs: live ? pc.uptimeSecs : nil)
             })
     }
 }

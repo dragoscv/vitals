@@ -39,7 +39,31 @@ import Testing
             pairing: pairing, state: .offline, system: try system("keyframe_full.json"),
             alerts: 1, lastSeenMs: 42)
         #expect(pc.cpuPercent == nil && pc.memoryPercent == nil && pc.tempC == nil && pc.gpuPercent == nil)
+        // The four readings the 4.4 widget revision added obey the same rule: an
+        // offline machine carries none of them, so nothing can look current.
+        #expect(pc.diskPercent == nil && pc.networkRxBps == nil && pc.networkTxBps == nil)
+        #expect(pc.processCount == nil && pc.uptimeSecs == nil)
         #expect(pc.alerts == 1 && pc.lastSeenMs == 42)
+    }
+
+    @Test func aLivePcCarriesTheDiskAndNetworkReadingsTheWidgetNeeds() throws {
+        let pc = WatchPc(
+            pairing: pairing, state: .live, system: try system("keyframe_full.json"),
+            alerts: 0, lastSeenMs: 1)
+        // keyframe_full.json: C: 2199023255552 total / 751619276800 free, one
+        // Ethernet adapter at 131072 in and 65536 out, 287 processes, 7265 s up.
+        let used = try #require(pc.diskPercent)
+        #expect(abs(used - 65.82) < 0.01)
+        #expect(pc.networkRxBps == 131_072)
+        #expect(pc.networkTxBps == 65_536)
+        #expect(pc.processCount == 287)
+        #expect(pc.uptimeSecs == 7265)
+        // The same readings reach the widget's own snapshot, which is the point.
+        let shared = SharedSnapshot(
+            watch: WatchSnapshot(sentMs: 0, pcs: [pc])).pcs.first
+        #expect(shared?.diskPercent == pc.diskPercent)
+        #expect(shared?.networkRxBps == pc.networkRxBps)
+        #expect(shared?.processCount == pc.processCount)
     }
 
     @Test func nanAndInfinityAreTreatedAsUnmeasuredSoTheSnapshotStillEncodes() throws {
@@ -73,6 +97,7 @@ import Testing
         let allowed: Set<String> = [
             "id", "label", "state", "cpuPercent", "memoryPercent", "tempC", "gpuPercent",
             "alerts", "lastSeenMs", "sample",
+            "diskPercent", "networkRxBps", "networkTxBps", "processCount", "uptimeSecs",
         ]
         #expect(Set(first.keys).isSubset(of: allowed))
     }

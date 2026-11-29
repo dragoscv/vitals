@@ -30,13 +30,24 @@ public struct WatchPc: Codable, Sendable, Equatable, Identifiable {
     /// matching the iPhone's alert chip.
     public let alerts: Int
     public let lastSeenMs: Int64?
+    /// The readings a widget needs to be worth glancing at, added for App
+    /// Store review 4.4: two percentages were judged too thin. All optional,
+    /// so a phone sending the older shape still decodes and unmeasured stays
+    /// an em dash. Only rates travel — never an adapter's name, address or MAC.
+    public let diskPercent: Double?
+    public let networkRxBps: Int64?
+    public let networkTxBps: Int64?
+    public let processCount: Int?
+    public let uptimeSecs: Int64?
     /// The labelled Sample PC, never presented as a real machine.
     public let sample: Bool
 
     public init(
         id: String, label: String, state: WatchPcState,
         cpuPercent: Double?, memoryPercent: Double?, tempC: Double?, gpuPercent: Double?,
-        alerts: Int, lastSeenMs: Int64?, sample: Bool
+        alerts: Int, lastSeenMs: Int64?, sample: Bool,
+        diskPercent: Double? = nil, networkRxBps: Int64? = nil, networkTxBps: Int64? = nil,
+        processCount: Int? = nil, uptimeSecs: Int64? = nil
     ) {
         self.id = id
         self.label = label
@@ -47,6 +58,11 @@ public struct WatchPc: Codable, Sendable, Equatable, Identifiable {
         self.gpuPercent = Self.finite(gpuPercent)
         self.alerts = max(0, alerts)
         self.lastSeenMs = lastSeenMs
+        self.diskPercent = Self.finite(diskPercent)
+        self.networkRxBps = networkRxBps
+        self.networkTxBps = networkTxBps
+        self.processCount = processCount
+        self.uptimeSecs = uptimeSecs
         self.sample = sample
     }
 
@@ -63,7 +79,12 @@ public struct WatchPc: Codable, Sendable, Equatable, Identifiable {
             memoryPercent: live?.memory.usedPercent,
             tempC: live.flatMap(Readings.hottest),
             gpuPercent: live.flatMap(Readings.primaryGpu)?.utilization,
-            alerts: alerts, lastSeenMs: lastSeenMs, sample: sample)
+            alerts: alerts, lastSeenMs: lastSeenMs, sample: sample,
+            diskPercent: live.flatMap(Readings.primaryDiskUsedPercent),
+            networkRxBps: live.flatMap(Readings.networkRxBps),
+            networkTxBps: live.flatMap(Readings.networkTxBps),
+            processCount: live?.cpu.processCount,
+            uptimeSecs: live?.cpu.uptimeSecs)
     }
 
     /// The alerts worth a number on the wrist.
