@@ -234,3 +234,43 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: NO
         # The tests assert on the catalog's English, so they pin the language.
         # No INFOPLIST_KEY_CFBundleDisplayName: the runner app is never seen.
+
+  # Pins the widget's configurability, which App Store review 4.4 asked for
+  # ("insufficient features or functionality in your widgets", iOS 1.3.0) and
+  # which only compiling was checked for. The widget is an app extension, so
+  # its module cannot be imported by a test bundle; `VitalsWidgetIntent.swift`
+  # is compiled *into* this target instead, which makes `HeadlineMetric` and
+  # `VitalsWidgetIntent` readable at the type level. `VitalsWidget.swift` is
+  # deliberately absent — it puts `@main` on the widget bundle and a test
+  # bundle may not carry a second entry point — so the test reads its family
+  # list from the file. macOS and host-less on purpose: it runs from
+  # `xcodebuild test` with no Simulator, and the Apple CI job runs it.
+  VitalsWidgetTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: '14.0'
+    sources:
+      - path: VitalsWidgetTests
+      # Compiled in, not imported: see the note above.
+      - path: VitalsWidget/VitalsWidgetIntent.swift
+    dependencies:
+      - package: VitalsCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.vitals.ios.widgettests
+        PRODUCT_NAME: VitalsWidgetTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_EMIT_LOC_STRINGS: NO
+
+# A scheme of its own so `xcodebuild test -scheme VitalsWidgetTests` runs the
+# widget contract test. The target is not in the Vitals scheme, so an iPhone
+# build (scripts/build.sh build) never pays for it.
+schemes:
+  VitalsWidgetTests:
+    build:
+      targets:
+        VitalsWidgetTests: all
+    test:
+      config: Debug
+      targets:
+        - VitalsWidgetTests
