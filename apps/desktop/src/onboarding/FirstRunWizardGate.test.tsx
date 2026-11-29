@@ -43,7 +43,13 @@ describe('FirstRunWizardGate', () => {
     setSettingsBackend(memoryBackend({ onboardingSeen: false }).backend);
     await useSettings.getState().hydrate();
     const first = render(<FirstRunWizardGate />);
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    // Five seconds, not the one this started with. The gate renders nothing at
+    // all until the settings store has hydrated and the i18n bundles are in,
+    // and on a machine running other builds that took longer than the default
+    // second — the same effect the e2e config documents for a cold transform
+    // ("took over 5 s" at 85-100 % CPU). A timeout there reads as "the tour
+    // never opened", which is a different and much worse claim.
+    expect(await screen.findByRole('dialog', undefined, { timeout: 5_000 })).toBeTruthy();
     first.unmount();
 
     setSettingsBackend(memoryBackend({ onboardingSeen: true }).backend);
@@ -72,7 +78,7 @@ describe('FirstRunWizardGate', () => {
     act(() => {
       useSettings.getState().markOnboardingSeen(false);
     });
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 5_000 });
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close the welcome tour' }));
 
