@@ -1,3 +1,23 @@
+## Disconnecting
+
+When the user disconnects, Vitals asks for the device token to be revoked before
+it drops its local key, so a token that is no longer in use stops working:
+
+```http
+POST {base}/api/devices/self/revoke
+Authorization: Bearer <device token>
+```
+
+Any 2xx means the token is gone. **A 404 or 405 means this service does not offer
+the route** — Vatra does not implement it yet — and Vitals reports
+"not offered" rather than pretending it succeeded. Every other failure, including
+the service being unreachable, is reported as a failed revocation.
+
+In all three cases the local token is removed: signing out has to work while the
+service is down, so the connection is dropped either way and only the _report_ of
+the revocation differs. Those three outcomes are the `RevokeOutcome` values in
+`apps/desktop/src-tauri/src/health.rs`.
+
 # Vatra health contract (Health page)
 
 The Vitals apps read the owner's personal health from **Vatra** (a separate

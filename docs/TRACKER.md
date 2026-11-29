@@ -9701,6 +9701,16 @@ writing anything.
   window mechanism already exists; what is missing is a monitor in the model, a
   metrics array instead of one fixed kind, and three unmeasured readings — NPU,
   FPS and input lag.
-- **S27-03 not finished.** The writer stopped before writing the measurement
-  script, so the row is untouched and says so. A failed attempt recorded
-  honestly is worth more than a plausible number.
+- **S27-03 not finished, and the attempt withdrawn.** A headless-chromium
+  measurement was built and got as far as opening and closing the dialog, but
+  it produced no number, so the script was removed rather than committed
+  half-working. What it cost to learn is written into the row, because those
+  four traps are worth more than the number was: the click must be retried
+  (the dialog is behind a dynamic import and a single click is lost), the
+  first-run tour must be dismissed after it hydrates and not before, the paint
+  marks land two frames after the element so reading them on the next line
+  races them, and — a defect in shipped code — the tour is itself a second
+  `role="dialog"` on screen, which makes every global dialog lookup in the e2e
+  suite ambiguous. The role fix was attempted; it is preserved in a stash, and
+  its cause is not yet understood, because the gate test also fails on the
+  unmodified tree when `src/onboarding` runs on its own.
