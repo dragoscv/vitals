@@ -8963,3 +8963,28 @@ directory beside `index.html`.
   (`MISSING ./assets/index-BIsPVehH.js ... it is at the package root`, exit 1).
 - After the fix, the same TV: `{"root":2885}`, no resource errors, and the app
   paired through its six-digit code path and showed live metrics.
+
+### S26-40 continued - the unsigned claim is measured off the published artefacts (2026-11-29)
+
+The row had to stop where it did because whether the shipped binaries are signed
+is a fact about the artefacts, not about the repository, and it said so instead
+of inferring it. Both artefacts are published, so the fact is readable, and it is
+now read.
+
+There was no 1.5.1 to read. Its tag was cut on 2026-11-28 and then cancelled,
+its content shipping in 1.6.0, so the sentence that asked about "the published
+1.5.1 installers" was asking about a release that never existed - a stale
+sentence, and one that would have kept the row looking unfinished for a reason
+that was already gone.
+
+#### Verification log
+
+- `Vitals_1.6.0_x64-setup.exe`, 6124661 bytes, sha256
+  `a0b9dc404e796e5313f691977f66766bb50305cd296513c009ba2926611b866f`, which is the
+  line the published `SHA256SUMS.txt` carries for that file.
+- `Get-AuthenticodeSignature` over it: `Status: NotSigned`, `Signer: (none)`.
+- `vitals.exe` from the published `vitals-cli_1.6.0_x64.zip` (1826588 bytes):
+  `NotSigned`, no signer, `ProductVersion 1.6.0`.
+- The row stays `blocked`, on the same two routes and no others: a commercial OV
+  or EV certificate, or a SignPath Foundation signature. Neither is obtainable
+  from this repository, which is what `blocked` has meant since it was written.
