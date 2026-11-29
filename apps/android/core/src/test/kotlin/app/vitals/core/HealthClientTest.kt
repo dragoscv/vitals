@@ -30,7 +30,7 @@ class HealthClientTest {
     fun stop() = server.shutdown()
 
     // The scheme check is injected so a plain-http MockWebServer can stand in
-    // for vmui; the production policy is tested separately below.
+    // for Vatra; the production policy is tested separately below.
     private fun client(): HealthClient =
         requireNotNull(HealthClient.forBase("http://127.0.0.1:${server.port}", policy = { true }))
 
@@ -181,7 +181,7 @@ class HealthClientTest {
     }
 
     @Test
-    fun an_unreachable_vmui_keeps_the_last_data_and_backs_off_to_five_minutes() {
+    fun an_unreachable_vatra_keeps_the_last_data_and_backs_off_to_five_minutes() {
         val miss = HealthResult.Err(HealthFailure.Unreachable("x"))
         assertEquals(60_000L, HealthPoll.after(miss, 0).delayMs)
         assertEquals(120_000L, HealthPoll.after(miss, 1).delayMs)

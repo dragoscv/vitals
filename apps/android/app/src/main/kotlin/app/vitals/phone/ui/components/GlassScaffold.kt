@@ -96,8 +96,8 @@ fun GlassScaffold(
         },
         bottomBar = {
             if (tab != null) {
-                // Health is a tab only while a vmui is connected: most people
-                // never run vmui, and an empty tab would be a dead end.
+                // Health is a tab only while a Vatra is connected: most people
+                // never run Vatra, and an empty tab would be a dead end.
                 val health by LocalContext.current.graph.health.credentials.collectAsStateWithLifecycle()
                 NavigationBar(modifier = Modifier.glassSurface(), containerColor = Color.Transparent, contentColor = onSurface) {
                     NavigationBarItem(

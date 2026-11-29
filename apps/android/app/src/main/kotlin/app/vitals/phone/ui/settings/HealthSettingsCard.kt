@@ -54,8 +54,8 @@ private const val PAIR_MAX_MS = 10 * 60_000L
 private const val SLOW_DOWN_MS = 10_000L
 
 /**
- * Connect this phone to the owner's vmui for the Health page
- * (docs/api/vmui-health.md): a four-digit code the owner approves in vmui,
+ * Connect this phone to the owner's Vatra for the Health page
+ * (docs/api/vmui-health.md): a four-digit code the owner approves in Vatra,
  * or email and password once. The password lives in `remember` only — not
  * `rememberSaveable`, so it never lands in the saved-instance bundle — and
  * is cleared as soon as it has been sent.

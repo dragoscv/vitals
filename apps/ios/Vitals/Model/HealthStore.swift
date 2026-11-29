@@ -1,4 +1,4 @@
-// The owner's health from vmui (docs/api/vmui-health.md). The token lives in
+// The owner's health from Vatra (docs/api/vmui-health.md). The token lives in
 // the Keychain only (this device, never backed up or synced); the base URL is
 // not secret and sits in UserDefaults. The health answer itself is kept in
 // memory only: never written to disk, logs or caches.
@@ -32,11 +32,11 @@ final class HealthStore {
     private(set) var issue: HealthIssue?
     private(set) var loading = false
     private(set) var pairing: HealthPairing = .idle
-    /// The last Keychain result for the vmui token, surfaced rather than
+    /// The last Keychain result for the Vatra token, surfaced rather than
     /// swallowed — a token that fails to save looks like a pairing that keeps
     /// asking to pair again.
     private(set) var keychainStatus: OSStatus = errSecSuccess
-    /// True when the last Keychain operation for the vmui token did not succeed.
+    /// True when the last Keychain operation for the Vatra token did not succeed.
     var keychainProblem: Bool { keychainStatus != errSecSuccess }
 
     var isConnected: Bool { token != nil }
@@ -115,7 +115,7 @@ final class HealthStore {
     }
 
     /// Code pairing: shows the 4-digit code, then asks every 3 s for up to
-    /// 10 minutes whether the owner approved it in vmui.
+    /// 10 minutes whether the owner approved it in Vatra.
     func pairWithCode(rawBase: String, deviceName: String) {
         guard let base = HealthClient.normalise(rawBase) else {
             pairing = .failed(.badAddress)
@@ -163,7 +163,7 @@ final class HealthStore {
         }
     }
 
-    /// Instant pairing with the vmui account. The password is passed through
+    /// Instant pairing with the Vatra account. The password is passed through
     /// once and never kept.
     func signIn(rawBase: String, email: String, password: String, deviceName: String) {
         guard let base = HealthClient.normalise(rawBase) else {

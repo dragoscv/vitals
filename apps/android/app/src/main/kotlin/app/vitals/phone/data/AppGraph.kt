@@ -29,7 +29,7 @@ class AppGraph(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + loggingHandler("VitalsApp"))
     val pairings = PairingStore(app)
 
-    /** The vmui health token (docs/api/vmui-health.md). Health readings themselves are never stored. */
+    /** The Vatra health token (docs/api/vmui-health.md). Health readings themselves are never stored. */
     val health = HealthTokenStore(app)
     val settings = SettingsStore(app)
     val widgetCache = WidgetCache(app)

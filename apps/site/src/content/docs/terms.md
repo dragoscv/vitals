@@ -20,12 +20,12 @@ ever differ, that one applies.
 - **Your own machine.** Use Vitals on computers you own or are allowed to administer. Remote access
   gives the paired device the scope you chose; give control scope only to devices you trust.
 - **Health readings are not medical advice.** The Health page shows personal readings — heart rate,
-  blood oxygen, sleep, weight and blood pressure — from a vmui server you run. Vitals is not a
+  blood oxygen, sleep, weight and blood pressure — from a Vatra server you run. Vitals is not a
   medical device and those readings must not be used to diagnose or treat anything; talk to a
   medical professional instead.
 - **No service.** There is no subscription or hosted service, and Vitals itself needs no account.
   The only thing Vitals contacts on its own is GitHub, to check for updates. The two optional
-  extras — the Codwen sign-in on the AI agents page and the Health page reading your own vmui
+  extras — the Codwen sign-in on the AI agents page and the Health page reading your own Vatra
   server — are off until you turn them on.
 
 ## Contact

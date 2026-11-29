@@ -4542,13 +4542,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui address"
+            "value": "Vatra address"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresa vmui"
+            "value": "Adresa Vatra"
           }
         }
       }
@@ -4831,13 +4831,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the vmui token from this phone? The Health tab disappears until you pair again."
+            "value": "Remove the Vatra token from this phone? The Health tab disappears until you pair again."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergi tokenul vmui de pe acest telefon? Fila Sănătate dispare până asociezi din nou."
+            "value": "Ștergi tokenul Vatra de pe acest telefon? Fila Sănătate dispare până asociezi din nou."
           }
         }
       }
@@ -5069,13 +5069,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui answered in a form this version cannot read. Update Vitals or vmui."
+            "value": "Vatra answered in a form this version cannot read. Update Vitals or Vatra."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui a răspuns într-o formă pe care această versiune nu o poate citi. Actualizează Vitals sau vmui."
+            "value": "Vatra a răspuns într-o formă pe care această versiune nu o poate citi. Actualizează Vitals sau Vatra."
           }
         }
       }
@@ -5086,13 +5086,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reading from vmui…"
+            "value": "Reading from Vatra…"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se citește din vmui…"
+            "value": "Se citește din Vatra…"
           }
         }
       }
@@ -5154,13 +5154,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No nutrition logged in vmui."
+            "value": "No nutrition logged in Vatra."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicio masă înregistrată în vmui."
+            "value": "Nicio masă înregistrată în Vatra."
           }
         }
       }
@@ -5171,13 +5171,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No phone sensor readings in vmui right now."
+            "value": "No phone sensor readings in Vatra right now."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicio valoare de la senzorii telefonului în vmui acum."
+            "value": "Nicio valoare de la senzorii telefonului în Vatra acum."
           }
         }
       }
@@ -5188,13 +5188,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not medical advice. Readings come from your vmui and may be incomplete."
+            "value": "Not medical advice. Readings come from your Vatra and may be incomplete."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu este sfat medical. Valorile vin din vmui și pot fi incomplete."
+            "value": "Nu este sfat medical. Valorile vin din Vatra și pot fi incomplete."
           }
         }
       }
@@ -5205,13 +5205,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This vmui account is not the owner."
+            "value": "This Vatra account is not the owner."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acest cont vmui nu este al proprietarului."
+            "value": "Acest cont Vatra nu este al proprietarului."
           }
         }
       }
@@ -5256,13 +5256,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Or sign in once. The password is sent to vmui and not kept."
+            "value": "Or sign in once. The password is sent to Vatra and not kept."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sau autentifică-te o dată. Parola e trimisă la vmui și nu e păstrată."
+            "value": "Sau autentifică-te o dată. Parola e trimisă la Vatra și nu e păstrată."
           }
         }
       }
@@ -5324,13 +5324,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pairing was rejected in vmui."
+            "value": "The pairing was rejected in Vatra."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asocierea a fost respinsă în vmui."
+            "value": "Asocierea a fost respinsă în Vatra."
           }
         }
       }
@@ -5341,13 +5341,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Approve this code in vmui: Home → Notifications → Paired devices."
+            "value": "Approve this code in Vatra: Home → Notifications → Paired devices."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aprobă acest cod în vmui: Acasă → Notificări → Dispozitive asociate."
+            "value": "Aprobă acest cod în Vatra: Acasă → Notificări → Dispozitive asociate."
           }
         }
       }
@@ -5426,13 +5426,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show your health from your own vmui on a Health tab. The token is kept encrypted on this phone; readings are never stored."
+            "value": "Show your health from your own Vatra on a Health tab. The token is kept encrypted on this phone; readings are never stored."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vezi sănătatea ta din propriul vmui într-o filă Sănătate. Tokenul e păstrat criptat pe acest telefon; valorile nu sunt salvate niciodată."
+            "value": "Vezi sănătatea ta din propriul Vatra într-o filă Sănătate. Tokenul e păstrat criptat pe acest telefon; valorile nu sunt salvate niciodată."
           }
         }
       }
@@ -5443,13 +5443,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Health (vmui)"
+            "value": "Health (Vatra)"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sănătate (vmui)"
+            "value": "Sănătate (Vatra)"
           }
         }
       }
@@ -5477,13 +5477,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui no longer accepts this phone. Pair again in Settings."
+            "value": "Vatra no longer accepts this phone. Pair again in Settings."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui nu mai acceptă acest telefon. Asociază-l din nou din Setări."
+            "value": "Vatra nu mai acceptă acest telefon. Asociază-l din nou din Setări."
           }
         }
       }
@@ -5545,13 +5545,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui did not answer. These readings are from the last successful update and may be out of date."
+            "value": "Vatra did not answer. These readings are from the last successful update and may be out of date."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui nu a răspuns. Valorile sunt de la ultima actualizare reușită și pot fi depășite."
+            "value": "Vatra nu a răspuns. Valorile sunt de la ultima actualizare reușită și pot fi depășite."
           }
         }
       }
@@ -5647,13 +5647,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui unreachable"
+            "value": "Vatra unreachable"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui nu răspunde"
+            "value": "Vatra nu răspunde"
           }
         }
       }
@@ -5664,13 +5664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui did not answer. Check the address and that it is running."
+            "value": "Vatra did not answer. Check the address and that it is running."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "vmui nu a răspuns. Verifică adresa și că rulează."
+            "value": "Vatra nu a răspuns. Verifică adresa și că rulează."
           }
         }
       }

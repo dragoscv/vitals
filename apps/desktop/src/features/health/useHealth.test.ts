@@ -72,7 +72,7 @@ describe('useHealth', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('keeps the last body after vmui becomes unreachable, but drops it when signed out', async () => {
+  it('keeps the last body after Vatra becomes unreachable, but drops it when signed out', async () => {
     const kinds = [null, 'unreachable', 'signedOut'] as const;
     let call = 0;
     const fetch = (): Promise<typeof FULL> => {

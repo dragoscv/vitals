@@ -138,10 +138,10 @@ export const navItems: readonly NavItem[] = [
   // After the first nine, so Ctrl+1…9 never shifts when it appears.
   { id: 'tracking', labelKey: 'nav.tracking', icon: ListChecks, group: 'more' },
   // After the first nine too, and above Health: placing a widget is an
-  // everyday action, whereas Health needs a vmui connection to exist at all.
+  // everyday action, whereas Health needs a Vatra connection to exist at all.
   { id: 'widgets', labelKey: 'nav.widgets', icon: LayoutGrid, group: 'more' },
   // Last, after the first nine, so Ctrl+1…9 never shifts when it appears.
-  // Hidden until a vmui connection exists — see `useNavVisibility`.
+  // Hidden until a Vatra connection exists — see `useNavVisibility`.
   { id: 'health', labelKey: 'nav.health', icon: HeartPulse, group: 'more' },
 ];
 
@@ -155,7 +155,7 @@ export const navItems: readonly NavItem[] = [
  * an entry that then disappears.
  */
 interface NavVisibility {
-  /** A vmui connection is stored (health_status `configured`). */
+  /** A Vatra connection is stored (health_status `configured`). */
   readonly health: boolean | null;
   /**
    * Whether agentq is installed and has state here, from

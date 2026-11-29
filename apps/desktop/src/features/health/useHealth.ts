@@ -1,5 +1,5 @@
 /**
- * Reads the owner's health from vmui every minute while the page is visible.
+ * Reads the owner's health from Vatra every minute while the page is visible.
  *
  * Not at all while hidden — the contract (docs/api/vmui-health.md) asks for
  * it, and a minimised window has nobody to show a number to. The screen sits

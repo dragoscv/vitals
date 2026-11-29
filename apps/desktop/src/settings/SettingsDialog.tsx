@@ -1,13 +1,14 @@
 import {
   Activity,
   Bell,
-  HeartPulse,
   Info,
+  PackageCheck,
   Palette,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Timer,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -26,7 +27,8 @@ import {
 
 import { OPEN_SETTINGS_EVENT, takeSettingsTab } from '../shell/navigation';
 import { SHELL_NS } from '../shell/strings';
-import { HealthPanel } from './health/HealthPanel';
+import { AccountsPanel } from './accounts/AccountsPanel';
+import { PrerequisitesPanel } from './apps/PrerequisitesPanel';
 import {
   AboutPanel,
   AppearancePanel,
@@ -46,7 +48,8 @@ const tabIds = [
   'notifications',
   'watchdog',
   'remote',
-  'health',
+  'accounts',
+  'prerequisites',
   'privacy',
   'about',
 ] as const;
@@ -60,7 +63,8 @@ const tabIcons: Readonly<Record<TabId, LucideIcon>> = {
   notifications: Bell,
   watchdog: Activity,
   remote: Smartphone,
-  health: HeartPulse,
+  accounts: UserRound,
+  prerequisites: PackageCheck,
   privacy: ShieldCheck,
   about: Info,
 };
@@ -98,7 +102,8 @@ export function SettingsDialog({ open, onOpenChange, version }: SettingsDialogPr
     notifications: ts('settings.notifications.title'),
     watchdog: ts('settings.watchdog.title'),
     remote: ts('settings.remote.title'),
-    health: ts('settings.health.title'),
+    accounts: ts('settings.accounts.title'),
+    prerequisites: ts('settings.prereq.title'),
     privacy: t('settings.privacy.title'),
     about: t('settings.about.title'),
   };
@@ -173,8 +178,21 @@ export function SettingsDialog({ open, onOpenChange, version }: SettingsDialogPr
                     program see this computer". */}
                 <MqttPanel />
               </TabsContent>
-              <TabsContent value="health">
-                <HealthPanel />
+              <TabsContent value="accounts">
+                {/* Where the accounts live, and where the tab that used to be
+                    here went: what is connected, and what it may read. */}
+                <AccountsPanel
+                  onOpenRemote={() => {
+                    setTab('remote');
+                  }}
+                />
+              </TabsContent>
+              <TabsContent value="prerequisites">
+                <PrerequisitesPanel
+                  onOpenAccounts={() => {
+                    setTab('accounts');
+                  }}
+                />
               </TabsContent>
               <TabsContent value="privacy">
                 <PrivacyPanel />

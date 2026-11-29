@@ -3,7 +3,7 @@
  *
  * The one place each command name is spelled, behind an injectable
  * interface so the screen and the settings panel test against a fake. The
- * contract with vmui is docs/api/vmui-health.md; the shapes below mirror the
+ * contract with Vatra is docs/api/vmui-health.md; the shapes below mirror the
  * Rust structs, where every reading is optional — `null` is "not measured"
  * and is rendered as an em dash, never as 0.
  */
@@ -19,7 +19,7 @@ export interface HealthStatus {
 
 export interface PairStart {
   readonly id: string;
-  /** The four digits the owner approves in vmui. */
+  /** The four digits the owner approves in Vatra. */
   readonly code: string;
 }
 
@@ -94,7 +94,7 @@ export interface Nutrition {
 }
 
 export interface MeHealth {
-  /** Epoch ms when vmui built the answer. */
+  /** Epoch ms when Vatra built the answer. */
   readonly at: number | null;
   readonly health: HealthReadings | null;
   readonly nutrition: Nutrition | null;

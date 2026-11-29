@@ -10,7 +10,7 @@ import { useEffect } from 'react';
 import { useNavVisibility } from '../../shell/navigation';
 import { defaultHealthApi, type HealthApi } from './api';
 
-/** Reads whether a vmui connection is stored and publishes it. */
+/** Reads whether a Vatra connection is stored and publishes it. */
 export async function refreshHealthVisibility(api: HealthApi = defaultHealthApi()): Promise<void> {
   let configured = false;
   try {

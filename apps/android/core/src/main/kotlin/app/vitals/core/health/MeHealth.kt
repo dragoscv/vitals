@@ -2,9 +2,9 @@ package app.vitals.core.health
 
 import kotlinx.serialization.Serializable
 
-// `GET {base}/api/v1/me/health` from vmui (docs/api/vmui-health.md; source of
-// truth vmui `src/lib/health/me.ts`). vmui is a separate app on its own
-// release cycle, so every reading is nullable with a default: a field vmui
+// `GET {base}/api/v1/me/health` from Vatra (docs/api/vmui-health.md; source of
+// truth vmui `src/lib/health/me.ts`). Vatra is a separate app on its own
+// release cycle, so every reading is nullable with a default: a field Vatra
 // stops sending hides one line, never fails the answer. Decoded with
 // `WireJson.Lenient`, which ignores fields this build does not know.
 //
@@ -47,7 +47,7 @@ data class HealthReadings(
     val hrHistory: List<HrPoint> = emptyList(),
 )
 
-/** Estimates vmui derives from height and weight; every surface labels them "estimate". */
+/** Estimates Vatra derives from height and weight; every surface labels them "estimate". */
 @Serializable
 data class BodyEstimate(
     val bmi: Double? = null,

@@ -185,8 +185,81 @@ const en = {
       noData: 'Nothing recorded',
       clearHint: 'Deletes both the per-app totals and the recorded charts.',
     },
-    health: {
-      title: 'Health',
+    accounts: {
+      title: 'Accounts',
+      intro:
+        'Everything Vitals is connected to, and what each connection may read. No password is ever typed in this window — you approve in the browser, where the account decides who gets what.',
+      codwen: 'Codwen account',
+      codwenBlurb:
+        'Signs in through your browser. The key that comes back is read-only, and Windows keeps it — not this window, and not your settings file.',
+      vatra: 'Vatra',
+      vatraBlurb:
+        'Your Vatra account: health readings from this computer. Approve the code where you are already signed in.',
+      remote: 'This computer',
+      remoteBody:
+        'Watching this computer from your phone, and publishing readings to a broker, are controls on this machine rather than accounts, so they stay under Remote access.',
+      remoteOpen: 'Open Remote access',
+    },
+    prereq: {
+      title: 'Prerequisites',
+      intro:
+        'The programs Vitals works alongside. Installing one here takes a single confirmation: Windows Package Manager runs it silently and the button reports progress in place.',
+      group: {
+        account: 'Connected applications',
+        tooling: 'Tools',
+      },
+      state: {
+        running: 'Running',
+        installed: 'Installed',
+        missing: 'Not installed',
+        unknown: 'Unknown',
+      },
+      matchedAs: 'Your app list calls it “{{name}}”',
+      install: 'Install',
+      installing: 'Installing {{name}}…',
+      installed: 'Installed',
+      retry: 'Retry',
+      failed: 'The installer did not finish.',
+      confirm: 'Install {{name}}?',
+      confirmYes: 'Install now',
+      cancel: 'Cancel',
+      notPublished: 'No package for your system yet',
+      openAccounts: 'Open Accounts',
+      item: {
+        agentq: {
+          name: 'AgentQ',
+          blurb:
+            'The task queue the AI page reads. Unpacked into your profile rather than installed.',
+        },
+        codwen: {
+          name: 'Codwen',
+          blurb: 'The desktop application for your Codwen account.',
+        },
+        vatra: {
+          name: 'Vatra',
+          blurb: 'The health and virtual-machine service Vitals can read from.',
+        },
+        git: {
+          name: 'Git',
+          blurb: 'Version control, for the repositories the Storage tab can clean up.',
+        },
+        node: {
+          name: 'Node.js (LTS)',
+          blurb: 'The JavaScript runtime most command-line tooling expects.',
+        },
+        powershell: {
+          name: 'PowerShell 7',
+          blurb: 'The modern shell. Windows still ships an older one.',
+        },
+        uv: {
+          name: 'uv',
+          blurb: 'A fast Python package and environment manager.',
+        },
+        sevenzip: {
+          name: '7-Zip',
+          blurb: 'Archive tool, used by several other installers behind the scenes.',
+        },
+      },
     },
     remote: {
       title: 'Remote access',
@@ -498,8 +571,82 @@ const ro = {
       noData: 'Nimic înregistrat',
       clearHint: 'Șterge atât totalurile per aplicație, cât și graficele înregistrate.',
     },
-    health: {
-      title: 'Sănătate',
+    accounts: {
+      title: 'Conturi',
+      intro:
+        'Tot ce este conectat la Vitals și ce poate citi fiecare conexiune. În această fereastră nu se tastează niciodată o parolă — aprobi în browser, acolo unde contul decide cine ce primește.',
+      codwen: 'Cont Codwen',
+      codwenBlurb:
+        'Autentificarea se face prin browser. Cheia primită este doar-citire și rămâne la Windows — nu în această fereastră și nu în fișierul de setări.',
+      vatra: 'Vatra',
+      vatraBlurb:
+        'Contul tău Vatra: date de sănătate de pe acest calculator. Aprobă codul acolo unde ești deja autentificat.',
+      remote: 'Acest calculator',
+      remoteBody:
+        'Vizualizarea acestui calculator de pe telefon și publicarea datelor către un broker sunt comenzi asupra acestei mașini, nu conturi, așa că rămân în Acces de la distanță.',
+      remoteOpen: 'Deschide Accesul de la distanță',
+    },
+    prereq: {
+      title: 'Prerechizite',
+      intro:
+        'Programele cu care Vitals lucrează. Instalarea unuia de aici cere o singură confirmare: Windows Package Manager îl instalează silențios, iar butonul arată progresul pe loc.',
+      group: {
+        account: 'Aplicații conectate',
+        tooling: 'Unelte',
+      },
+      state: {
+        running: 'Rulează',
+        installed: 'Instalat',
+        missing: 'Neinstalat',
+        unknown: 'Necunoscut',
+      },
+      matchedAs: 'Lista ta de aplicații îl numește „{{name}}”',
+      install: 'Instalează',
+      installing: 'Se instalează {{name}}…',
+      installed: 'Instalat',
+      retry: 'Reîncearcă',
+      failed: 'Instalarea nu s‑a terminat.',
+      confirm: 'Instalezi {{name}}?',
+      confirmYes: 'Instalează acum',
+      cancel: 'Anulează',
+      notPublished: 'Încă nu există un pachet pentru sistemul tău',
+      openAccounts: 'Deschide Conturi',
+      item: {
+        agentq: {
+          name: 'AgentQ',
+          blurb:
+            'Coada de sarcini pe care o citește pagina AI. Se dezarhivează în profilul tău, nu se instalează.',
+        },
+        codwen: {
+          name: 'Codwen',
+          blurb: 'Aplicația desktop pentru contul tău Codwen.',
+        },
+        vatra: {
+          name: 'Vatra',
+          blurb: 'Serviciul de sănătate și mașini virtuale din care Vitals poate citi.',
+        },
+        git: {
+          name: 'Git',
+          blurb: 'Control de versiuni, pentru depozitele pe care le poate curăța fila Stocare.',
+        },
+        node: {
+          name: 'Node.js (LTS)',
+          blurb:
+            'Runtimul JavaScript pe care se bazează majoritatea uneltelor de linie de comandă.',
+        },
+        powershell: {
+          name: 'PowerShell 7',
+          blurb: 'Shell-ul modern. Windows încă livrează unul mai vechi.',
+        },
+        uv: {
+          name: 'uv',
+          blurb: 'Manager rapid de pachete și medii Python.',
+        },
+        sevenzip: {
+          name: '7-Zip',
+          blurb: 'Unealtă de arhivare, folosită în fundal de alte instalatoare.',
+        },
+      },
     },
     remote: {
       title: 'Acces de la distanță',

@@ -1,5 +1,5 @@
 /**
- * The Health page: the owner's own readings from vmui, at a glance.
+ * The Health page: the owner's own readings from Vatra, at a glance.
  *
  * Every reading is optional. A phone that publishes no blood pressure is the
  * common case, not an error, so a missing value is an em dash in its usual

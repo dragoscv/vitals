@@ -24,7 +24,7 @@ data class AddPc(val startWithScan: Boolean = false) : NavKey
 @Serializable
 data object Settings : NavKey
 
-/** The owner's health, read from vmui (docs/api/vmui-health.md). A tab only while a vmui is connected. */
+/** The owner's health, read from Vatra (docs/api/vmui-health.md). A tab only while a Vatra is connected. */
 @Serializable
 data object Health : NavKey
 

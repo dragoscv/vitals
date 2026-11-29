@@ -1,5 +1,5 @@
 /**
- * State for the Health (vmui) settings section.
+ * State for the Health (Vatra) settings section.
  *
  * Mirrors `lan/useLan`: one status object from the backend, refetched after
  * every mutation, and the nav visibility store updated from that same answer
@@ -122,7 +122,7 @@ export function useHealthConnection(
   );
 
   // Polling, as the contract asks: every three seconds, for ten minutes at
-  // most, until vmui answers approved, rejected or expired.
+  // most, until Vatra answers approved, rejected or expired.
   useEffect(() => {
     if (pairing === null || codeOutcome !== 'pending') return undefined;
     const check = async (): Promise<void> => {

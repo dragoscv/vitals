@@ -88,7 +88,7 @@ struct SettingsView: View {
     }
 }
 
-/// Pairing with vmui: a 4-digit code the owner approves there, or the vmui
+/// Pairing with Vatra: a 4-digit code the owner approves there, or the Vatra
 /// account's email and password (sent once, never kept).
 private struct HealthSection: View {
     @Environment(HealthStore.self) private var health

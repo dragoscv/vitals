@@ -23,7 +23,7 @@ aplicația pentru televizoare Samsung (Tizen). În vigoare din 17 noiembrie 2026
 - **Două conexiuni sunt opționale și oprite până le pornești.** Pagina Agenți AI se poate conecta la
   contul tău **Codwen**, după care citește sesiunile de la Codwen cât timp pagina e deschisă (o dată
   la 30 de secunde) până te deconectezi. Pagina Sănătate citește valorile tale de la un server
-  **vmui** pe care îl rulezi tu. Niciuna nu se conectează dacă nu o pornești și niciuna nu face
+  **Vatra** pe care îl rulezi tu. Niciuna nu se conectează dacă nu o pornești și niciuna nu face
   parte din comportamentul automat de mai sus.
 - **Accesul la distanță este oprit implicit.** Nimic nu ascultă în rețeaua ta până nu îl pornești din
   **Setări → Acces la distanță**. Atunci ascultă pe adaptorul ales sau, dacă n-ai ales unul, pe toate
@@ -77,7 +77,7 @@ acele PC-uri în rețeaua locală și nu are statistici sau reclame. Dezinstalar
 
 ## Pagina Sănătate (opțională)
 
-Dacă conectați propriul server vmui, pagina Sănătate arată datele dvs. de sănătate din el. Ajung direct
+Dacă conectați propriul server Vatra, pagina Sănătate arată datele dvs. de sănătate din el. Ajung direct
 de pe dispozitiv la serverul dvs., stau doar în memorie (niciodată pe disc) și nu ajung la nimeni
 altcineva. Tokenul de asociere stă în depozitul de secrete al sistemului; Deconectare îl șterge. Nu
 sunt sfaturi medicale.

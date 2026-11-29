@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input, Skeleton } from '@vitals/ui';
@@ -11,7 +11,7 @@ import { type CodeOutcome, useHealthConnection } from './useHealthConnection';
 export interface HealthPanelProps {
   /** Injectable so the panel is testable without a Tauri host. */
   readonly api?: HealthApi;
-  /** How often to ask vmui whether the code was approved. Tests shorten it. */
+  /** How often to ask Vatra whether the code was approved. Tests shorten it. */
   readonly pollMs?: number;
 }
 
@@ -34,12 +34,20 @@ function defaultDeviceName(): string {
 }
 
 /**
- * "Show my health from vmui on this computer."
+ * "Show my health from Vatra on this computer."
  *
- * Two ways in: a four-digit code the owner approves in vmui (no password
- * typed here at all), or the vmui email and password, sent once and never
- * kept. Either way the key lands in the OS secure store and only its first
- * eight characters are ever shown.
+ * One way in: a four-digit code the owner approves in Vatra. The key that
+ * comes back lands in the OS secure store and only its first eight characters
+ * are ever shown.
+ *
+ * There used to be a second way — the account's email and password, typed
+ * here. It is gone on purpose. An account secret must never be entered into
+ * this window: it makes Vitals a password field, it puts a credential in the
+ * webview's memory, and it teaches the user to type it somewhere the account
+ * never agreed to. The pairing code is approved inside Vatra, where the
+ * account and its permissions already live. The `health_sign_in` command
+ * still exists in Rust and is still tested; only its caller is gone, and it
+ * should be deleted with its tests in a change of its own.
  */
 export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
   // Registered here as well as by the page: the settings chunk can open
@@ -52,8 +60,6 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
   const conn = useHealthConnection(api, pollMs);
   const [base, setBase] = useState<string | null>(null);
   const [name, setName] = useState(defaultDeviceName);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [confirming, setConfirming] = useState(false);
 
   const address = base ?? conn.status?.base ?? '';
@@ -63,15 +69,6 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
       : FAILURES.has(conn.error)
         ? t(`settings.failure.${conn.error}`)
         : t('settings.failure.generic', { message: conn.error });
-
-  const onSignIn = (event: FormEvent): void => {
-    event.preventDefault();
-    const secret = password;
-    // Cleared from the form at once: the field must not hold it while the
-    // request runs, and not at all afterwards.
-    setPassword('');
-    void conn.signIn(address, email, secret);
-  };
 
   if (conn.status === null) {
     return <Skeleton className="h-40" />;
@@ -193,38 +190,6 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
               </div>
             )}
           </div>
-        </SettingsSection>
-      )}
-
-      {!connected && conn.code === null && (
-        <SettingsSection title={t('settings.orSignIn')}>
-          <form className="space-y-3 py-2" onSubmit={onSignIn}>
-            <Input
-              label={t('settings.email')}
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <Input
-              label={t('settings.password')}
-              hint={t('settings.passwordHint')}
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              size="sm"
-              disabled={
-                conn.busy || address.trim() === '' || email.trim() === '' || password === ''
-              }
-            >
-              {t('settings.signIn')}
-            </Button>
-          </form>
         </SettingsSection>
       )}
     </div>

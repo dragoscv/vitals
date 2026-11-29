@@ -19,15 +19,15 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** What a call to vmui can end in, besides success (docs/api/vmui-health.md). */
+/** What a call to Vatra can end in, besides success (docs/api/vmui-health.md). */
 sealed interface HealthFailure {
-    /** `401`: the token is unknown or was revoked in vmui. The user pairs again; the base URL stays. */
+    /** `401`: the token is unknown or was revoked in Vatra. The user pairs again; the base URL stays. */
     data object SignedOut : HealthFailure
 
-    /** `403`: this vmui account is not the owner's. Retrying cannot help. */
+    /** `403`: this Vatra account is not the owner's. Retrying cannot help. */
     data object NotOwner : HealthFailure
 
-    /** Nothing answered, or vmui answered with something other than the contract (5xx, 404, 429). */
+    /** Nothing answered, or Vatra answered with something other than the contract (5xx, 404, 429). */
     data class Unreachable(val cause: String) : HealthFailure
 
     /** A base URL this app refuses, or a body this build cannot read. */
@@ -39,7 +39,7 @@ sealed interface HealthResult<out T> {
     data class Err(val failure: HealthFailure) : HealthResult<Nothing>
 }
 
-/** `POST /api/devices/pair` answered: show [code] until the owner approves it in vmui. */
+/** `POST /api/devices/pair` answered: show [code] until the owner approves it in Vatra. */
 data class PairPending(val id: String, val token: String, val code: String?)
 
 /** One answer to `GET /api/devices/pair?id=`. */
@@ -48,7 +48,7 @@ enum class PairState { Pending, Approved, Rejected, Expired, SlowDown }
 /**
  * Which base URLs this app will send a health token to. Health data crosses
  * the internet, unlike the LAN API, so only `https://` is accepted — except
- * plain `http://` to this phone itself, for someone developing vmui. The
+ * plain `http://` to this phone itself, for someone developing Vatra. The
  * cleartext permission in `network_security_config.xml` exists for the LAN
  * and is deliberately not what guards this.
  */
@@ -67,7 +67,7 @@ object HealthUrl {
      * The base URL as it will be stored, or null when it is refused: not a
      * URL, a scheme [policy] rejects, or a user name or password in it (a
      * credential in a URL ends up in logs). A trailing slash is dropped so
-     * paths join cleanly; a path prefix (vmui behind a reverse proxy) is kept.
+     * paths join cleanly; a path prefix (Vatra behind a reverse proxy) is kept.
      */
     fun normalise(raw: String, policy: SchemePolicy = SchemePolicy.Secure): String? {
         val url = raw.trim().toHttpUrlOrNull() ?: return null
@@ -95,7 +95,7 @@ private data class PairReply(
 )
 
 /**
- * vmui's device pairing and `GET /api/v1/me/health`.
+ * Vatra's device pairing and `GET /api/v1/me/health`.
  *
  * The token goes only in the `Authorization` header — never in a URL, a log
  * or a crash report. The password of the sign-in path is sent once and
@@ -227,7 +227,7 @@ class HealthClient private constructor(
         private val JSON = "application/json".toMediaType()
 
         /**
-         * vmui is across the internet, not on the LAN, so the timeouts are
+         * Vatra is across the internet, not on the LAN, so the timeouts are
          * longer than the LAN client's and [app.vitals.core.net.LanNetwork]
          * does not gate it. Redirects stay off: following one would replay
          * the token at whatever host the answer names.

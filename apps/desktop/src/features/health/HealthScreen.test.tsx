@@ -21,7 +21,7 @@ function valueOf(card: string, label: string): string {
 }
 
 describe('HealthScreen', () => {
-  it('shows an em dash, never a zero, for every reading vmui did not supply', async () => {
+  it('shows an em dash, never a zero, for every reading Vatra did not supply', async () => {
     render(<HealthScreen api={fakeHealthApi({ fetch: () => Promise.resolve(SPARSE) })} />);
     await screen.findByRole('region', { name: 'Activity' });
 
@@ -56,7 +56,7 @@ describe('HealthScreen', () => {
     expect(screen.getByText(/last updated/i)).toBeTruthy();
   });
 
-  it('offers to pair again when vmui no longer knows this device', async () => {
+  it('offers to pair again when Vatra no longer knows this device', async () => {
     render(
       <HealthScreen
         api={fakeHealthApi({ fetch: () => Promise.reject(new HealthError('signedOut')) })}
@@ -72,7 +72,7 @@ describe('HealthScreen', () => {
         api={fakeHealthApi({ fetch: () => Promise.reject(new HealthError('notOwner')) })}
       />,
     );
-    expect(await screen.findByText('This vmui account is not the owner')).toBeTruthy();
+    expect(await screen.findByText('This Vatra account is not the owner')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pair again' })).toBeNull();
   });
 });

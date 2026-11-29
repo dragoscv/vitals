@@ -1,6 +1,6 @@
-//! The Health page: the owner's personal health, read from vmui.
+//! The Health page: the owner's personal health, read from Vatra.
 //!
-//! vmui is a separate self-hosted app; `docs/api/vmui-health.md` is the
+//! Vatra is a separate self-hosted app; `docs/api/vmui-health.md` is the
 //! contract. Three properties shape this file:
 //!
 //! - The device token lives only in the OS secret store (Credential Manager
@@ -10,7 +10,7 @@
 //! - Health data is never written to disk and never logged — not the body,
 //!   not the token, not the password. Nothing in here calls `tracing` with
 //!   any of them, and a change that does is a privacy defect.
-//! - A reading vmui could not supply is `None` all the way to the screen,
+//! - A reading Vatra could not supply is `None` all the way to the screen,
 //!   which renders an em dash. Every field decodes leniently: a null, a
 //!   missing key or a value of the wrong type becomes `None` rather than
 //!   failing the whole body, because one odd sensor must not blank the page.
@@ -32,11 +32,11 @@ const TOKEN_TARGET: &str = "vitals/vmui-health-token";
 #[cfg(windows)]
 const BASE_TARGET: &str = "vitals/vmui-health-base";
 #[cfg(windows)]
-const CREDENTIAL_USER: &str = "vmui";
+const CREDENTIAL_USER: &str = "Vatra";
 #[cfg(target_os = "macos")]
 const KEYCHAIN_SERVICE: &str = "app.vitals.health";
 
-/// What the device calls itself in vmui's list of paired devices.
+/// What the device calls itself in Vatra's list of paired devices.
 const PLATFORM: &str = "vitals-desktop";
 
 // ── storage ────────────────────────────────────────────────────────────────
@@ -155,7 +155,7 @@ async fn save(base: String, token: String) -> Result<(), String> {
 
 // ── validation ─────────────────────────────────────────────────────────────
 
-/// Checks a vmui address and returns it without a trailing slash.
+/// Checks a Vatra address and returns it without a trailing slash.
 ///
 /// `https` only: the token is a bearer credential and the body is medical
 /// data, and plain HTTP would hand both to anyone on the path. Plain HTTP is
@@ -189,8 +189,8 @@ fn prefix(token: &str) -> String {
 
 // ── HTTP ───────────────────────────────────────────────────────────────────
 
-/// One pooled client for every vmui call. 3 s to connect and 10 s overall,
-/// like the AI page's (agents.rs): a vmui that is off must not hold the page.
+/// One pooled client for every Vatra call. 3 s to connect and 10 s overall,
+/// like the AI page's (agents.rs): a Vatra that is off must not hold the page.
 fn client() -> Result<&'static reqwest::Client, String> {
     static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
     if let Some(c) = CLIENT.get() {
@@ -245,7 +245,7 @@ async fn post_pair(base: &str, body: &PairRequest<'_>) -> Result<(u16, String), 
 // ── pairing ────────────────────────────────────────────────────────────────
 
 /// Pairings waiting for the owner's approval: id → (base, token). The token
-/// stays here until vmui says "approved"; the webview gets only the id and
+/// stays here until Vatra says "approved"; the webview gets only the id and
 /// the code to show.
 static PENDING: Mutex<Option<HashMap<String, (String, String)>>> = Mutex::new(None);
 
@@ -296,7 +296,7 @@ pub struct PairPoll {
     pub status: PairStatus,
 }
 
-/// Maps vmui's answer to a poll. 404 means the attempt is gone; anything
+/// Maps Vatra's answer to a poll. 404 means the attempt is gone; anything
 /// else that is not a success — 429 "ask more slowly", a 5xx blip — is still
 /// "waiting" for the user, and the next poll asks again.
 fn poll_status(http: u16, body: &str) -> PairStatus {
@@ -315,7 +315,7 @@ fn poll_status(http: u16, body: &str) -> PairStatus {
     }
 }
 
-/// Whether a vmui connection is stored, where to, and the token's first
+/// Whether a Vatra connection is stored, where to, and the token's first
 /// eight characters.
 #[tauri::command]
 pub async fn health_status() -> Result<HealthStatus, String> {
@@ -327,7 +327,7 @@ pub async fn health_status() -> Result<HealthStatus, String> {
     })
 }
 
-/// Step one of pairing: asks vmui for a code the owner approves there.
+/// Step one of pairing: asks Vatra for a code the owner approves there.
 #[tauri::command]
 pub async fn health_pair_start(base: String, name: String) -> Result<PairStart, String> {
     let base = validate_base(&base)?;
@@ -395,7 +395,7 @@ pub async fn health_pair_poll(id: String) -> Result<PairPoll, String> {
     Ok(PairPoll { status })
 }
 
-/// The instant alternative: the owner's vmui email and password, sent once
+/// The instant alternative: the owner's Vatra email and password, sent once
 /// and never stored or logged.
 #[tauri::command]
 pub async fn health_sign_in(
@@ -639,7 +639,7 @@ pub fn decode(body: &str) -> Option<MeHealth> {
     serde_json::from_str(body).ok()
 }
 
-/// Reads the owner's health from vmui. Kept in memory by the caller only.
+/// Reads the owner's health from Vatra. Kept in memory by the caller only.
 #[tauri::command]
 pub async fn health_fetch() -> Result<MeHealth, FetchError> {
     let (base, token) = stored()
@@ -670,16 +670,16 @@ mod tests {
     #[test]
     fn a_public_host_over_plain_http_is_refused_so_the_token_never_travels_unencrypted() {
         assert_eq!(
-            validate_base("http://vmui.example.com").unwrap_err(),
+            validate_base("http://Vatra.example.com").unwrap_err(),
             "insecureUrl"
         );
         assert_eq!(
-            validate_base("ftp://vmui.example.com").unwrap_err(),
+            validate_base("ftp://Vatra.example.com").unwrap_err(),
             "insecureUrl"
         );
         assert_eq!(validate_base("not a url").unwrap_err(), "invalidUrl");
         assert_eq!(
-            validate_base("https://user:pw@vmui.example.com").unwrap_err(),
+            validate_base("https://user:pw@Vatra.example.com").unwrap_err(),
             "invalidUrl"
         );
     }
@@ -687,12 +687,12 @@ mod tests {
     #[test]
     fn https_and_local_development_addresses_are_accepted_without_a_trailing_slash() {
         assert_eq!(
-            validate_base("https://vmui.example.com/").unwrap(),
-            "https://vmui.example.com"
+            validate_base("https://Vatra.example.com/").unwrap(),
+            "https://Vatra.example.com"
         );
         assert_eq!(
-            validate_base(" https://h.example/vmui/ ").unwrap(),
-            "https://h.example/vmui"
+            validate_base(" https://h.example/Vatra/ ").unwrap(),
+            "https://h.example/Vatra"
         );
         assert_eq!(
             validate_base("http://localhost:3000").unwrap(),

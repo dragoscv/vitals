@@ -22,7 +22,7 @@ and Google TV apps, the iPhone app, and the Samsung (Tizen) TV app. Effective 17
 - **Two connections are opt-in and off until you turn them on.** The AI agents page can sign in to
   your **Codwen** account, after which it reads your sessions from Codwen while the page is open
   (once every 30 seconds) until you sign out. The Health page reads your own readings from a
-  **vmui** server you run yourself. Neither connects unless you enable it, and neither is part of
+  **Vatra** server you run yourself. Neither connects unless you enable it, and neither is part of
   the automatic behaviour above.
 - **Remote access is off by default.** Nothing listens on your network until you turn it on in
   **Settings → Remote access**. Then it listens on the adapter you chose, or on every network if
@@ -76,7 +76,7 @@ PCs on your local network, and has no analytics or ads. Uninstalling it deletes 
 
 ## Health page (optional)
 
-If you connect your own vmui server, the Health page shows your health readings from it. They go
+If you connect your own Vatra server, the Health page shows your health readings from it. They go
 straight from your device to your server, are held in memory only (never written to disk) and reach
 no one else. The pairing token sits in the system's secret store; Disconnect deletes it. Not medical
 advice.

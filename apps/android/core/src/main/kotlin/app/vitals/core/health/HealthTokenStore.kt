@@ -23,7 +23,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** The vmui this phone reads health from, and the device token it was given. */
+/** The Vatra this phone reads health from, and the device token it was given. */
 @Serializable
 data class HealthCredentials(val base: String, val token: String) {
     // A data class prints its fields; the token must never reach a log line.
@@ -31,7 +31,7 @@ data class HealthCredentials(val base: String, val token: String) {
 }
 
 /**
- * The vmui health token, encrypted at rest with its own Android Keystore
+ * The Vatra health token, encrypted at rest with its own Android Keystore
  * AES-GCM key — the same pattern as [app.vitals.core.pairing.PairingStore],
  * with a separate alias so forgetting one never touches the other.
  *

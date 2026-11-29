@@ -1,6 +1,6 @@
 // One smoke test per screen the iPhone app has without a paired PC: the
 // machines list, the Sample PC's Now / Sensors / History, its Programs list,
-// and Settings. Health needs a paired vmui (and a password), so it is covered
+// and Settings. Health needs a paired Vatra (and a password), so it is covered
 // by the VitalsCore unit tests and by the review path, not here.
 //
 // Every screen is reached through the app's own launch arguments — the ones

@@ -3,12 +3,12 @@
 <!--
   Vitals collects nothing and tracks nothing. It talks only to PCs the user
   pairs on their own network and, if the user pairs it, to the user's own
-  vmui server; nothing reaches the developer. Required-reason API:
+  Vatra server; nothing reaches the developer. Required-reason API:
   UserDefaults (CA92.1, the app's own settings: whether the sample PC is
-  shown, the vmui address).
+  shown, the Vatra address).
 
   Health & Fitness is declared collected below even though the developer
-  cannot reach the user's vmui server, because owner decision D2
+  cannot reach the user's Vatra server, because owner decision D2
   (2026-11-12) is "keep Health and declare it everywhere", and the App
   Privacy answers in App Store Connect are what a reviewer compares against
   this manifest. Over-declaring cannot be a violation; under-declaring is.

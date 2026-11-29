@@ -39,7 +39,7 @@ function options(): HTMLElement[] {
 describe('CommandPalette', () => {
   it('lists every section plus the actions', () => {
     renderPalette();
-    // Sixteen routes (Health is hidden until vmui is connected) and three
+    // Sixteen routes (Health is hidden until Vatra is connected) and three
     // actions.
     expect(options()).toHaveLength(19);
     expect(screen.getByRole('option', { name: /Processes/ })).toBeTruthy();

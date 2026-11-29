@@ -61,7 +61,7 @@ describe('destination visibility', () => {
     for (const id of windowsOnlyRoutes) expect(shown).not.toContain(id);
   });
 
-  it('keeps Health on macOS once a vmui is connected, because the two rules compose', () => {
+  it('keeps Health on macOS once a Vatra is connected, because the two rules compose', () => {
     set(true, 'macos');
     const shown = visibleNavItems().map((item) => item.id);
     expect(shown).toContain('health');

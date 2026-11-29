@@ -1,11 +1,11 @@
 package app.vitals.core.health
 
 /**
- * What the Health page does with one answer from vmui, and how long it waits
+ * What the Health page does with one answer from Vatra, and how long it waits
  * before asking again. Pure, so the policy is tested without a screen.
  *
  * Once a minute while the page is visible (the caller stops polling when it
- * is hidden), as the contract asks. When vmui does not answer the wait
+ * is hidden), as the contract asks. When Vatra does not answer the wait
  * doubles up to five minutes, so a phone left on the page while the
  * server is down does not keep knocking.
  */
@@ -15,7 +15,7 @@ sealed interface HealthPoll {
     /** Show this answer; it replaces whatever was on screen. */
     data class Show(val health: MeHealth, override val delayMs: Long) : HealthPoll
 
-    /** vmui did not answer: keep the last answer on screen, marked stale. */
+    /** Vatra did not answer: keep the last answer on screen, marked stale. */
     data class Stale(val failure: HealthFailure, override val delayMs: Long) : HealthPoll
 
     /**
@@ -40,7 +40,7 @@ sealed interface HealthPoll {
             is HealthResult.Err -> when (val f = result.failure) {
                 is HealthFailure.Unreachable -> Stale(f, backoff(failures + 1))
                 // A body this build cannot read will not change in a minute,
-                // but a vmui fix might land later: ask again, slowly.
+                // but a Vatra fix might land later: ask again, slowly.
                 HealthFailure.Invalid -> Stale(f, MAX_BACKOFF_MS)
                 HealthFailure.SignedOut, HealthFailure.NotOwner -> Stop(f)
             }

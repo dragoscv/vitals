@@ -26,7 +26,7 @@ const EMPTY_READINGS: HealthReadings = {
   hrHistory: null,
 };
 
-/** What the Rust side serialises when vmui answered with every reading null. */
+/** What the Rust side serialises when Vatra answered with every reading null. */
 export const SPARSE: MeHealth = { at: 1_793_200_000_000, health: EMPTY_READINGS, nutrition: null };
 
 export const FULL: MeHealth = {

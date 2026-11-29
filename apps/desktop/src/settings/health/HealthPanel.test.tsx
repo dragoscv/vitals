@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initI18n } from '@vitals/i18n';
@@ -23,7 +23,7 @@ const LIVENESS_TIMEOUT_MS = 10_000;
 const OFF: HealthStatus = { configured: false, base: null, tokenPrefix: null };
 const ON: HealthStatus = {
   configured: true,
-  base: 'https://vmui.example.com',
+  base: 'https://Vatra.example.com',
   tokenPrefix: 'vmd_abcd',
 };
 
@@ -58,17 +58,17 @@ describe('HealthPanel', () => {
     });
     render(<HealthPanel api={api} pollMs={FAST_POLL} />);
 
-    const address = await screen.findByLabelText('vmui address');
-    fireEvent.change(address, { target: { value: 'https://vmui.example.com' } });
+    const address = await screen.findByLabelText('Vatra address');
+    fireEvent.change(address, { target: { value: 'https://Vatra.example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pair with code' }));
 
     expect(await screen.findByText('4821')).toBeTruthy();
     expect(screen.getByText('Waiting for approval…')).toBeTruthy();
-    expect(pairStart).toHaveBeenCalledWith('https://vmui.example.com', 'Vitals');
+    expect(pairStart).toHaveBeenCalledWith('https://Vatra.example.com', 'Vitals');
     expect(useNavVisibility.getState().health).toBe(false);
 
     expect(
-      await screen.findByText('Connected to https://vmui.example.com', undefined, {
+      await screen.findByText('Connected to https://Vatra.example.com', undefined, {
         timeout: LIVENESS_TIMEOUT_MS,
       }),
     ).toBeTruthy();
@@ -77,15 +77,15 @@ describe('HealthPanel', () => {
     expect(useNavVisibility.getState().health).toBe(true);
   });
 
-  it('says so when the owner declines the code in vmui', async () => {
+  it('says so when the owner declines the code in Vatra', async () => {
     const api = fakeHealthApi({ pairPoll: () => Promise.resolve('rejected') });
     render(<HealthPanel api={api} pollMs={FAST_POLL} />);
-    fireEvent.change(await screen.findByLabelText('vmui address'), {
-      target: { value: 'https://vmui.example.com' },
+    fireEvent.change(await screen.findByLabelText('Vatra address'), {
+      target: { value: 'https://Vatra.example.com' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pair with code' }));
     expect(
-      await screen.findByText('The pairing was declined in vmui.', undefined, {
+      await screen.findByText('The pairing was declined in Vatra.', undefined, {
         timeout: LIVENESS_TIMEOUT_MS,
       }),
     ).toBeTruthy();
@@ -94,29 +94,26 @@ describe('HealthPanel', () => {
   it('explains an insecure address in plain words', async () => {
     const api = fakeHealthApi({ pairStart: () => Promise.reject(new Error('insecureUrl')) });
     render(<HealthPanel api={api} pollMs={FAST_POLL} />);
-    fireEvent.change(await screen.findByLabelText('vmui address'), {
-      target: { value: 'http://vmui.example.com' },
+    fireEvent.change(await screen.findByLabelText('Vatra address'), {
+      target: { value: 'http://Vatra.example.com' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pair with code' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/must start with https/i);
   });
 
-  it('signs in with a password field and clears the password from the form at once', async () => {
-    const signIn = vi.fn(() => Promise.resolve('approved' as const));
-    render(<HealthPanel api={fakeHealthApi({ signIn })} pollMs={FAST_POLL} />);
-    fireEvent.change(await screen.findByLabelText('vmui address'), {
-      target: { value: 'https://vmui.example.com' },
-    });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'me@example.com' } });
-    const password = screen.getByLabelText<HTMLInputElement>('Password');
-    expect(password.type).toBe('password');
-    fireEvent.change(password, { target: { value: 'hunter2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  it('offers nowhere to type an account or a password, because approving happens in Vatra', async () => {
+    render(<HealthPanel api={fakeHealthApi()} pollMs={FAST_POLL} />);
+    // Proves the panel is on screen first, so the assertions below cannot pass
+    // by having rendered nothing at all.
+    expect(await screen.findByLabelText('Vatra address')).toBeTruthy();
 
-    await waitFor(() => {
-      expect(signIn).toHaveBeenCalledWith('https://vmui.example.com', 'me@example.com', 'hunter2');
-    });
-    expect(password.value).toBe('');
+    // The sign-in form that used to live here took this account's email and
+    // password in this window. It was removed on purpose: an account secret
+    // typed into Vitals makes Vitals a password field and puts the secret in
+    // the webview. This fails the moment a credential field comes back.
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
   });
 
   it('disconnects only after a confirmation and hides the page again', async () => {

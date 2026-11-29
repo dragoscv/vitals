@@ -1,4 +1,4 @@
-// The owner's health from vmui, in cards. Every missing reading is an em
+// The owner's health from Vatra, in cards. Every missing reading is an em
 // dash, never 0; body values are estimates; not medical advice.
 
 import Charts
@@ -137,7 +137,7 @@ private struct BodyCard: View {
         Section(L("health_body")) {
             InfoRow(L("health_weight"), HealthFormat.value(h.weightKg, "kg", digits: 1))
             InfoRow(L("health_body_fat"), HealthFormat.value(h.bodyFat, "%", digits: 1))
-            // `body` is vmui's estimate from height and weight, labelled as one.
+            // `body` is Vatra's estimate from height and weight, labelled as one.
             InfoRow(L("health_bmi"), Self.bmi(h.body))
             if h.bodyFat == nil, let fat = h.body?.fatPct {
                 InfoRow(L("health_fat_estimate"), HealthFormat.value(fat, "%", digits: 1))

@@ -285,7 +285,7 @@
     Pop $0
     nsExec::Exec '"$SYSDIR\cmdkey.exe" /delete:vitals/codai-api-key'
     Pop $0
-    ; The Health page's vmui device token and its address (health.rs), for
+    ; The Health page's Vatra device token and its address (health.rs), for
     ; the same reason: a removed app must not leave a working token behind.
     nsExec::Exec '"$SYSDIR\cmdkey.exe" /delete:vitals/vmui-health-token'
     Pop $0

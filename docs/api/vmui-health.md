@@ -1,6 +1,6 @@
-# vmui health contract (Health page)
+# Vatra health contract (Health page)
 
-The Vitals apps read the owner's personal health from **vmui** (a separate
+The Vitals apps read the owner's personal health from **Vatra** (a separate
 self-hosted app). This file is the contract every Vitals surface codes against.
 Source of truth: vmui `src/lib/health/me.ts` (`MeHealth`).
 
@@ -8,7 +8,7 @@ Source of truth: vmui `src/lib/health/me.ts` (`MeHealth`).
 
 1. `POST {base}/api/devices/pair` with JSON `{"name": "<device name>", "platform": "vitals-desktop" | "vitals-ios" | "vitals-android"}`.
    Response: `{"id": "<16 hex>", "token": "vmd_...", "code": "1234", "status": "pending"}`.
-   Show the 4-digit `code`; the owner approves it in vmui (Home -> Notifications -> Paired devices, or the toast).
+   Show the 4-digit `code`; the owner approves it in Vatra (Home -> Notifications -> Paired devices, or the toast).
 2. Poll `GET {base}/api/devices/pair?id=<id>` every 3 s (max 10 min) until `{"status": "approved"}`.
    `{"status": "rejected"}` or `"expired"`/404 ends the attempt. 429 = slow down.
 3. Alternative (instant): `POST` with `{"name", "platform", "email", "password"}` -> `{"id", "token", "status": "approved"}`; 401 = wrong credentials.
@@ -26,13 +26,13 @@ The base URL is stored beside it (not secret). Show only the first 8 chars of a 
 
 - 200 -> body below. Keep it in memory only: never write it to disk, logs, history or caches.
 - 401 -> token unknown/revoked: show "Pair again", keep the base URL.
-- 403 -> device is not the owner's: show "This vmui account is not the owner".
-- other / network error -> show "vmui unreachable", keep the last body in memory if any.
+- 403 -> device is not the owner's: show "This Vatra account is not the owner".
+- other / network error -> show "Vatra unreachable", keep the last body in memory if any.
   Poll every 60 s while the page is visible; not at all while hidden.
 
 ```jsonc
 {
-  "at": 1793200000000,               // epoch ms, when vmui built the answer
+  "at": 1793200000000,               // epoch ms, when Vatra built the answer
   "health": null | {                 // null: Home Assistant down or no phone sensors
     "device": "phone_slug",
     "steps": 8123 | null,            // count today

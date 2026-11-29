@@ -388,7 +388,7 @@ export function RouteView({
       void preloadRoutes().then(() => {
         if (!live) return;
         // A transition, so React may split the work and a click interrupts it.
-        // Hidden routes (Health with no vmui connection) are not mounted:
+        // Hidden routes (Health with no Vatra connection) are not mounted:
         // a hidden page must not poll, even invisibly.
         startTransition(() => {
           setVisited((current) => {
@@ -485,7 +485,7 @@ function RouteContent({
     case 'users':
       return <UsersScreen />;
     case 'health':
-      // Chunk not preloaded: most installs never connect vmui, and the
+      // Chunk not preloaded: most installs never connect Vatra, and the
       // page polls only while it is the visible route.
       return <HealthScreen />;
     default: {

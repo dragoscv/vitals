@@ -54,7 +54,7 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 
 /**
- * The owner's health, read from vmui (docs/api/vmui-health.md).
+ * The owner's health, read from Vatra (docs/api/vmui-health.md).
  *
  * The answer lives in this composition only — `remember`, not
  * `rememberSaveable`, and nothing written to disk, a cache or a log — so
@@ -253,7 +253,7 @@ private fun SleepCard(h: HealthReadings) {
 private fun BodyCard(h: HealthReadings) {
     SectionCard(stringResource(R.string.health_body), accent = Palette.Power) {
         InfoRow(stringResource(R.string.health_weight), num(h.weightKg, 1, "kg"))
-        // Measured readings and vmui's estimates stay on separate lines, so an
+        // Measured readings and Vatra's estimates stay on separate lines, so an
         // estimate is never shown under a measured label.
         InfoRow(stringResource(R.string.health_body_fat), num(h.bodyFat, 1, "%"))
         InfoRow(stringResource(R.string.health_bmr), num(h.bmr, unit = "kcal"))
@@ -299,7 +299,7 @@ private fun ofTarget(value: Double?, target: Double?, unit: String): String {
     return stringResource(R.string.health_of_target, v, num(target, unit = unit))
 }
 
-/** A locale-formatted number, or the em dash when vmui did not measure it. Never 0 for a missing reading. */
+/** A locale-formatted number, or the em dash when Vatra did not measure it. Never 0 for a missing reading. */
 private fun num(v: Double?, digits: Int = 0, unit: String? = null): String {
     val x = v?.takeIf { it.isFinite() } ?: return Format.DASH
     val f = NumberFormat.getNumberInstance().apply {

@@ -109,7 +109,7 @@ describe('Sidebar', () => {
     expect(navButtons().map((b) => b.dataset['navItem'])).toEqual(navItems.map((i) => i.id));
   });
 
-  it('hides Health until a vmui connection exists, then shows it last under More', () => {
+  it('hides Health until a Vatra connection exists, then shows it last under More', () => {
     renderSidebar();
     expect(document.querySelector('[data-nav-item="health"]')).toBeNull();
 

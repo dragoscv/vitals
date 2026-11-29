@@ -32,6 +32,7 @@ pub mod launch;
 #[cfg(target_os = "macos")]
 pub mod macos_actions;
 pub mod mqtt;
+pub mod prereq;
 pub mod sampling;
 pub mod server;
 // Measures the boot window through vitals-win's accumulator; there is no
@@ -499,6 +500,12 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         health::health_sign_in,
         health::health_disconnect,
         health::health_fetch,
+        // The Prerequisites tab. The catalogue lives in the webview, so these
+        // two are generic: one asks which loopback ports answer, the other
+        // installs a package by id. Neither builds a command from its input.
+        prereq::probe_endpoints,
+        prereq::probe_paths,
+        prereq::install_prerequisite,
     ]
 }
 

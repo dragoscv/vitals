@@ -1,6 +1,6 @@
-// The owner's personal health, read from vmui (docs/api/vmui-health.md).
+// The owner's personal health, read from Vatra (docs/api/vmui-health.md).
 //
-// Not the LAN client: vmui is a server on the internet (or localhost while
+// Not the LAN client: Vatra is a server on the internet (or localhost while
 // developing), so there is no LAN gate and no private-address check. The
 // other rules are the same as VitalsClient's:
 // - The token is only ever sent in the Authorization header.
@@ -60,7 +60,7 @@ public struct BloodPressure: Codable, Sendable, Hashable {
     }
 }
 
-/// Values vmui estimates from height and weight; always labelled "estimate".
+/// Values Vatra estimates from height and weight; always labelled "estimate".
 public struct BodyEstimate: Codable, Sendable, Hashable {
     public let bmi: Double?
     public let fatPct: Double?
@@ -255,7 +255,7 @@ public struct Nutrition: Codable, Sendable {
 
 /// `GET /api/v1/me/health`. Kept in memory only: never written to disk.
 public struct MeHealth: Codable, Sendable {
-    /// Epoch milliseconds, when vmui built the answer.
+    /// Epoch milliseconds, when Vatra built the answer.
     public let at: Double?
     /// nil: Home Assistant is down or the phone publishes no sensors.
     public let health: PhoneHealth?
@@ -293,7 +293,7 @@ public enum HealthPairStatus: Sendable, Equatable {
 }
 
 /// The answer to starting a code pairing. The token only works once the
-/// owner approves `code` in vmui.
+/// owner approves `code` in Vatra.
 public struct HealthPairTicket: Sendable, Equatable {
     public let id: String
     public let token: String
@@ -403,7 +403,7 @@ public struct HealthClient: Sendable {
         }
     }
 
-    /// Instant pairing with the owner's vmui account. The password is sent
+    /// Instant pairing with the owner's Vatra account. The password is sent
     /// once, in the body, and the caller must not keep it.
     public func signIn(base: String, email: String, password: String) async -> Result<String, HealthFailure> {
         await signIn(base: base, name: "iPhone", email: email, password: password)

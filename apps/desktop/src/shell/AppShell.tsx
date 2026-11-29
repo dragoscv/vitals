@@ -96,7 +96,7 @@ export function AppShell({ version }: AppShellProps) {
   const healthVisible = useNavVisibility((state) => state.health);
   const platform = useNavVisibility((state) => state.platform);
   const agentqVisible = useNavVisibility((state) => state.agentq);
-  // A restored or current route this build cannot show — Health with no vmui
+  // A restored or current route this build cannot show — Health with no Vatra
   // connection, a Windows-only page on a Mac — falls back to the dashboard
   // instead of rendering a screen whose commands do not exist.
   //

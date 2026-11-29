@@ -37,18 +37,18 @@ changed to run there.
 
 ## App content answers
 
-| Question              | Answer                                                                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ads                   | No                                                                                                                                                                                                      |
-| App access            | All functionality is available without an account or special access; pairing a PC is optional                                                                                                           |
-| Target audience       | 18 and over (a system utility, not designed for children)                                                                                                                                               |
-| Content rating (IARC) | Utility; no violence, sexuality, language, controlled substances, gambling, user interaction or sharing of location; expected: Everyone / 3+                                                            |
-| News app              | No                                                                                                                                                                                                      |
-| Government app        | No                                                                                                                                                                                                      |
-| Financial features    | None                                                                                                                                                                                                    |
-| Health app            | **Yes, since 1.3.0** — the optional Health tab shows the owner's own health and nutrition summary, read from a vmui server the user runs. Nothing reaches the developer; see _Health declaration_ below |
-| Category              | Tools                                                                                                                                                                                                   |
-| Foreground service    | `specialUse`: "Monitoring a paired PC on the local network", only while the user chooses to watch a PC in the background                                                                                |
+| Question              | Answer                                                                                                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ads                   | No                                                                                                                                                                                                       |
+| App access            | All functionality is available without an account or special access; pairing a PC is optional                                                                                                            |
+| Target audience       | 18 and over (a system utility, not designed for children)                                                                                                                                                |
+| Content rating (IARC) | Utility; no violence, sexuality, language, controlled substances, gambling, user interaction or sharing of location; expected: Everyone / 3+                                                             |
+| News app              | No                                                                                                                                                                                                       |
+| Government app        | No                                                                                                                                                                                                       |
+| Financial features    | None                                                                                                                                                                                                     |
+| Health app            | **Yes, since 1.3.0** — the optional Health tab shows the owner's own health and nutrition summary, read from a Vatra server the user runs. Nothing reaches the developer; see _Health declaration_ below |
+| Category              | Tools                                                                                                                                                                                                    |
+| Foreground service    | `specialUse`: "Monitoring a paired PC on the local network", only while the user chooses to watch a PC in the background                                                                                 |
 
 ## Special access declarations
 
@@ -64,19 +64,19 @@ Optional; every reading it gates stays empty until granted (ADR-0035).
 
 ## Data safety answers
 
-| Question                                 | Answer                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the app collect or share user data? | Yes — Google ML Kit (the QR scanner), and the Health tab while it is connected (see the last two rows)                                                                                                                                                                                                                                                      |
-| Data types                               | App info and performance → Diagnostics; Device or other IDs (per-installation, not identifying a person)                                                                                                                                                                                                                                                    |
-| Collected or shared                      | Collected (ML Kit sends to Google as a service provider; not shared with third parties)                                                                                                                                                                                                                                                                     |
-| Processed ephemerally                    | No                                                                                                                                                                                                                                                                                                                                                          |
-| Required or optional                     | Optional: only when the user opens the QR scanner                                                                                                                                                                                                                                                                                                           |
-| Purpose                                  | Analytics (ML Kit's own diagnostics of the scanner)                                                                                                                                                                                                                                                                                                         |
-| Encrypted in transit                     | Yes (HTTPS)                                                                                                                                                                                                                                                                                                                                                 |
-| Deletion request                         | Not applicable: the developer receives nothing; uninstalling deletes all local data                                                                                                                                                                                                                                                                         |
-| Traffic to the user's own PC             | Not declared: it goes to a device the user controls on their own network, never to the developer or a third party                                                                                                                                                                                                                                           |
-| Health tab (vmui)                        | The phone asks a vmui server the user runs themselves (address + token the user pastes) for the owner's health and nutrition summary. The developer hosts no such server, receives nothing and can access nothing, so by Play's definition ("transmitted off the device **in a way that allows you to access it**") this is not data the developer collects |
-| Data type if declared                    | Health and fitness → Health info, purpose App functionality, not shared with third parties, encrypted in transit, optional (the tab is hidden until a vmui is connected and can be disconnected at any time), deletion is the user's own server                                                                                                             |
+| Question                                 | Answer                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Does the app collect or share user data? | Yes — Google ML Kit (the QR scanner), and the Health tab while it is connected (see the last two rows)                                                                                                                                                                                                                                                       |
+| Data types                               | App info and performance → Diagnostics; Device or other IDs (per-installation, not identifying a person)                                                                                                                                                                                                                                                     |
+| Collected or shared                      | Collected (ML Kit sends to Google as a service provider; not shared with third parties)                                                                                                                                                                                                                                                                      |
+| Processed ephemerally                    | No                                                                                                                                                                                                                                                                                                                                                           |
+| Required or optional                     | Optional: only when the user opens the QR scanner                                                                                                                                                                                                                                                                                                            |
+| Purpose                                  | Analytics (ML Kit's own diagnostics of the scanner)                                                                                                                                                                                                                                                                                                          |
+| Encrypted in transit                     | Yes (HTTPS)                                                                                                                                                                                                                                                                                                                                                  |
+| Deletion request                         | Not applicable: the developer receives nothing; uninstalling deletes all local data                                                                                                                                                                                                                                                                          |
+| Traffic to the user's own PC             | Not declared: it goes to a device the user controls on their own network, never to the developer or a third party                                                                                                                                                                                                                                            |
+| Health tab (Vatra)                       | The phone asks a Vatra server the user runs themselves (address + token the user pastes) for the owner's health and nutrition summary. The developer hosts no such server, receives nothing and can access nothing, so by Play's definition ("transmitted off the device **in a way that allows you to access it**") this is not data the developer collects |
+| Data type if declared                    | Health and fitness → Health info, purpose App functionality, not shared with third parties, encrypted in transit, optional (the tab is hidden until a Vatra is connected and can be disconnected at any time), deletion is the user's own server                                                                                                             |
 
 Re-check these whenever a dependency that talks to the network is added, and
 whenever [ML Kit's disclosure](https://developers.google.com/ml-kit/android-data-disclosure)
@@ -122,7 +122,7 @@ Then, in **Data types**, declare exactly these and nothing else:
 - **Not shared.** ML Kit sends to Google as a service provider processing on
   the developer's behalf, which Play counts as collection, not sharing.
 - **Optional** on both counts: the scanner runs only when the user opens it,
-  the Health tab only while a vmui is connected.
+  the Health tab only while a Vatra is connected.
 - **Leave undeclared.** Play's "collect" test — transmitted off the device in a
   way that allows you to access it — does not apply to anything that stays on
   the phone: App activity → Installed apps and App interactions (the
@@ -138,13 +138,13 @@ Then, in **Data types**, declare exactly these and nothing else:
 Play asks for a health declaration before an app that touches health data can
 ship. 1.3.0 answers:
 
-| Question                      | Answer                                                                                                                        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Does the app use health data? | Yes — the optional Health tab (health and nutrition summary)                                                                  |
-| Where does it come from?      | A vmui server the user runs; the user pairs it with their own token. There is no developer server and no developer account    |
-| Is it required?               | No: the tab appears only while a vmui is connected, and disconnecting removes it                                              |
-| Is it advertised or sold?     | No: no ads, no analytics, no research use, no sharing                                                                         |
-| Does it give advice?          | No — the tab says "Not medical advice. Readings come from your vmui and may be incomplete." (`health_not_medical` in the app) |
+| Question                      | Answer                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Does the app use health data? | Yes — the optional Health tab (health and nutrition summary)                                                                   |
+| Where does it come from?      | A Vatra server the user runs; the user pairs it with their own token. There is no developer server and no developer account    |
+| Is it required?               | No: the tab appears only while a Vatra is connected, and disconnecting removes it                                              |
+| Is it advertised or sold?     | No: no ads, no analytics, no research use, no sharing                                                                          |
+| Does it give advice?          | No — the tab says "Not medical advice. Readings come from your Vatra and may be incomplete." (`health_not_medical` in the app) |
 
 Question Q4 of `docs/legal/LAWYER-CHECKLIST.md` is exactly "does reading data
 from a user's own server count as health and fitness data collected". If the
@@ -162,16 +162,16 @@ values; the `health_*` names are the strings the tab renders.
 | Does your app access, collect, use or share health data? | **Yes** — the optional Health tab                                                                                                                                                                                                                                                                  |
 | Which health data is read?                               | Steps, distance, floors, active and total energy, heart rate, resting heart rate, HRV, blood oxygen, breathing rate, blood pressure, VO2 max, sleep, weight, body fat, resting energy, BMI, muscle, body water, and nutrition totals (`health_*` in `app/src/main/res/values/strings.xml:419-478`) |
 | Why is it read?                                          | **App functionality** only — to show the owner their own readings                                                                                                                                                                                                                                  |
-| Where does it come from?                                 | A vmui server the user runs; the app makes one request, `GET /api/v1/me/health` (`HealthClient.fetch`)                                                                                                                                                                                             |
-| Is it shared with third parties?                         | **No** — straight from the device to the user's own vmui                                                                                                                                                                                                                                           |
+| Where does it come from?                                 | A Vatra server the user runs; the app makes one request, `GET /api/v1/me/health` (`HealthClient.fetch`)                                                                                                                                                                                            |
+| Is it shared with third parties?                         | **No** — straight from the device to the user's own Vatra                                                                                                                                                                                                                                          |
 | Is it used for advertising, analytics or research?       | **No**                                                                                                                                                                                                                                                                                             |
-| Is it required for the app to work?                      | **No** — optional, hidden until a vmui is connected                                                                                                                                                                                                                                                |
+| Is it required for the app to work?                      | **No** — optional, hidden until a Vatra is connected                                                                                                                                                                                                                                               |
 | Is your app a medical device?                            | **No** — informational only, with no diagnosis, interpretation or advice, matching `TERMS.md` § "Health readings are not medical advice"                                                                                                                                                           |
-| Does the app use Health Connect?                         | **No** — the app neither reads nor writes Health Connect; readings come from the user's own vmui over `GET /api/v1/me/health`                                                                                                                                                                      |
+| Does the app use Health Connect?                         | **No** — the app neither reads nor writes Health Connect; readings come from the user's own Vatra over `GET /api/v1/me/health`                                                                                                                                                                     |
 
 What keeps this outside MDR 2017/745 is question Q8 of
 `docs/legal/LAWYER-CHECKLIST.md`, and the copy it turns on is
-`health_not_medical` ("Not medical advice. Readings come from your vmui and may
+`health_not_medical` ("Not medical advice. Readings come from your Vatra and may
 be incomplete.").
 
 ## What a reviewer needs to exercise this
@@ -180,12 +180,12 @@ The app ships no server of its own, so two things can only come from the owner,
 and the Console review step should name them rather than imply they are
 reachable:
 
-- **A demo vmui server and account** for the Health tab, to exercise the
-  "Health info" row and the health declaration end to end. Without a vmui the
+- **A demo Vatra server and account** for the Health tab, to exercise the
+  "Health info" row and the health declaration end to end. Without a Vatra the
   tab stays hidden (`health_settings_body`, `app/src/main/res/values/strings.xml`)
   and the reviewer cannot reach it. Supply the address and a pairing code or an
   owner-approved token; the readings are the owner's own. This matches the iOS
-  review note, "A demo vmui address and account can be supplied on request"
+  review note, "A demo Vatra address and account can be supplied on request"
   (`apps/ios/store/listing.json`).
 - **A PC running Vitals** on the reviewer's network for the PC pane, the
   widgets and the `specialUse` foreground service — paired by QR code or the

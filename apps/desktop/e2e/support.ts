@@ -83,7 +83,7 @@ export const routes = [
 /**
  * Routes the sidebar hides until something is configured, so a browser
  * session with no Tauri host never reaches them. `health` appears once a
- * vmui connection is stored (navigation.ts `routeVisible`), which needs the
+ * Vatra connection is stored (navigation.ts `routeVisible`), which needs the
  * backend's keyring. Its own screen is covered by the component tests in
  * src/features/health; listing it here keeps the parity test below honest.
  */
