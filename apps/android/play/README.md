@@ -87,6 +87,18 @@ changes.
 The Console asks these in **Data collection and security**; the bold word is
 the value to choose.
 
+Reaching the form is its own step, because the Console's router only responds to
+in-app navigation: a pasted URL for an app page is redirected to the developer
+home, and the app's address is a numeric id rather than the package name. The
+Vitals app is `4973500332718114251` under developer `5206135689750310170`, so its
+App content page is
+`https://play.google.com/console/u/0/developers/5206135689750310170/app/4973500332718114251/app-content/overview`
+— open the Console home, type `Vitals` in the **Search in table: Play apps** box,
+then click **View Vitals: system monitor** and use the sidebar's _Monitor and
+improve → Policy and programs → App content_. Both of these declarations were
+completed on 2026-11-29: the _Need attention_ tab is empty and _Actioned_ lists
+them, so this section is now a record of what was answered rather than a to-do.
+
 | Console question                                                      | Select                                                                                                                                                                                                                        |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Does your app collect or share any of the required user data types?   | **Yes**                                                                                                                                                                                                                       |
