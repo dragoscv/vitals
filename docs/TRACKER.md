@@ -9607,8 +9607,9 @@ that lies — leaves the built-in catalogue exactly as it was.
 - The scheme predicate has its own test: `http`, `ftp` and `file` are refused,
   `https` passes.
 - `cargo clippy -p vitals-desktop --all-targets -- -D warnings` -> `Finished`
-  `dev` profile in 29.09s`, no diagnostics. Run on this workstation rather than
-on `ws-vitals-win`, because the cloud lane was held by another agent and the
-  lane is not mine to take.
+  `dev` profile in 29.09s`, no diagnostics, run on this workstation so the
+  answer did not wait on the queue another agent was holding.
+- The same gate on `ws-vitals-win`, once that queue freed -> `Finished` in
+  10.52s, exit 0. Both lanes agree.
 - `cargo test -p vitals-desktop prereq` -> **11 passed, 0 failed**, including the
   new scheme test. Same lane, same reason.
