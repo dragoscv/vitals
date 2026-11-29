@@ -70,3 +70,13 @@ apps/desktop/src-tauri/target/
 .vitest/
 # Playwright HTML report (apps/desktop)
 e2e-report/
+# --- Environment: never commit real values -----------------------------------
+# --- Build output ------------------------------------------------------------
+.next/
+.gradle/
+# --- Editor and OS -----------------------------------------------------------
+desktop.ini
+*.swp
+# --- Logs and local scratch --------------------------------------------------
+*.log
+.scratch/
