@@ -9082,3 +9082,39 @@ currently available in the Microsoft Store, and the product release section is
 back to `Start update` - so the widget screenshot and its caption are live in both
 locales, and nothing is in certification. The row is closed on the thing it was
 about, not on the preparation for it.
+
+### 2026-11-29 — S24-16: the physical TV pairs with this PC and reads its live metrics
+
+S24-16 carried an item nothing in the repository could close: _"a physical phone
+or TV is needed to scan the pairing QR"_. The text beside it recorded why the TV
+could not pair - on the _laptop_, two inbound Block rules for
+`vitals-desktop.exe` and an APIPA address on the Wi-Fi while the listener sat on
+the `192.168.100.104` adapter. That is a fact about that machine, not about
+pairing.
+
+Done on the TV instead. A Samsung Odyssey G8 (`LS34DG850SU`, Tizen 9.0, duid
+`RLCAX3YHYQ2UW`) redeemed a six-digit code from this workstation by making the
+requests itself, from the packaged app's own `file://` origin, over the LAN:
+
+- `POST /api/v1/pair` → **200 in 11 ms**, returning a 43-character token with
+  scope `read`;
+- `GET /api/v1/host` with that token → **200**, hostname `DRAGOS` and fourteen
+  identity fields;
+- `GET /api/v1/summary` with that token → **200**, `cpu.total 96.39 %` with a
+  real `perCore` array while the machine was busy;
+- the TV app's own long-lived stream to `192.168.100.61:7331` was `Established`
+  in `Get-NetTCPConnection` at the same time.
+
+So the LAN path, the pairing-code exchange and an authenticated read of live
+numbers all work against a real television. Full evidence, the exact probe, the
+two limits of the claim and one latent hazard (`OPTIONS` answers 405 with no CORS
+headers, which affects a future third-origin web client but neither the packaged
+TV app nor the same-origin phone page):
+`docs/tv-pairing-proof-2026-11-29.md`.
+
+**The trap worth keeping.** A Tizen page that is not the foreground app has its
+timers frozen: `document.body.innerText` still reads perfectly, so the page looks
+alive, while every `fetch` hangs for the full deadline - including a plain
+`GET /api/v1/health` that `curl` answers in 5 ms. Read as a firewall or CORS
+problem, it is neither. Relaunch the app and run the whole probe in one shot
+while `document.visibilityState` is `visible`.
