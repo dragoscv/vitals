@@ -8988,3 +8988,45 @@ that was already gone.
 - The row stays `blocked`, on the same two routes and no others: a commercial OV
   or EV certificate, or a SignPath Foundation signature. Neither is obtainable
   from this repository, which is what `blocked` has meant since it was written.
+
+### S26-68 continued - the walk now captures the widget screen, and the swap into the ten is decided (2026-11-29)
+
+The row's gap was that the ten uploaded screenshots show no widget screen at all,
+and that refreshing them costs a submission because the console refuses a listing
+edit while one is in certification. The half of that which does not cost a
+submission is done: the capture walk now produces the screen, so the refresh at
+the next submission is a file copy rather than a new piece of work.
+
+`scripts/screenshots/capture.mjs` gains one step at the end of each theme's pass,
+after the remote-access shot: navigate to the widgets and capture
+`07-widgets-dark.png` / `07-widgets-light.png`. It is last deliberately, so the
+existing six numbers per theme are not disturbed.
+
+The Store allows ten desktop screenshots and the walk now produces fourteen
+files, so the listing documents which ten are uploaded and which single file
+leaves to make room. Both locales say the same thing: the light performance
+capture is the one to leave out, because the dark performance capture already
+shows the same charts, whereas the widget screen appeared nowhere else in the
+set. That choice is the owner's and was taken as a decision rather than assumed.
+
+#### Verification log
+
+- The run went end to end on the release build in the cloud:
+  `20261129-024351-3b698b exit=0 total 582,0s ... remote 488,4s: sync 3,7
+install 18,9 run 465,6`, and the walk printed `saved dark-07-widgets` and
+  `saved light-07-widgets` among the rest.
+- `UPLOADED gs://dragos-devcloud-devcloud-jobs/shots/20261129T025336/ (78 files)`.
+- Both files were fetched back into `packaging/msix/listing/` and are
+  byte-identical to the bucket objects: `07-widgets-dark.png` 192167 bytes,
+  `07-widgets-light.png` 207312 bytes.
+- The dark capture was opened: it shows the Desktop widgets screen with its six
+  categories (CPU, Memory, Disk, Network, Thermals, Overview), live readings and
+  the "No widgets placed" state, with the sidebar entry selected - the screen the
+  uploaded set had nowhere.
+- `node --check scripts/screenshots/capture.mjs` exits 0.
+
+#### What is left, and why it is not this row's work
+
+The console upload is one action inside the next submission. Partner Center
+refuses a listing edit while a submission is in certification, which the row
+already recorded from the console's own state.
