@@ -358,6 +358,11 @@ Both `tv-deploy.ps1` and `scripts/tizen-package.ps1` stage from a TEMP copy of
 `dist`, never packaging inside it, because `tizen package` signs in place and
 would leave its author/signature XML inside the bundle. The release script then
 asserts the signature is actually there, which is the one thing a TV refuses.
+Both staging steps run `apps/tizen/scripts/check-tizen-package.ps1` before
+packaging and stop with exit 3 if any file the page names is not at the path it
+names: the package is a filesystem the page navigates from `file:///`, and a
+flattened directory makes the TV answer `ERR_ACCESS_DENIED` and draw nothing
+while the packager reports success (S26-72, 2026-11-17 to 2026-11-29).
 
 CI (`.github/workflows/ci.yml`, job `tizen`) builds the bundle and a `.wgt` on
 every change to `apps/tizen` — before this job the TV app was never compiled in
