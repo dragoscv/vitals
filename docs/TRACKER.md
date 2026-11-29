@@ -9504,3 +9504,42 @@ so instead of offering a button that would fail.
 - `scripts/check-drift.ps1` -> 0 failures, 0 warnings, 147 invokes against 147
   commands. It first reported all three new commands as synchronous work on the
   UI thread, which moved them onto a worker.
+
+## Settings, second pass: search, install-all, a manifest, and a number
+
+Five independent pieces on one surface, each taken by a separate writer on a
+disjoint set of files, then integrated here.
+
+**Search.** A pure index over the tab keys (`settings/search.ts`), ranked so a
+word-start match beats a mid-word one and diacritics do not matter — a Romanian
+user types `sanatate` and the label says `Sănătate`. The result list is a
+combobox with `aria-activedescendant`, chosen because focusing the rows would
+stop typing from refining the query.
+
+**Install everything missing.** Sequential, in catalogue order, one confirmation
+up front, stoppable between items. Two `winget` processes contend for the same
+lock and one fails, which is the whole reason this is not a `Promise.all`.
+
+**A manifest.** `docs/integrations/prerequisite-manifest.md` specifies a document
+a program publishes about itself, and the reader parses untrusted input by hand
+rather than asserting a type onto it. The merge is pure and a manifest may never
+remove a working package id: a stale id still installs the program, a downgrade
+turns a working button into a dead one.
+
+**The credential path, deleted.** The command, the API member, the hook member
+and the strings are gone together, which is why the drift gate still counts 147
+invokes against 147 commands.
+
+**A render budget.** Median of 30 open-then-close cycles, threshold 250 ms against
+a measured median of 84 ms. Deliberately loose: the baseline itself moved from 74
+to 116 ms on this machine with no code change, so a tight budget would flake and
+then be muted. Four renders per cycle fails it at 401 ms.
+
+### Verification log
+
+- `tsc --noEmit` -> exit 0.
+- `src/settings` + `src/features/health` -> 184 passed, 22 files.
+- `scripts/check-drift.ps1` -> 0 failures, 0 warnings.
+- Cloud, `ws-vitals-win`: `cargo clippy -p vitals-desktop --all-targets -- -D warnings`
+  -> exit 0; `cargo test -p vitals-desktop prereq` -> 10 passed, 0 failed.
+- Every mutation the writers ran was caught; the four are named in the CSV row.
