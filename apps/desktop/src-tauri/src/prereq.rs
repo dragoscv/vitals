@@ -395,6 +395,12 @@ fn watch_install(app: &tauri::AppHandle, app_id: String, mut child: std::process
 }
 
 /// One line of installer output, with the percentage it carried if any.
+///
+/// Windows-only, with its reader and its parser below: their only caller is the
+/// `winget` watcher, and leaving them compiled on Linux made `-D warnings` fail
+/// with `function is never used` — the platform gap the Linux lint lane exists
+/// to catch (CI run 46266916043).
+#[cfg(windows)]
 struct OutputLine {
     text: String,
     percent: Option<u8>,
@@ -407,6 +413,7 @@ struct OutputLine {
 /// nothing until it ended — which is exactly the feedback this exists to give.
 /// A percentage found in the line is lifted out; the caller shows the raw text
 /// as the status.
+#[cfg(windows)]
 fn read_lines(reader: &mut impl std::io::BufRead) -> Vec<OutputLine> {
     let mut lines = Vec::new();
     let mut buf: Vec<u8> = Vec::new();
@@ -427,6 +434,7 @@ fn read_lines(reader: &mut impl std::io::BufRead) -> Vec<OutputLine> {
     lines
 }
 
+#[cfg(windows)]
 fn split_returns(raw: &[u8]) -> Vec<String> {
     let text = String::from_utf8_lossy(raw);
     text.split(['\r', '\n'])
@@ -437,6 +445,7 @@ fn split_returns(raw: &[u8]) -> Vec<String> {
 
 /// Removes the SGR escape sequences `winget` uses to colour its bar. Without
 /// this the label in the button reads `[0m` before every word.
+#[cfg(windows)]
 fn strip_ansi(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars();
@@ -458,6 +467,7 @@ fn strip_ansi(text: &str) -> String {
     out
 }
 
+#[cfg(windows)]
 fn classify(text: &str) -> OutputLine {
     OutputLine {
         percent: percent_in(text),
@@ -467,6 +477,7 @@ fn classify(text: &str) -> OutputLine {
 
 /// The last `NN%` in the line, if it has one. Last rather than first: piped
 /// output sometimes repeats an earlier bar offset before the current one.
+#[cfg(windows)]
 fn percent_in(text: &str) -> Option<u8> {
     let bytes = text.as_bytes();
     let mut found = None;
@@ -611,6 +622,7 @@ mod tests {
         assert!(valid_package_id("Dezux.AgentQ_1.2"));
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_percentage_is_lifted_out_of_a_progress_line() {
         assert_eq!(percent_in("\u{2588}\u{2588}  42%"), Some(42));
@@ -619,11 +631,13 @@ mod tests {
         assert_eq!(percent_in("%"), None);
     }
 
+    #[cfg(windows)]
     #[test]
     fn escapes_are_stripped_so_the_status_label_is_readable() {
         assert_eq!(strip_ansi("\u{1b}[32mInstalling\u{1b}[0m"), "Installing");
     }
 
+    #[cfg(windows)]
     #[test]
     fn a_carriage_return_redraw_becomes_separate_lines_rather_than_one_buffer() {
         // The bug this pins: splitting only on `\n` holds a whole install in one
