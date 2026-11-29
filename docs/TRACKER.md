@@ -9641,3 +9641,28 @@ presentation and management rather than new measurement — with one exception t
 check first: whether NPU and input lag are measured at all today, or whether they
 would be new metrics with their own ripple through the protocol, the SDK and the
 Prometheus exporter.
+
+## S26 — what CI found that Windows could not (2026-11-29)
+
+The settings wave was verified on one platform. CI ran the same commit on five
+others and came back red on five jobs, and every failure was real.
+
+1. **Dead code off Windows.** The `winget` output helpers, their struct and
+   their three tests sat outside the `cfg(windows)` blocks that were their only
+   callers. On Linux and macOS they were dead code, and the lint lane denies
+   warnings. Now gated, with the tests, and the reason recorded where it
+   happened.
+2. **A host fixture the rename capitalised.** The URL normaliser lowercases a
+   host, so `https://Vatra.example.com` could never equal its own normalised
+   form. Lowercase now, because a renamed host compared against a normalised
+   one is a trap any rename walks into.
+3. **A test that asserted a fixture.** A Windows path was the example of an
+   absolute path, which it is not on Linux, so the test proved nothing there.
+   It now asks the platform what absolute means.
+4. **The bundle budget**, by 1.3 KB of initial load and 10 KB across all
+   assets, which is what four new panels and a search index cost. Re-measured
+   from a fresh build through the gate own `-Update`, never fitted by hand:
+   `initial load 222.0 KB of 233.1 KB`, Within budget.
+
+`Build installer` stayed red and has no diagnosis yet. The next run will say
+whether it was downstream of the budget step or is its own failure.
