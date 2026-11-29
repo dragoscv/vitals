@@ -9030,3 +9030,46 @@ install 18,9 run 465,6`, and the walk printed `saved dark-07-widgets` and
 The console upload is one action inside the next submission. Partner Center
 refuses a listing edit while a submission is in certification, which the row
 already recorded from the console's own state.
+
+### S26-68 closed - the widget screenshot is in Submission 9, and the console had been editable all along (2026-11-29)
+
+The row said the refresh had to wait for a submission because the console refuses
+a listing edit while one is in certification. That was true when it was written
+and false when this session looked: the product overview offered **Start update**,
+so nothing was in certification any more. The refresh therefore did not need to
+wait, and the images are now in the Store rather than only in the repository.
+
+Submission 9 was started from the overview. In the listing editor, the tenth
+desktop screenshot of **both** locales was replaced through the editor's own
+image control, each with a new caption. The replacement is the dark widget
+capture, which is the screen the ten uploaded images had nowhere; the light
+performance capture is the one that made room for it, because the dark
+performance capture already shows the same charts.
+
+#### Verification log
+
+- The overview first read `Product update: In draft (Submission 9: Last modified
+on 11/29/2026)` with `Store listings - Updated`, which is what proves the
+  listing change went into the submission rather than into a page state.
+- Each upload was real: `POST .../files/fileupload/createcontext`, then two
+  `PUT .../ingestion/<guid>` to `prodingestionimage1.blob.core.windows.net`, then
+  `POST .../files/updatestatus`, then a `PUT` to the nonjaguarlistings API. A
+  `setInputFiles` straight onto the hidden input sends nothing at all - the
+  editor needs the click on `.image-update-button` and the file chooser.
+- Both listings were read back after a full page load: tile ten carries the new
+  caption in each language and a 1920x1080 image whose inline PNG is 256246
+  characters, against 264874 for the light performance capture it replaced.
+- `Submit for certification` then put the submission **In certification**
+  (`Last modified 2026-11-29`), with the stepper on the Certification step and
+  "Your product will start publishing as soon as it passes certification". The
+  live Store still serves Submission 8 until it does.
+- The session-expiry dialog that appeared during the first submit attempt did not
+  stop it: the overview went on to report the submission as in certification, and
+  the button was gone.
+
+#### What the next agent should not re-learn
+
+A `Cancel certification` control is what makes the listing read-only; its absence
+is the signal that an update can be started. And the check that matters before
+believing an upload worked is not the tile's caption - that comes from the
+listing payload - but the tile's image size plus a fresh load of the page.
