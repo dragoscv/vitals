@@ -439,6 +439,7 @@
     "bringBack": "Show it again",
     "moveMonitor": "Send to the next screen",
     "moveMonitorOne": "Only one screen is attached",
+    "duplicate": "Duplicate",
     "size": {
       "label": "Size",
       "small": "Small",

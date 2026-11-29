@@ -25,6 +25,8 @@ import { createKeyedBackend, type KeyedBackend } from '@/settings/persistence';
 
 import {
   addWidget,
+  CASCADE_STEP,
+  duplicateWidget,
   geometryFor,
   newWidgetId,
   parseWidgets,
@@ -40,6 +42,7 @@ import {
   bringOnScreen,
   createScreenSource,
   nextCascadePosition,
+  positionOnNextScreen,
   snapToGrid,
   tauriWidgetBridge,
   type ScreenSource,
@@ -66,6 +69,8 @@ export interface WidgetController {
    * already reachable, or when no screen could be learned at all.
    */
   bringAllOnScreen: () => void;
+  /** Copies a widget onto its next screen, keeping everything the user tuned. */
+  duplicate: (id: string) => void;
   reset: () => void;
 }
 
@@ -290,6 +295,39 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
       });
   }, []);
 
+  /**
+   * Copies a widget onto its next screen.
+   *
+   * The copy is a real second widget rather than a second window for the same
+   * record, so the two are configured independently afterwards — which is the
+   * point of duplicating one onto a second monitor. With a single screen, or
+   * with a widget none of the screens contains, it falls back to a cascade step
+   * away from the original: a duplicate the user has to hunt for is worse than
+   * one that lands beside its original, and the placement rules will put it back
+   * on screen anyway.
+   */
+  const duplicate = useCallback((id: string) => {
+    void screensRef.current
+      .screens()
+      .then((available) => {
+        setWidgets((current) => {
+          const source = current.find((widget) => widget.id === id);
+          if (source === undefined) return current;
+          const { width, height } = geometryFor(source.size);
+          const beside = {
+            x: source.x + CASCADE_STEP,
+            y: source.y + CASCADE_STEP,
+          };
+          const target =
+            positionOnNextScreen({ x: source.x, y: source.y, width, height }, available) ?? beside;
+          return duplicateWidget(current, id, target);
+        });
+      })
+      .catch((error: unknown) => {
+        reportToLog('warn', error, 'widgets');
+      });
+  }, []);
+
   const reset = useCallback(() => {
     setWidgets([]);
   }, []);
@@ -308,5 +346,5 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     bringAllOnScreen();
   }, [hydrated, bringAllOnScreen]);
 
-  return { widgets, hydrated, open, add, remove, update, bringAllOnScreen, reset };
+  return { widgets, hydrated, open, add, duplicate, remove, update, bringAllOnScreen, reset };
 }

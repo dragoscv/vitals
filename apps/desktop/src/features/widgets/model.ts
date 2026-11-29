@@ -113,7 +113,7 @@ export function geometryFor(size: WidgetSize): { readonly width: number; readonl
  * would look like one, and the first thing the user would have to do is drag
  * them apart. Wraps after eight steps so the tenth widget is still on screen.
  */
-const CASCADE_STEP = 28;
+export const CASCADE_STEP = 28;
 const CASCADE_WRAP = 8;
 const CASCADE_ORIGIN = { x: 80, y: 80 };
 
@@ -213,6 +213,33 @@ export function addWidget(
       remoteConnectionId: null,
     },
   ];
+}
+
+/**
+ * A copy of a widget, placed where the caller says.
+ *
+ * The copy keeps everything the user tuned — size, look, layout, opacity, the
+ * two window flags and the machine it watches — because a duplicate that
+ * resets those is a widget the user has to configure again. It takes a new id,
+ * since the id is the window label, and it is placed by the caller rather than
+ * cascaded here: the caller is the one that knows where the user meant to put
+ * it.
+ *
+ * Returns the SAME array for a source that is not in the registry and at the
+ * cap, which is what tells the store that nothing changed and nothing needs
+ * writing. A duplicate of a widget that is not there would be a row the
+ * settings screen could never show.
+ */
+export function duplicateWidget(
+  registry: WidgetRegistry,
+  sourceId: string,
+  position: { readonly x: number; readonly y: number },
+  id: string = newWidgetId(),
+): WidgetRegistry {
+  if (registry.length >= MAX_WIDGETS) return registry;
+  const source = registry.find((widget) => widget.id === sourceId);
+  if (source === undefined) return registry;
+  return [...registry, { ...source, id, x: position.x, y: position.y }];
 }
 
 /** Removes a widget by id. Returns the same array when nothing matched. */

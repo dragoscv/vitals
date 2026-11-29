@@ -330,6 +330,16 @@ function WidgetCard({
           >
             {t('widgets.moveMonitor')}
           </Button>
+          {/* Duplicating places the copy on the next screen, so the second
+              monitor gets the same reading without a drag. */}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={controller.widgets.length >= MAX_WIDGETS}
+            onClick={() => controller.duplicate(widget.id)}
+          >
+            {t('widgets.duplicate')}
+          </Button>
         </div>
       </CardHeader>
 

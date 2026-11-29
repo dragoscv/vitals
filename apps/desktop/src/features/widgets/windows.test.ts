@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultPosition, MAX_WIDGETS } from './model';
+import { defaultPosition, duplicateWidget, MAX_WIDGETS } from './model';
 import {
   bringOnScreen,
   cascadeSlots,
@@ -192,5 +192,42 @@ describe('positionOnNextScreen', () => {
     // clamp would produce a negative offset and the widget would land outside
     // the smaller screen, exactly where the user cannot reach it.
     expect(positionOnNextScreen(widget(100, 60), [LEFT, CRAMPED])).toEqual({ x: 1920, y: 0 });
+  });
+});
+
+describe('duplicateWidget', () => {
+  const one = {
+    id: 'w1',
+    kind: 'cpu',
+    size: 'large',
+    style: 'glass',
+    layout: 'ring',
+    opacity: 0.6,
+    alwaysOnTop: false,
+    clickThrough: true,
+    x: 10,
+    y: 20,
+    remoteConnectionId: 'peer-7',
+  } as const;
+
+  it('keeps everything the user tuned and takes the position it is given', () => {
+    const next = duplicateWidget([one], 'w1', { x: 500, y: 400 }, 'copy');
+    expect(next).toHaveLength(2);
+    expect(next[1]).toEqual({ ...one, id: 'copy', x: 500, y: 400 });
+  });
+
+  it('returns the same registry for a widget that is not there', () => {
+    // Identity, not equality: the store persists on identity, so a duplicate of
+    // a missing widget must be a no-op rather than a write.
+    const registry = [one];
+    expect(duplicateWidget(registry, 'gone', { x: 0, y: 0 })).toBe(registry);
+  });
+
+  it('refuses at the cap rather than building a thirteenth window', () => {
+    const full = Array.from({ length: MAX_WIDGETS }, (_, index) => ({
+      ...one,
+      id: `w${String(index)}`,
+    }));
+    expect(duplicateWidget(full, 'w0', { x: 0, y: 0 })).toBe(full);
   });
 });
