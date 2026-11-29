@@ -466,11 +466,7 @@
     <string name="health_pair_waiting">Aprobă acest cod în Vatra: Acasă → Notificări → Dispozitive asociate.</string>
     <string name="health_pair_rejected">Asocierea a fost respinsă în Vatra.</string>
     <string name="health_pair_expired">Codul a expirat. Încearcă din nou.</string>
-    <string name="health_or_sign_in">Sau autentifică-te o dată. Parola e trimisă la Vatra și nu e păstrată.</string>
-    <string name="health_email">Email</string>
-    <string name="health_password">Parolă</string>
-    <string name="health_sign_in">Autentificare</string>
-    <string name="health_wrong_credentials">Email sau parolă greșite.</string>
+    <string name="health_refused">Vatra a refuzat acest calculator. Asociază-l din nou.</string>
     <string name="health_connecting">Se conectează…</string>
     <string name="health_connected">Conectat la %1$s · token %2$s…</string>
     <string name="health_disconnect">Deconectează</string>

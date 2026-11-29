@@ -477,11 +477,7 @@
     <string name="health_pair_waiting">Approve this code in Vatra: Home → Notifications → Paired devices.</string>
     <string name="health_pair_rejected">The pairing was rejected in Vatra.</string>
     <string name="health_pair_expired">The code expired. Try again.</string>
-    <string name="health_or_sign_in">Or sign in once. The password is sent to Vatra and not kept.</string>
-    <string name="health_email">Email</string>
-    <string name="health_password">Password</string>
-    <string name="health_sign_in">Sign in</string>
-    <string name="health_wrong_credentials">Wrong email or password.</string>
+    <string name="health_refused">Vatra refused this computer. Pair it again.</string>
     <string name="health_connecting">Connecting…</string>
     <string name="health_connected">Connected to %1$s · token %2$s…</string>
     <string name="health_disconnect">Disconnect</string>

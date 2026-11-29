@@ -235,16 +235,6 @@ final class HealthStub: URLProtocol, @unchecked Sendable {
         #expect(await client().pairPoll(base: base, id: "0123456789abcdef").failureValue == .slowDown)
     }
 
-    @Test func signInReturnsTheTokenAndWrongCredentialsAreNamed() async throws {
-        HealthStub.reset([
-            "/api/devices/pair": .init(status: 200, body: Data(#"{"id":"a","token":"vmd_ok","status":"approved"}"#.utf8)),
-        ])
-        let token = try await client().signIn(base: base, email: "me@example.org", password: "pw").get()
-        #expect(token == "vmd_ok")
-        HealthStub.reset(["/api/devices/pair": .init(status: 401)])
-        #expect(await client().signIn(base: base, email: "me@example.org", password: "bad").failureValue == .wrongCredentials)
-    }
-
     // MARK: Formatting
 
     @Test func formattingNeverTurnsMissingIntoZero() {

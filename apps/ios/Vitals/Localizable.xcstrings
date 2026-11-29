@@ -4859,23 +4859,6 @@
         }
       }
     },
-    "health_email": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email"
-          }
-        }
-      }
-    },
     "health_error_slow_down": {
       "extractionState": "manual",
       "localizations": {
@@ -5250,23 +5233,6 @@
         }
       }
     },
-    "health_or_sign_in": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or sign in once. The password is sent to Vatra and not kept."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sau autentifică-te o dată. Parola e trimisă la Vatra și nu e păstrată."
-          }
-        }
-      }
-    },
     "health_pair_again": {
       "extractionState": "manual",
       "localizations": {
@@ -5352,23 +5318,6 @@
         }
       }
     },
-    "health_password": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Password"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parolă"
-          }
-        }
-      }
-    },
     "health_protein": {
       "extractionState": "manual",
       "localizations": {
@@ -5382,6 +5331,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proteine"
+          }
+        }
+      }
+    },
+    "health_refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vatra refused this computer. Pair it again."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vatra a refuzat acest calculator. Asociază-l din nou."
           }
         }
       }
@@ -5450,23 +5416,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sănătate (Vatra)"
-          }
-        }
-      }
-    },
-    "health_sign_in": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autentificare"
           }
         }
       }
@@ -5773,23 +5722,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Greutate"
-          }
-        }
-      }
-    },
-    "health_wrong_credentials": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wrong email or password."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email sau parolă greșite."
           }
         }
       }

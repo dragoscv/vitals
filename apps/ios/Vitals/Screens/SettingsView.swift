@@ -88,20 +88,22 @@ struct SettingsView: View {
     }
 }
 
-/// Pairing with Vatra: a 4-digit code the owner approves there, or the Vatra
-/// account's email and password (sent once, never kept).
+/// Pairing with Vatra: a 4-digit code the owner approves there.
+///
+/// There is deliberately no field for an account or a password. One used to be
+/// here; it was removed on 2026-11-29 with its `signIn` client method and its
+/// strings, because a secret typed into a client makes the client a password
+/// field and teaches the habit for an account that never agreed to hold one.
 private struct HealthSection: View {
     @Environment(HealthStore.self) private var health
     @Binding var confirmDisconnect: Bool
     @State private var base = ""
-    @State private var email = ""
-    @State private var password = ""
     @State private var started = false
 
     private var deviceName: String { UIDevice.current.name }
     private var busy: Bool {
         switch health.pairing {
-        case .starting, .signingIn, .waiting: true
+        case .starting, .waiting: true
         case .idle, .failed: false
         }
     }
@@ -154,7 +156,7 @@ private struct HealthSection: View {
                 Text(L("health_waiting")).foregroundStyle(.secondary)
             }
             Button(L("common_cancel"), role: .cancel) { health.cancelPairing() }
-        case .starting, .signingIn:
+        case .starting:
             HStack {
                 ProgressView()
                 Text(L("health_connecting")).foregroundStyle(.secondary)
@@ -166,21 +168,6 @@ private struct HealthSection: View {
             }
             Button(L("health_pair_code")) { health.pairWithCode(rawBase: base, deviceName: deviceName) }
                 .disabled(base.trimmingCharacters(in: .whitespaces).isEmpty)
-            Text(L("health_or_sign_in")).font(.footnote).foregroundStyle(.secondary)
-            TextField(L("health_email"), text: $email)
-                .textContentType(.username)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            SecureField(L("health_password"), text: $password)
-                .textContentType(.password)
-            Button(L("health_sign_in")) {
-                let pw = password
-                // The password leaves the field as soon as it is sent.
-                password = ""
-                health.signIn(rawBase: base, email: email, password: pw, deviceName: deviceName)
-            }
-            .disabled(base.trimmingCharacters(in: .whitespaces).isEmpty || email.isEmpty || password.isEmpty)
         }
     }
 
@@ -191,7 +178,6 @@ private struct HealthSection: View {
         case .rejected: L("health_pair_rejected")
         case .expired: L("health_pair_expired")
         case .timedOut: L("health_error_timed_out")
-        case .wrongCredentials: L("health_wrong_credentials")
         case .slowDown: L("health_error_slow_down")
         case .invalid: L("health_invalid")
         }

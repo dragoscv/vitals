@@ -16,12 +16,11 @@ enum HealthPairing: Equatable {
     case idle
     case starting
     case waiting(code: String)
-    case signingIn
     case failed(HealthPairFailure)
 }
 
 enum HealthPairFailure: Equatable {
-    case badAddress, unreachable, rejected, expired, timedOut, wrongCredentials, slowDown, invalid
+    case badAddress, unreachable, rejected, expired, timedOut, slowDown, invalid
 }
 
 @MainActor @Observable
@@ -101,7 +100,7 @@ final class HealthStore {
             case .invalid:
                 issue = .invalid
             // Keep the last answer in memory and show it as stale.
-            case .unreachable, .badAddress, .wrongCredentials, .slowDown:
+            case .unreachable, .badAddress, .slowDown:
                 issue = .unreachable
             }
         }
@@ -163,27 +162,6 @@ final class HealthStore {
         }
     }
 
-    /// Instant pairing with the Vatra account. The password is passed through
-    /// once and never kept.
-    func signIn(rawBase: String, email: String, password: String, deviceName: String) {
-        guard let base = HealthClient.normalise(rawBase) else {
-            pairing = .failed(.badAddress)
-            return
-        }
-        setBaseUrl(base)
-        pairTask?.cancel()
-        pairing = .signingIn
-        let mail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        pairTask = Task { [weak self, client] in
-            let r = await client.signIn(base: base, name: deviceName, email: mail, password: password)
-            guard !Task.isCancelled, let self else { return }
-            switch r {
-            case let .success(token): self.connect(token: token)
-            case let .failure(f): self.pairing = .failed(Self.pairFailure(f))
-            }
-        }
-    }
-
     func cancelPairing() {
         pairTask?.cancel()
         pairTask = nil
@@ -220,7 +198,6 @@ final class HealthStore {
     private static func pairFailure(_ f: HealthFailure) -> HealthPairFailure {
         switch f {
         case .badAddress: .badAddress
-        case .wrongCredentials: .wrongCredentials
         case .slowDown: .slowDown
         case .invalid: .invalid
         case .signedOut, .notOwner, .unreachable: .unreachable

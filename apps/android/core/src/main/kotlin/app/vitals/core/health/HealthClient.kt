@@ -82,8 +82,6 @@ object HealthUrl {
 private data class PairRequest(
     val name: String,
     val platform: String,
-    val email: String? = null,
-    val password: String? = null,
 )
 
 @Serializable
@@ -98,8 +96,13 @@ private data class PairReply(
  * Vatra's device pairing and `GET /api/v1/me/health`.
  *
  * The token goes only in the `Authorization` header — never in a URL, a log
- * or a crash report. The password of the sign-in path is sent once and
- * not kept anywhere, not even in this object.
+ * or a crash report. There is deliberately no path that sends an account and a
+ * password from this client: the owner approves a code inside Vatra, where the
+ * account and its permissions already live. The `signIn` method, the
+ * `email`/`password` fields of `PairRequest` and the form that drove them were
+ * removed on 2026-11-29. A client that accepts an account secret becomes a
+ * password field, and teaches the habit for a system that never agreed to hold
+ * one.
  */
 class HealthClient private constructor(
     private val base: String,
@@ -147,21 +150,6 @@ class HealthClient private constructor(
     }
 
     /** The instant path: approved at once, or [HealthFailure.SignedOut] for wrong credentials. */
-    suspend fun signIn(name: String, email: String, password: String): HealthResult<String> =
-        pair(PairRequest(name.take(64), PLATFORM, email.trim(), password)).let { r ->
-            when (r) {
-                is HealthResult.Err -> r
-                is HealthResult.Ok -> {
-                    val token = r.value.token
-                    if (token.isNullOrBlank() || r.value.status != "approved") {
-                        HealthResult.Err(HealthFailure.Invalid)
-                    } else {
-                        HealthResult.Ok(token)
-                    }
-                }
-            }
-        }
-
     suspend fun fetch(token: String): HealthResult<MeHealth> {
         val req = Request.Builder().url("$base/api/v1/me/health")
             .header("Authorization", "Bearer $token")

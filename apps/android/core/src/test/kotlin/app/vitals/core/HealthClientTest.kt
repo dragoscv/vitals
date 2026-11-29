@@ -161,14 +161,6 @@ class HealthClientTest {
     }
 
     @Test
-    fun signing_in_with_wrong_credentials_is_signed_out_and_right_ones_return_the_token() = runTest {
-        server.enqueue(json(401, "{}"))
-        server.enqueue(json(200, """{"id":"x","token":"$token","status":"approved"}"""))
-        assertEquals(HealthResult.Err(HealthFailure.SignedOut), client().signIn("Pixel", "a@b.c", "wrong"))
-        assertEquals(HealthResult.Ok(token), client().signIn("Pixel", "a@b.c", "right"))
-    }
-
-    @Test
     fun only_the_first_eight_characters_of_a_token_are_ever_shown() {
         assertEquals("vmd_abcd", HealthClient.tokenPrefix(token))
     }

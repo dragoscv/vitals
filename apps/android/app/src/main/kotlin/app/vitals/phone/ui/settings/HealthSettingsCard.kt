@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vitals.core.health.HealthClient
@@ -55,10 +54,12 @@ private const val SLOW_DOWN_MS = 10_000L
 
 /**
  * Connect this phone to the owner's Vatra for the Health page
- * (docs/api/vmui-health.md): a four-digit code the owner approves in Vatra,
- * or email and password once. The password lives in `remember` only — not
- * `rememberSaveable`, so it never lands in the saved-instance bundle — and
- * is cleared as soon as it has been sent.
+ * (docs/api/vmui-health.md): a four-digit code the owner approves in Vatra.
+ *
+ * There is no form for an account or a password, deliberately. One used to be
+ * here; it was removed on 2026-11-29 with its `signIn` client method and its
+ * strings, because a secret typed into a client makes the client a password
+ * field and teaches the habit for an account that never agreed to hold one.
  */
 @Composable
 internal fun HealthSettingsCard() {
@@ -66,8 +67,6 @@ internal fun HealthSettingsCard() {
     val scope = rememberCoroutineScope()
     val credentials by graph.health.credentials.collectAsStateWithLifecycle()
     var base by remember(credentials?.base) { mutableStateOf(credentials?.base ?: "") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var attempt by remember { mutableStateOf<Attempt>(Attempt.Idle) }
     var job by remember { mutableStateOf<Job?>(null) }
     var disconnecting by remember { mutableStateOf(false) }
@@ -83,7 +82,7 @@ internal fun HealthSettingsCard() {
     fun failed(f: HealthFailure) {
         attempt = Attempt.Failed(
             when (f) {
-                HealthFailure.SignedOut -> R.string.health_wrong_credentials
+                HealthFailure.SignedOut -> R.string.health_refused
                 HealthFailure.NotOwner -> R.string.health_not_owner
                 is HealthFailure.Unreachable -> R.string.health_unreachable_body
                 HealthFailure.Invalid -> R.string.health_invalid
@@ -149,43 +148,6 @@ internal fun HealthSettingsCard() {
                     }
                 },
             ) { Text(stringResource(R.string.health_pair_code)) }
-
-            Text(stringResource(R.string.health_or_sign_in), style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text(stringResource(R.string.health_email)) },
-                singleLine = true,
-                enabled = !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text(stringResource(R.string.health_password)) },
-                singleLine = true,
-                enabled = !busy,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                enabled = validBase != null && email.isNotBlank() && password.isNotEmpty() && !busy,
-                onClick = {
-                    val normalised = validBase ?: return@TextButton
-                    val client = HealthClient.forBase(normalised) ?: return@TextButton
-                    val secret = password
-                    password = ""
-                    attempt = Attempt.Working
-                    job = scope.launch {
-                        when (val r = client.signIn(deviceName, email, secret)) {
-                            is HealthResult.Err -> failed(r.failure)
-                            is HealthResult.Ok -> connected(normalised, r.value)
-                        }
-                    }
-                },
-            ) { Text(stringResource(R.string.health_sign_in)) }
 
             val status = attempt
             val line = when (status) {

@@ -282,8 +282,6 @@ public enum HealthFailure: Error, Equatable, Sendable {
     case invalid
     /// The base URL is not https (or http on localhost).
     case badAddress
-    /// Sign-in refused the email and password.
-    case wrongCredentials
     /// 429.
     case slowDown
 }
@@ -347,8 +345,6 @@ public struct HealthClient: Sendable {
     struct PairBody: Encodable {
         let name: String
         let platform: String
-        var email: String?
-        var password: String?
     }
 
     struct PairReply: Decodable {
@@ -397,30 +393,6 @@ public struct HealthClient: Sendable {
                 default: return .success(.pending)
                 }
             case 404: return .success(.expired)
-            case 429: return .failure(.slowDown)
-            default: return .failure(.unreachable)
-            }
-        }
-    }
-
-    /// Instant pairing with the owner's Vatra account. The password is sent
-    /// once, in the body, and the caller must not keep it.
-    public func signIn(base: String, email: String, password: String) async -> Result<String, HealthFailure> {
-        await signIn(base: base, name: "iPhone", email: email, password: password)
-    }
-
-    public func signIn(base: String, name: String, email: String, password: String) async -> Result<String, HealthFailure> {
-        let body = PairBody(name: String(name.prefix(64)), platform: Self.platform, email: email, password: password)
-        switch await post(base: base, body: body) {
-        case let .failure(f): return .failure(f)
-        case let .success((status, data)):
-            switch status {
-            case 200..<300:
-                guard let r = try? JSONDecoder().decode(PairReply.self, from: data),
-                      let token = r.token, r.status == "approved"
-                else { return .failure(.invalid) }
-                return .success(token)
-            case 401: return .failure(.wrongCredentials)
             case 429: return .failure(.slowDown)
             default: return .failure(.unreachable)
             }
