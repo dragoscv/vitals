@@ -32,7 +32,6 @@ export interface HealthConnection {
   readonly codeOutcome: CodeOutcome | null;
   pair(base: string, name: string): Promise<void>;
   cancelPair(): void;
-  signIn(base: string, email: string, password: string): Promise<void>;
   disconnect(): Promise<void>;
 }
 
@@ -104,14 +103,6 @@ export function useHealthConnection(
     setCodeOutcome(null);
   }, []);
 
-  const signIn = useCallback(
-    (base: string, email: string, password: string) =>
-      run(async () => {
-        await resolved.signIn(base, email, password);
-      }),
-    [run, resolved],
-  );
-
   const disconnect = useCallback(
     () =>
       run(async () => {
@@ -163,7 +154,6 @@ export function useHealthConnection(
     codeOutcome,
     pair,
     cancelPair,
-    signIn,
     disconnect,
   };
 }

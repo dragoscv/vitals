@@ -63,6 +63,13 @@ export interface Prerequisite {
   readonly detection: Detection;
   readonly install: Installer;
   readonly link?: PrereqLink;
+  /**
+   * Absolute path to the program's own executable, when it has one that can be
+   * started. Absent means the panel offers no Start action — which is the
+   * honest answer for a program that ships no installer this can point at, and
+   * the reason the field is optional rather than empty-string defaulted.
+   */
+  readonly executable?: string;
 }
 
 export const catalogue: readonly Prerequisite[] = [
@@ -88,7 +95,7 @@ export const catalogue: readonly Prerequisite[] = [
     // The product is branded Vatra; the executable still carries the older
     // name in places, so both are matched rather than assuming a rename
     // reached the installer.
-    detection: { names: ['Vatra', 'Vatra'] },
+    detection: { names: ['Vatra', 'vmui'] },
     install: { kind: 'notPublished' },
     link: 'vatraPair',
   },

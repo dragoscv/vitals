@@ -104,7 +104,6 @@ export interface HealthApi {
   status(): Promise<HealthStatus>;
   pairStart(base: string, name: string): Promise<PairStart>;
   pairPoll(id: string): Promise<PairStatus>;
-  signIn(base: string, email: string, password: string): Promise<PairStatus>;
   disconnect(): Promise<void>;
   fetch(): Promise<MeHealth>;
 }
@@ -142,8 +141,6 @@ export const tauriHealthApi: HealthApi = {
   status: () => invoke<HealthStatus>('health_status'),
   pairStart: (base, name) => invoke<PairStart>('health_pair_start', { base, name }),
   pairPoll: async (id) => (await invoke<{ status: PairStatus }>('health_pair_poll', { id })).status,
-  signIn: async (base, email, password) =>
-    (await invoke<{ status: PairStatus }>('health_sign_in', { base, email, password })).status,
   disconnect: () => invoke<void>('health_disconnect'),
   fetch: () => invoke<MeHealth>('health_fetch'),
 };
@@ -153,7 +150,6 @@ export const noHostHealthApi: HealthApi = {
   status: () => Promise.resolve({ configured: false, base: null, tokenPrefix: null }),
   pairStart: () => Promise.reject(new Error('no host')),
   pairPoll: () => Promise.resolve('expired'),
-  signIn: () => Promise.reject(new Error('no host')),
   disconnect: () => Promise.resolve(),
   fetch: () => Promise.reject(new HealthError('notConfigured')),
 };

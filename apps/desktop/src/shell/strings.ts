@@ -38,6 +38,12 @@ const en = {
     },
   },
   settings: {
+    search: {
+      label: 'Search settings',
+      placeholder: 'Find a setting…',
+      results: 'Matching settings',
+      noResults: 'No setting matches that.',
+    },
     general: {
       title: 'General',
       startWithWindows: 'Start with Windows',
@@ -225,6 +231,15 @@ const en = {
       cancel: 'Cancel',
       notPublished: 'No package for your system yet',
       openAccounts: 'Open Accounts',
+      installAll: 'Install everything missing',
+      installAllConfirm_one: 'Install {{count}} program?',
+      installAllConfirm_other: 'Install {{count}} programs?',
+      installAllStart: 'Install them',
+      installAllRunning: 'Installing {{name}} ({{position}} of {{total}})',
+      installAllStop: 'Stop',
+      start: 'Start',
+      starting: 'Starting {{name}}…',
+      startFailed: 'It did not start.',
       item: {
         agentq: {
           name: 'AgentQ',
@@ -422,6 +437,12 @@ const ro = {
     },
   },
   settings: {
+    search: {
+      label: 'Caută în setări',
+      placeholder: 'Găsește o setare…',
+      results: 'Setări care se potrivesc',
+      noResults: 'Nicio setare nu se potrivește.',
+    },
     general: {
       title: 'General',
       startWithWindows: 'Pornește odată cu Windows',
@@ -611,6 +632,16 @@ const ro = {
       cancel: 'Anulează',
       notPublished: 'Încă nu există un pachet pentru sistemul tău',
       openAccounts: 'Deschide Conturi',
+      installAll: 'Instalează tot ce lipsește',
+      installAllConfirm_one: 'Instalezi {{count}} program?',
+      installAllConfirm_few: 'Instalezi {{count}} programe?',
+      installAllConfirm_other: 'Instalezi {{count}} de programe?',
+      installAllStart: 'Instalează-le',
+      installAllRunning: 'Se instalează {{name}} ({{position}} din {{total}})',
+      installAllStop: 'Oprește',
+      start: 'Pornește',
+      starting: 'Se pornește {{name}}…',
+      startFailed: 'Nu a pornit.',
       item: {
         agentq: {
           name: 'AgentQ',

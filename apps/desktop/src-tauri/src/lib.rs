@@ -497,7 +497,6 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         health::health_status,
         health::health_pair_start,
         health::health_pair_poll,
-        health::health_sign_in,
         health::health_disconnect,
         health::health_fetch,
         // The Prerequisites tab. The catalogue lives in the webview, so these
@@ -506,6 +505,7 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         prereq::probe_endpoints,
         prereq::probe_paths,
         prereq::install_prerequisite,
+        prereq::launch_prerequisite,
     ]
 }
 

@@ -21,7 +21,7 @@
  * check mark are invisible to a screen reader.
  */
 
-import { Check, Download, RefreshCw } from 'lucide-react';
+import { Check, Download, Play, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,7 +30,14 @@ import { Badge, Button, Spinner, cn } from '@vitals/ui';
 import { SHELL_NS } from '../../shell/strings';
 import { SettingsSection } from '../SettingsRow';
 import { canInstall, prereqGroups, type PrereqState, type Prerequisite } from './catalogue';
-import { usePrerequisites, type InstallProgress, type PrereqReading } from './usePrerequisites';
+import {
+  canOfferStart,
+  usePrerequisites,
+  type BatchInstall,
+  type InstallProgress,
+  type PrereqReading,
+  type StartPhase,
+} from './usePrerequisites';
 
 const STATE_TONE: Readonly<Record<PrereqState, 'ok' | 'neutral' | 'warn'>> = {
   running: 'ok',
@@ -42,20 +49,49 @@ const STATE_TONE: Readonly<Record<PrereqState, 'ok' | 'neutral' | 'warn'>> = {
 export interface PrerequisitesPanelProps {
   /** Injectable so the panel is testable without a Tauri host. */
   readonly host?: Parameters<typeof usePrerequisites>[0];
+  /** Injectable catalogue, so a test can drive the start and batch behaviour. */
+  readonly entries?: readonly Prerequisite[];
   /** Where the "connect it instead" link goes. */
   readonly onOpenAccounts?: () => void;
 }
 
-export function PrerequisitesPanel({ host, onOpenAccounts }: PrerequisitesPanelProps = {}) {
+export function PrerequisitesPanel({
+  host,
+  entries,
+  onOpenAccounts,
+}: PrerequisitesPanelProps = {}) {
   const { t } = useTranslation(SHELL_NS);
-  const { readings, loading, progress, install } = usePrerequisites(host);
+  const {
+    readings,
+    loading,
+    progress,
+    batch,
+    startPhase,
+    install,
+    installMissing,
+    stopInstalling,
+    start,
+  } = usePrerequisites(host, entries);
 
   if (loading) return <Spinner />;
+
+  // What an "install everything" run would install, in catalogue order: a miss
+  // with a package id to install from. Computed from the same readings the rows
+  // show, so the confirmation's count cannot disagree with the list.
+  const installable = readings
+    .filter((reading) => reading.state === 'missing' && canInstall(reading.entry))
+    .map((reading) => reading.entry);
 
   return (
     <div>
       <SettingsSection title={t('settings.prereq.title')}>
         <p className="py-2 text-2xs text-[var(--color-fg-muted)]">{t('settings.prereq.intro')}</p>
+        <InstallAllBar
+          targets={installable}
+          batch={batch}
+          onStart={installMissing}
+          onStop={stopInstalling}
+        />
       </SettingsSection>
 
       {prereqGroups.map((group) => {
@@ -69,7 +105,9 @@ export function PrerequisitesPanel({ host, onOpenAccounts }: PrerequisitesPanelP
                   key={reading.entry.id}
                   reading={reading}
                   progress={progress[reading.entry.id]}
+                  startPhase={startPhase[reading.entry.id]}
                   onInstall={() => void install(reading.entry)}
+                  onStart={() => void start(reading.entry)}
                   onOpenAccounts={onOpenAccounts}
                 />
               ))}
@@ -81,15 +119,96 @@ export function PrerequisitesPanel({ host, onOpenAccounts }: PrerequisitesPanelP
   );
 }
 
+/**
+ * The one-button batch, at the top of the tab.
+ *
+ * It asks once, stating how many programs it will install, and then becomes the
+ * progress indication: which one is running and how far through the list it is.
+ * Stopping is offered throughout, and stops *after* the item in flight — a
+ * half-finished `winget` is worse than one allowed to end.
+ */
+function InstallAllBar({
+  targets,
+  batch,
+  onStart,
+  onStop,
+}: {
+  readonly targets: readonly Prerequisite[];
+  readonly batch: BatchInstall | null;
+  readonly onStart: () => Promise<void>;
+  readonly onStop: () => void;
+}) {
+  const { t } = useTranslation(SHELL_NS);
+  const [confirming, setConfirming] = useState(false);
+
+  if (batch !== null) {
+    const name = batch.current === null ? '' : t(`settings.prereq.item.${batch.current.id}.name`);
+    const position = Math.min(batch.completed + (batch.current === null ? 0 : 1), batch.total);
+    return (
+      <div className="flex items-center justify-between gap-3 py-2" role="status">
+        <span className="text-2xs text-[var(--color-fg-muted)]">
+          {t('settings.prereq.installAllRunning', { name, position, total: batch.total })}
+        </span>
+        <Button variant="secondary" size="sm" onClick={onStop} disabled={batch.stopping}>
+          {t('settings.prereq.installAllStop')}
+        </Button>
+      </div>
+    );
+  }
+
+  if (confirming) {
+    return (
+      <div className="flex flex-col items-start gap-2 py-2">
+        <p className="text-2xs">
+          {t('settings.prereq.installAllConfirm', { count: targets.length })}
+        </p>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setConfirming(false);
+              void onStart();
+            }}
+          >
+            {t('settings.prereq.installAllStart')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            {t('settings.prereq.cancel')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="py-2">
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={targets.length === 0}
+        leadingIcon={<Download aria-hidden="true" className="size-3.5" />}
+        onClick={() => setConfirming(true)}
+      >
+        {t('settings.prereq.installAll')}
+      </Button>
+    </div>
+  );
+}
+
 function Row({
   reading,
   progress,
+  startPhase,
   onInstall,
+  onStart,
   onOpenAccounts,
 }: {
   readonly reading: PrereqReading;
   readonly progress: InstallProgress | undefined;
+  readonly startPhase: StartPhase | undefined;
   readonly onInstall: () => void;
+  readonly onStart: () => void;
   readonly onOpenAccounts?: (() => void) | undefined;
 }) {
   const { t } = useTranslation(SHELL_NS);
@@ -98,9 +217,13 @@ function Row({
   const installing = progress !== undefined && !progress.done;
   const finished = progress?.done === true && progress.ok === true;
   const failed = progress?.done === true && progress.ok === false;
+  const offerStart = canOfferStart(entry, state);
 
   return (
-    <li className="flex items-start justify-between gap-4 py-2.5" aria-busy={installing}>
+    <li
+      className="flex items-start justify-between gap-4 py-2.5"
+      aria-busy={installing || startPhase === 'starting'}
+    >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-[var(--color-fg-default)]">
@@ -130,7 +253,7 @@ function Row({
         )}
       </div>
 
-      <div className="w-40 shrink-0">
+      <div className="flex w-40 shrink-0 flex-col items-end gap-1">
         <Action
           entry={entry}
           installing={installing}
@@ -150,8 +273,59 @@ function Row({
           }}
           onOpenAccounts={onOpenAccounts}
         />
+        {offerStart && <StartControl entry={entry} phase={startPhase} onStart={onStart} />}
       </div>
     </li>
+  );
+}
+
+/**
+ * The Start action for a program that is installed but not answering.
+ *
+ * While it runs the row says so, because a launch is a few hundred milliseconds
+ * and then a wait on a port — silence for twenty seconds reads as a broken
+ * button. Giving up is stated rather than left as a spinner that never stops.
+ */
+function StartControl({
+  entry,
+  phase,
+  onStart,
+}: {
+  readonly entry: Prerequisite;
+  readonly phase: StartPhase | undefined;
+  readonly onStart: () => void;
+}) {
+  const { t } = useTranslation(SHELL_NS);
+  const name = t(`settings.prereq.item.${entry.id}.name`);
+
+  if (phase === 'starting') {
+    return (
+      <div
+        role="status"
+        className="flex items-center justify-end gap-1.5 text-2xs text-[var(--color-fg-muted)]"
+      >
+        <Spinner size="sm" />
+        {t('settings.prereq.starting', { name })}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        variant="secondary"
+        size="sm"
+        leadingIcon={<Play aria-hidden="true" className="size-3.5" />}
+        onClick={onStart}
+      >
+        {t('settings.prereq.start')}
+      </Button>
+      {phase === 'failed' && (
+        <p role="alert" className="text-right text-2xs text-[var(--color-danger-text)]">
+          {t('settings.prereq.startFailed')}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -192,7 +366,7 @@ function Action({
           'aria-valuemin': 0,
           'aria-valuemax': 100,
         })}
-        className="rounded-[var(--radius-control)] border border-[var(--color-border-subtle)] p-2"
+        className="w-full rounded-[var(--radius-control)] border border-[var(--color-border-subtle)] p-2"
       >
         <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--color-bg-inset)]">
           {percent === null ? (

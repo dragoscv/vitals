@@ -15,13 +15,7 @@ export interface HealthPanelProps {
   readonly pollMs?: number;
 }
 
-const FAILURES = new Set([
-  'invalidUrl',
-  'insecureUrl',
-  'unreachable',
-  'wrongCredentials',
-  'slowDown',
-]);
+const FAILURES = new Set(['invalidUrl', 'insecureUrl', 'unreachable', 'slowDown']);
 
 const OUTCOME_KEY: Record<CodeOutcome, string> = {
   pending: 'settings.codeWaiting',
@@ -41,13 +35,12 @@ function defaultDeviceName(): string {
  * are ever shown.
  *
  * There used to be a second way — the account's email and password, typed
- * here. It is gone on purpose. An account secret must never be entered into
- * this window: it makes Vitals a password field, it puts a credential in the
- * webview's memory, and it teaches the user to type it somewhere the account
- * never agreed to. The pairing code is approved inside Vatra, where the
- * account and its permissions already live. The `health_sign_in` command
- * still exists in Rust and is still tested; only its caller is gone, and it
- * should be deleted with its tests in a change of its own.
+ * here. It is gone on purpose, and so is everything behind it: the API member,
+ * the hook member and the `health_sign_in` command itself. An account secret
+ * must never be entered into this window — it makes Vitals a password field,
+ * it puts a credential in the webview's memory, and it teaches the user to
+ * type it somewhere the account never agreed to. The pairing code is approved
+ * inside Vatra, where the account and its permissions already live.
  */
 export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
   // Registered here as well as by the page: the settings chunk can open

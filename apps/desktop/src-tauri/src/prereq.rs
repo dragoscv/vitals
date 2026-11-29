@@ -408,6 +408,114 @@ fn percent_in(text: &str) -> Option<u8> {
     found
 }
 
+/// Launches one prerequisite's own executable and returns immediately.
+///
+/// The webview supplies a **fixed, single executable path** from the catalogue
+/// — never a shell string and never a command line — and it is validated here
+/// before it reaches a child process (see [`valid_executable`]). The child is
+/// spawned detached, so closing Vitals does not close the program it started.
+///
+/// Nothing is reported back about whether the program came up: a program that
+/// serves a local API is confirmed by dialling its port, which the caller does
+/// through [`probe_endpoints`] once this returns. Waiting here would hold the
+/// IPC call open for as long as the program took to bind and could not tell
+/// "slow" from "failed" anyway.
+///
+/// # Errors
+///
+/// [`CommandError::Refused`] when `executable` is not an absolute path to an
+/// existing file or carries a shell metacharacter, [`CommandError::Internal`]
+/// when the launch task itself fails, and [`CommandError::Unsupported`] on a
+/// platform without a launcher.
+#[tauri::command]
+pub async fn launch_prerequisite(app_id: String, executable: String) -> CommandResult<()> {
+    if !valid_executable(&executable) {
+        return Err(CommandError::Refused {
+            message: format!(
+                "refusing to launch {app_id:?}: {executable:?} is not a launchable path"
+            ),
+        });
+    }
+
+    #[cfg(windows)]
+    {
+        // `CreateProcess` is a syscall, so it goes off the UI thread like the
+        // probes. Both values are moved in, so the launch carries the id it was
+        // asked for and nothing is left borrowed across the thread.
+        tauri::async_runtime::spawn_blocking(move || {
+            tracing::info!(app_id = %app_id, "launching a prerequisite");
+            spawn_detached(std::path::Path::new(&executable))
+        })
+        .await
+        .map_err(|err| CommandError::Internal {
+            message: format!("the launch task failed: {err}"),
+        })?
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = app_id;
+        let _ = executable;
+        Err(CommandError::Unsupported {
+            message: "launching prerequisites is a Windows-only action".into(),
+        })
+    }
+}
+
+/// Whether this is a path this command may launch.
+///
+/// Narrow on purpose. It must be an absolute path to a file that exists — a
+/// relative path would resolve against whatever working directory Vitals
+/// happened to start in, which is how a launcher turns into a way to run an
+/// arbitrary `PATH` entry — and it must carry no shell metacharacter.
+fn valid_executable(path: &str) -> bool {
+    if path.is_empty() || has_shell_metacharacter(path) {
+        return false;
+    }
+    let candidate = std::path::Path::new(path);
+    candidate.is_absolute() && candidate.is_file()
+}
+
+/// Characters that must never reach a child process in a launch path.
+///
+/// The value is a single executable, never a shell string and never a command
+/// line, so none of these can legitimately appear. Refusing them is the same
+/// defence [`valid_package_id`] makes for a package id: the value crosses into
+/// a child process, so an unexpected one is rejected rather than passed on.
+fn has_shell_metacharacter(path: &str) -> bool {
+    path.contains([
+        '&', '|', ';', '<', '>', '`', '$', '%', '!', '"', '\'', '^', '\n', '\r', '\0',
+    ])
+}
+
+/// Starts the executable detached from Vitals.
+///
+/// Its own process group and no console, with its standard streams closed
+/// rather than inherited: a program that prints cannot block on a pipe nobody
+/// reads, and closing Vitals does not close it. The handle is dropped on
+/// purpose — Rust's `Child` does not end a process when it is dropped.
+#[cfg(windows)]
+fn spawn_detached(path: &std::path::Path) -> CommandResult<()> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    // `CreateProcess` flags: detached from our console, and its own group so a
+    // Ctrl+C meant for Vitals cannot reach it.
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+
+    Command::new(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+        .spawn()
+        .map(|_child| ())
+        .map_err(|err| CommandError::Internal {
+            message: format!("starting {}: {err}", path.display()),
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,5 +583,39 @@ mod tests {
             (None, None) => {}
             (resolved, home) => panic!("unexpected {resolved:?} with home {home:?}"),
         }
+    }
+
+    #[test]
+    fn a_launch_path_with_a_shell_metacharacter_is_refused() {
+        // The value reaches a child process, so these are the characters that
+        // would let it become more than one argument or a new command.
+        assert!(has_shell_metacharacter(
+            "C:\\Program Files & Tools\\app.exe"
+        ));
+        assert!(has_shell_metacharacter("app.exe | calc"));
+        // A space is not one of them: an installed path is full of spaces and
+        // none of them is a shell to escape for.
+        assert!(!has_shell_metacharacter("C:\\Program Files\\App\\app.exe"));
+    }
+
+    #[test]
+    fn a_relative_or_empty_launch_path_is_refused() {
+        assert!(!valid_executable(""));
+        assert!(!valid_executable("app.exe"));
+        assert!(!valid_executable("bin/app.exe"));
+    }
+
+    #[test]
+    fn an_absolute_launch_path_that_is_not_a_file_is_refused() {
+        // A directory, and a path that plainly does not exist, are both
+        // refused: the browser build must never reach `CreateProcess`.
+        let dir = std::env::temp_dir();
+        assert!(!valid_executable(&dir.to_string_lossy()));
+        let missing = if cfg!(windows) {
+            "C:\\definitely-not-here-vitals\\app.exe"
+        } else {
+            "/definitely-not-here-vitals/app.exe"
+        };
+        assert!(!valid_executable(missing));
     }
 }

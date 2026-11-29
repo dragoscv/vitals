@@ -85,7 +85,6 @@ export function fakeHealthApi(overrides: Partial<HealthApi> = {}): HealthApi {
     status: () => Promise.resolve({ configured: false, base: null, tokenPrefix: null }),
     pairStart: () => Promise.resolve({ id: 'abcdef0123456789', code: '4821' }),
     pairPoll: () => Promise.resolve('pending'),
-    signIn: () => Promise.resolve('approved'),
     disconnect: () => Promise.resolve(),
     fetch: () => Promise.resolve(FULL),
     ...overrides,

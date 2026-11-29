@@ -8,8 +8,8 @@
 //!   held in memory here and never crosses into the webview, which only ever
 //!   sees its first eight characters.
 //! - Health data is never written to disk and never logged — not the body,
-//!   not the token, not the password. Nothing in here calls `tracing` with
-//!   any of them, and a change that does is a privacy defect.
+//!   not the token. Nothing in here calls `tracing` with either, and a change
+//!   that does is a privacy defect.
 //! - A reading Vatra could not supply is `None` all the way to the screen,
 //!   which renders an em dash. Every field decodes leniently: a null, a
 //!   missing key or a value of the wrong type becomes `None` rather than
@@ -212,10 +212,6 @@ fn client() -> Result<&'static reqwest::Client, String> {
 struct PairRequest<'a> {
     name: &'a str,
     platform: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    email: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    password: Option<&'a str>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -341,8 +337,6 @@ pub async fn health_pair_start(base: String, name: String) -> Result<PairStart, 
         &PairRequest {
             name: &name,
             platform: PLATFORM,
-            email: None,
-            password: None,
         },
     )
     .await?;
@@ -393,45 +387,6 @@ pub async fn health_pair_poll(id: String) -> Result<PairPoll, String> {
         PairStatus::Pending => {}
     }
     Ok(PairPoll { status })
-}
-
-/// The instant alternative: the owner's Vatra email and password, sent once
-/// and never stored or logged.
-#[tauri::command]
-pub async fn health_sign_in(
-    base: String,
-    email: String,
-    password: String,
-) -> Result<PairPoll, String> {
-    let base = validate_base(&base)?;
-    let host = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Vitals".into());
-    let (status, body) = post_pair(
-        &base,
-        &PairRequest {
-            name: &host,
-            platform: PLATFORM,
-            email: Some(email.trim()),
-            password: Some(&password),
-        },
-    )
-    .await?;
-    match status {
-        401 => return Err("wrongCredentials".into()),
-        429 => return Err("slowDown".into()),
-        200..=299 => {}
-        _ => return Err("unreachable".into()),
-    }
-    let parsed: PairResponse =
-        serde_json::from_str(&body).map_err(|_| "unreachable".to_string())?;
-    match (parsed.token, parsed.status.as_deref()) {
-        (Some(token), Some("approved")) if valid_token(&token) => {
-            save(base, token).await?;
-            Ok(PairPoll {
-                status: PairStatus::Approved,
-            })
-        }
-        _ => Err("unreachable".into()),
-    }
 }
 
 /// Forgets the token. The address stays, so pairing again is one click.

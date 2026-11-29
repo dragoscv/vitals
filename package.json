@@ -24,6 +24,7 @@
     "rust:test": "cargo test --workspace",
     "protocol:generate": "cargo test -p vitals-core --features ts",
     "protocol:check": "pnpm protocol:generate && git diff --exit-code -- packages/protocol/src/generated",
+    "perf:settings": "pnpm --filter @vitals/desktop exec vitest run src/settings/SettingsDialog.budget.test.ts",
     "tauri": "pnpm --filter @vitals/desktop tauri"
   },
   "devDependencies": {

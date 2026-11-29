@@ -211,4 +211,47 @@ describe('SettingsDialog', () => {
     // three toggles wired to nothing.
     expect(within(panel).queryAllByRole('switch')).toHaveLength(0);
   });
+
+  it('clears the search on Escape before Escape is allowed to close the dialog', async () => {
+    setSettingsBackend(memoryBackend().backend);
+    render(<Harness />);
+    const dialog = await screen.findByRole('dialog');
+
+    const field = within(dialog).getByRole('combobox', { name: 'Search settings' });
+    fireEvent.change(field, { target: { value: 'tray' } });
+    expect((field as HTMLInputElement).value).toBe('tray');
+    // The list opened, so the field is genuinely mid-search rather than empty.
+    expect(within(dialog).getByRole('listbox')).toBeTruthy();
+
+    fireEvent.keyDown(field, { key: 'Escape' });
+
+    // Escape did its local job and the dialog survived. A field that swallowed
+    // Escape unconditionally, or stopped it only while empty, would either trap
+    // the user here or close the window with a query still on screen — the bug
+    // this guards against.
+    expect((field as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+
+    // With nothing left to clear, Escape falls through to its other meaning.
+    fireEvent.keyDown(field, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('switches to the tab a chosen result lives on', async () => {
+    setSettingsBackend(memoryBackend().backend);
+    render(<Harness />);
+    const dialog = await screen.findByRole('dialog');
+
+    const field = within(dialog).getByRole('combobox', { name: 'Search settings' });
+    // "Broker address" is the top hit, and it lives under Remote access.
+    fireEvent.change(field, { target: { value: 'broker' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    await waitFor(() => {
+      const remote = within(dialog).getByRole('tab', { name: 'Remote access' });
+      expect(remote.getAttribute('aria-selected')).toBe('true');
+    });
+  });
 });
