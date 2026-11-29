@@ -989,16 +989,47 @@ STATE_ERROR.ITEM_PART_OF_ANOTHER_SUBMISSION -
 ```
 
 The unresolved submission still held the version as an item, so the version
-belonged to two submissions at once. **Release it from the stale submission**
-and retry the patch:
+belonged to two submissions at once. Everything that looks like the obvious way
+to detach it is refused, and each refusal is worth recognising on sight:
 
 ```
 DELETE /v1/reviewSubmissionItems/<itemId>
+-> 409 STATE_ERROR.ENTITY_STATE_INVALID: Item was already submitted
+
+PATCH /v1/reviewSubmissionItems/<itemId>
+  { "attributes": { "state": "REMOVED" } }
+-> 409 ENTITY_ERROR.ATTRIBUTE.NOT_ALLOWED:
+  The attribute 'state' can not be included in a 'UPDATE' operation
+
+DELETE /v1/reviewSubmissions/<stale id>
+-> 403 FORBIDDEN_ERROR: does not allow 'DELETE'.
+  Allowed operations are: CREATE, GET_COLLECTION, GET_INSTANCE, UPDATE
 ```
 
-`<itemId>` is the item on `78105b22-...` that points at the version, not the
-version id itself; the `meta.associatedErrors` names the ids. Once the item is
-deleted the third call succeeds and the submission goes through.
+**The one operation that works is cancelling the stale submission**, which is
+what the console's "Remove this version from review" does for you:
+
+```
+PATCH /v1/reviewSubmissions/<stale id>
+  { "data": { "type": "reviewSubmissions", "id": "<stale id>",
+       "attributes": { "canceled": true } } }
+-> 200, state CANCELING, and the next read reports COMPLETE
+```
+
+That releases the version, and the three calls above then succeed against a
+**new** submission. Measured 2026-11-29: `PATCH ... {canceled:true}` on
+`78105b22-...` answered 200; the version stopped being an item of anything open;
+a fresh `POST /v1/reviewSubmissions` took it, and the version read back
+`WAITING_FOR_REVIEW`.
+
+Do not read Apple's earlier answer as a reason to wait. Resubmitting the
+submission the version already belongs to - `PATCH /v1/reviewSubmissions/<stale
+id> { "submitted": true }` - answers `409` with the associated error
+`STATE_ERROR: Version is not ready to be submitted yet, please try again
+later.`, and that answer does not change: it was identical on ten attempts across
+about half an hour before the cancel was tried instead. Apple has no separate
+state for "the old submission is still holding this version" beyond that one
+sentence.
 
 5. **Answer in the Resolution Center by hand — the one step with no API.** A
    rejection that asks for a reply (a guideline dispute, a design/extension

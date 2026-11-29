@@ -9398,6 +9398,37 @@ later.` That is a retry, not a refusal, and it is what the record says minutes
   after being renamed, given a build and ten screenshots. The call is being
   repeated on that basis.
 
+**The paragraph above was wrong, and the correction is the useful half.** Every
+detach path is refused - `DELETE` on the item (`Item was already submitted`),
+`PATCH` of its state (`ENTITY_ERROR.ATTRIBUTE.NOT_ALLOWED: The attribute 'state'
+can not be included in a 'UPDATE' operation`) and `DELETE` on the submission
+(`403`, allowed `CREATE / GET_COLLECTION / GET_INSTANCE / UPDATE`) - and
+resubmitting the submission the version belongs to is **not** the only route
+left; it is the route that never works. Its `409 Version is not ready to be
+submitted yet, please try again later` was identical on ten attempts across
+about half an hour, so it was not a settling time either.
+
+What works is the fourth operation, and it is what the console's "Remove this
+version from review" does: **cancel the stale submission**.
+
+```
+PATCH /v1/reviewSubmissions/78105b22-... { "attributes": { "canceled": true } }
+-> 200 {"state":"CANCELING"} ... readback {"state":"COMPLETE"}
+POST  /v1/reviewSubmissions            -> 201 READY_FOR_REVIEW
+POST  /v1/reviewSubmissionItems        -> the version joins it
+PATCH /v1/reviewSubmissions/<new id>   { "attributes": { "submitted": true } }
+-> submission 2dc409dc-810b-4558-b731-2527e6c84f42
+   WAITING_FOR_REVIEW at 2026-11-29T08:55:03.234Z
+   version 1.6.0 -> WAITING_FOR_REVIEW
+```
+
+The version stopped being an item of anything open the moment the stale
+submission was cancelled, so a fresh one took it immediately. The lesson is the
+one the row keeps teaching: an error that says "check associated errors" is
+telling you the reason is elsewhere, and an answer that does not change across
+ten tries is not a delay - it is a state, and the state has to be changed, not
+waited out.
+
 **What this leaves.** The record is complete and the build is valid, by the
 repo's own audit; only Apple's own settling time stands between that and a
 submission. The row stays `blocked` on Apple, with the blocker now precise: one
