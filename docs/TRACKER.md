@@ -9318,3 +9318,35 @@ that still runs for a docs-only push.
 warning(s)`.
 - The only open rows are the four `blocked` ones, each naming its blocker and who
   unblocks it; there are zero `in-progress` rows.
+
+### S23-16 continued - the widget revision is archived and uploaded; only the resubmission is left (2026-11-29)
+
+The widget revision the Guideline 4.4 finding asked for is no longer only written
+and compiling on CI: it was archived and uploaded from the macOS guest, so the
+artefact exists as a processed App Store Connect build.
+
+**Measured, not inferred.** `scripts/ios-build.ps1 -Mode upload -Ref 4fa84c9`
+ran on the guest; the export step printed `** EXPORT SUCCEEDED **` and
+`Uploaded Vitals` with `rc=0`, and the build number is **505**
+(`.copilot-tmp/wave5/ios-upload.log`). The App Store Connect API then reads
+build 505 back as `processingState VALID`
+(`GET /v1/builds?filter[app]=6827931747&sort=-uploadedDate`), beside build 326
+(the rejected 1.3.0), 252 and 257. The guest clock had to be stepped first
+because the host was found SUSPENDED - the same resume-and-restart-the-service
+step the earlier continuation records - or Apple rejects the JWT.
+
+**What is left, and whose.** The resubmission itself: attach build 505 to the
+version and put it back in front of App Review, or send the reply in
+`docs/store/app-review-reply-ios-1.3.0.md`. App Store Connect exposes no API for
+the Resolution Center text, so that is console work and therefore the owner's. The
+row stays `blocked` until it is done, with the same blocker it always named -
+Apple - now waiting on one console action rather than on a build.
+
+#### Verification log
+
+- `node apple-asc.mjs GET '/v1/builds?filter[app]=6827931747&sort=-uploadedDate'`
+  -> `505 VALID`, `326 VALID`, `252 VALID`, `257 VALID (expired)`.
+- `.copilot-tmp/wave5/ios-upload.log` ends `== UPLOADED build 505` and
+  `ios-build upload @ 4fa84c91fdf1 (build 505) -> rc=0` with `EXIT=0`.
+- `scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`;
+  `scripts/check-tracker-freshness.ps1` -> `check-tracker-freshness: 0 problem(s)`.
