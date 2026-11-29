@@ -100,6 +100,9 @@ task manager, monitor sistem, pc lent, temperatura procesor, curățare disc, s�
 Aceleași fișiere și aceeași ordine ca în listarea în engleză (`screenshots/`);
 aplicația din capturi este în engleză, legendele sunt în română.
 
+Acestea sunt cele zece pe care le cară magazinul astăzi, în ordinea în care apar,
+cu legendele cu care au fost trimise (Submission 9, 2026-11-29).
+
 | Fișier                      | Legendă                                                                                                                           |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `01-dashboard-dark.png`     | Panoul principal: un rând îți spune dacă ceva are nevoie de atenție, deasupra graficelor pentru procesor, memorie, disc și rețea. |
@@ -108,23 +111,18 @@ aplicația din capturi este în engleză, legendele sunt în română.
 | `04-performance-dark.png`   | Grafice în timp real pentru procesor, memorie, placa video, fiecare unitate și placă de rețea.                                    |
 | `05-storage-dark.png`       | Vezi ca hartă ce ocupă o unitate, apoi curăță în siguranță prin Coșul de reciclare.                                               |
 | `06-remote-access-dark.png` | Opțional: asociezi telefonul cu un cod QR și urmărești calculatorul din rețeaua de acasă.                                         |
+| `07-widgets-dark.png`       | Opțional: pune pe desktop citirile care te interesează, de la procesor la spațiul pe disc.                                        |
 | `01-dashboard-light.png`    | Același panou, în tema deschisă.                                                                                                  |
 | `02-diagnosis-light.png`    | Un verdict pe înțeles, în tema deschisă.                                                                                          |
 | `03-processes-light.png`    | Procese cu pictograme și totaluri, în tema deschisă.                                                                              |
-| `04-performance-light.png`  | Graficele de performanță, în tema deschisă.                                                                                       |
 
-`07-widgets-dark.png` și `07-widgets-light.png` sunt ecranul despre care este
-vorba versiunea 1.6.0: widgeturile, care nu apăreau deloc în cele zece imagini
-încărcate la prima trimitere (S26-68). Parcurgerea le produce la final, ca să
-poată fi adăugate fără să schimbe numerotarea de mai sus.
-
-Partner Center acceptă zece capturi pentru desktop, iar parcurgerea produce acum
-paisprezece fișiere: șase întunecate, șase deschise și perechea de widgeturi.
-Zece se încarcă. Capturile cu spațiul de stocare și cu accesul de la distanță în
-tema deschisă stau în folder pentru site, dar nu se încarcă, ceea ce lasă
-`04-performance-light.png` ca fișierul care iese, ca să intre widgeturile
-întunecate: varianta întunecată de performanță arată deja aceleași grafice, în
-timp ce ecranul cu widgeturi nu apare nicăieri altundeva.
+Parcurgerea produce paisprezece fișiere: șase întunecate, șase deschise și
+perechea de widgeturi. Partner Center acceptă zece, deci patru rămân pe dinafară.
+Cele două capturi deschise care arată un ecran pe care setul întunecat îl arată
+deja - spațiul de stocare și accesul de la distanță - plus
+`04-performance-light.png` sunt cele care nu intră, ceea ce face loc widgeturilor:
+varianta întunecată de performanță cară aceleași grafice, iar ecranul cu
+widgeturi nu apărea nicăieri în set înainte de această trimitere.
 
 ## Politica de confidențialitate
 

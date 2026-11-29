@@ -101,6 +101,9 @@ Upload in this order from `screenshots/`. Dark first; the light set follows so
 people on a light Windows theme see themselves too. Real captures of the
 release build on a clean machine (`scripts/screenshots/run.ps1`).
 
+These are the ten the Store carries today, in the order they appear, with the
+captions they were submitted with (Submission 9, 2026-11-29).
+
 | File                        | Caption                                                                                                                         |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `01-dashboard-dark.png`     | The dashboard: one line tells you whether anything needs your attention, above live processor, memory, disk and network charts. |
@@ -109,22 +112,17 @@ release build on a clean machine (`scripts/screenshots/run.ps1`).
 | `04-performance-dark.png`   | Live graphs for the processor, memory, graphics card, every drive and network adapter.                                          |
 | `05-storage-dark.png`       | See what fills a drive as a map, then clean up safely through the Recycle Bin.                                                  |
 | `06-remote-access-dark.png` | Optional: pair your phone with a QR code and watch this PC on your home network.                                                |
+| `07-widgets-dark.png`       | Optional: put the readings you care about on your desktop, from processor load to disk space.                                   |
 | `01-dashboard-light.png`    | The same dashboard in the light theme.                                                                                          |
 | `02-diagnosis-light.png`    | A plain-language verdict, in the light theme.                                                                                   |
 | `03-processes-light.png`    | Processes with icons and totals, in the light theme.                                                                            |
-| `04-performance-light.png`  | Performance graphs, in the light theme.                                                                                         |
 
-`07-widgets-dark.png` and `07-widgets-light.png` are the screen 1.6.0 is about:
-the widgets, which the ten images uploaded with the first submission did not
-show at all (S26-68). The capture run produces them last so they can be dropped
-in without disturbing the numbering above.
-
-Partner Center allows ten desktop screenshots and the walk now produces fourteen
-files: six dark, six light, and the widget pair. Ten are uploaded. The light
-storage and remote access captures are in the folder for the website but not
-uploaded, which leaves `04-performance-light.png` as the one to leave out so the
-dark widgets can go in: the dark performance capture already shows the same
-charts, whereas the widget screen appears nowhere else in the set.
+The walk produces fourteen files: six dark, six light and the widget pair.
+Partner Center allows ten, so four stay behind. The two light captures that show
+a screen the dark set already shows - storage and remote access - and
+`04-performance-light.png` are the ones that do not make it, which is what makes
+room for the widgets: the dark performance capture carries the same charts, and
+the widget screen appeared nowhere else in the set before this submission.
 
 ## Category
 
