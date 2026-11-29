@@ -14,6 +14,14 @@ on:
     paths:
       - 'apps/ios/Vitals/**'
       - 'apps/ios/VitalsWatch/**'
+      # The widget is part of what these screenshots have to show, and a change
+      # to it in November 2026 (the App Store asked for more widget feature) did
+      # not re-run them, because neither the widget nor the shared model was in
+      # this list. The widget target is the folder, so a new file there is
+      # picked up without touching project.yml.
+      - 'apps/ios/VitalsWidget/**'
+      - 'apps/ios/VitalsWatchWidget/**'
+      - 'apps/ios/VitalsCore/**'
       - 'apps/ios/scripts/screenshots.sh'
       - '.github/workflows/ios-screenshots.yml'
 
