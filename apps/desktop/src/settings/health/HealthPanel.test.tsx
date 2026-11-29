@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initI18n } from '@vitals/i18n';
@@ -8,6 +8,14 @@ import { fakeHealthApi } from '../../features/health/fixtures.test-utils';
 import { useNavVisibility } from '../../shell/navigation';
 import { registerShellStrings } from '../../shell/strings';
 import { HealthPanel } from './HealthPanel';
+
+/**
+ * The browser hand-off goes through Tauri's opener plugin, whose scope refuses
+ * an address it does not allow. Mocked so both answers can be exercised —
+ * including the refusal, which is the one that used to be invisible.
+ */
+const { openUrl } = vi.hoisted(() => ({ openUrl: vi.fn() }));
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl }));
 
 /**
  * A liveness bound for the waits that depend on the pairing poll, not a speed
@@ -33,6 +41,8 @@ const FAST_POLL = 20;
 beforeEach(async () => {
   await initI18n('en');
   registerShellStrings();
+  openUrl.mockReset();
+  openUrl.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -114,6 +124,37 @@ describe('HealthPanel', () => {
     expect(screen.queryByLabelText('Email')).toBeNull();
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
+
+  it('takes the user to their own Vatra in the browser, and asks for an address first', async () => {
+    render(<HealthPanel api={fakeHealthApi()} pollMs={FAST_POLL} />);
+    const address = await screen.findByLabelText('Vatra address');
+    const open = screen.getByRole('button', { name: 'Open Vatra in your browser' });
+
+    // Nothing to open yet, so the button is inert rather than opening a blank
+    // page or the app's own directory.
+    expect(open.hasAttribute('disabled')).toBe(true);
+
+    fireEvent.change(address, { target: { value: 'https://vatra.example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Vatra in your browser' }));
+
+    await waitFor(() => {
+      expect(openUrl).toHaveBeenCalledWith('https://vatra.example.com');
+    });
+  });
+
+  it('says so with the address when the browser refuses to open it, instead of doing nothing', async () => {
+    // The opener plugin's scope can refuse an address; that arrives as a
+    // rejected promise, and an unhandled one is a button that appears dead.
+    openUrl.mockRejectedValueOnce(new Error('url not allowed'));
+    render(<HealthPanel api={fakeHealthApi()} pollMs={FAST_POLL} />);
+    fireEvent.change(await screen.findByLabelText('Vatra address'), {
+      target: { value: 'https://vatra.example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Vatra in your browser' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('https://vatra.example.com');
   });
 
   it('disconnects only after a confirmation and hides the page again', async () => {

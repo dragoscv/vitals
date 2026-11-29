@@ -28,6 +28,24 @@ function defaultDeviceName(): string {
 }
 
 /**
+ * Opens an address in the user's default browser, which is where an account is
+ * approved. Nothing is ever typed into this window: the account's own page
+ * decides who gets what, and this only takes the user there.
+ *
+ * The failure is reported rather than swallowed — a silently dead button is
+ * indistinguishable from a button nobody pressed.
+ */
+async function openInBrowser(url: string, onFailed: (failed: boolean) => void): Promise<void> {
+  onFailed(false);
+  try {
+    const { openUrl } = await import('@tauri-apps/plugin-opener');
+    await openUrl(url);
+  } catch {
+    onFailed(true);
+  }
+}
+
+/**
  * "Show my health from Vatra on this computer."
  *
  * One way in: a four-digit code the owner approves in Vatra. The key that
@@ -54,6 +72,11 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
   const [base, setBase] = useState<string | null>(null);
   const [name, setName] = useState(defaultDeviceName);
   const [confirming, setConfirming] = useState(false);
+  // The opener plugin refuses an address outside its scope, and that refusal
+  // is a runtime error with no visible effect — the user presses the button and
+  // nothing happens. So it is caught and shown, with the address that could not
+  // be opened, rather than swallowed.
+  const [openFailed, setOpenFailed] = useState(false);
 
   const address = base ?? conn.status?.base ?? '';
   const failure =
@@ -151,10 +174,25 @@ export function HealthPanel({ api, pollMs }: HealthPanelProps = {}) {
                   >
                     {t('settings.pair')}
                   </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={address.trim() === ''}
+                    onClick={() => {
+                      void openInBrowser(address, setOpenFailed);
+                    }}
+                  >
+                    {t('settings.openInBrowser')}
+                  </Button>
                   <span className="text-2xs text-[var(--color-fg-muted)]">
                     {t('settings.pairHint')}
                   </span>
                 </div>
+                {openFailed && (
+                  <p role="alert" className="text-2xs text-[var(--color-danger-text)]">
+                    {t('settings.openFailed', { base: address })}
+                  </p>
+                )}
               </>
             ) : (
               <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--color-border-subtle)] p-3">

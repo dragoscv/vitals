@@ -101,6 +101,9 @@ const en = {
     deviceName: 'Name for this computer',
     pair: 'Pair with code',
     pairHint: 'You approve this computer in Vatra. No password needed.',
+    openInBrowser: 'Open Vatra in your browser',
+    openFailed:
+      'Vitals could not open {{base}} in your browser. Open it yourself and approve there.',
     codeTitle: 'Approve this code in Vatra',
     codeBody: 'In Vatra, open Notifications, then Paired devices, and approve the code below.',
     codeWaiting: 'Waiting for approval…',
@@ -218,6 +221,8 @@ const ro: typeof en = {
     deviceName: 'Numele acestui calculator',
     pair: 'Asociază cu un cod',
     pairHint: 'Aprobi acest calculator în Vatra. Nu e nevoie de parolă.',
+    openInBrowser: 'Deschide Vatra în browser',
+    openFailed: 'Vitals nu a putut deschide {{base}} în browser. Deschide-l tu și aprobă acolo.',
     codeTitle: 'Aprobă acest cod în Vatra',
     codeBody:
       'În Vatra, deschide Notificări, apoi Dispozitive asociate, și aprobă codul de mai jos.',

@@ -26,7 +26,10 @@
         { "url": "https://github.com/dragoscv/vitals*" },
         { "url": "https://auth.codwen.com/device*" },
         { "url": "https://auth.kodwen.com/device*" },
-        { "url": "https://auth.codai.ro/device*" }
+        { "url": "https://auth.codai.ro/device*" },
+        { "url": "https://*" },
+        { "url": "http://127.0.0.1*" },
+        { "url": "http://localhost*" }
       ]
     },
     "notification:default"

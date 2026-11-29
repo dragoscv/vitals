@@ -11,8 +11,14 @@ Source of truth: vmui `src/lib/health/me.ts` (`MeHealth`).
    Show the 4-digit `code`; the owner approves it in Vatra (Home -> Notifications -> Paired devices, or the toast).
 2. Poll `GET {base}/api/devices/pair?id=<id>` every 3 s (max 10 min) until `{"status": "approved"}`.
    `{"status": "rejected"}` or `"expired"`/404 ends the attempt. 429 = slow down.
-3. Alternative (instant): `POST` with `{"name", "platform", "email", "password"}` -> `{"id", "token", "status": "approved"}`; 401 = wrong credentials.
-   The password is sent once and never stored.
+3. Client-side, not on the wire: the address the user typed is opened in their
+   default browser with the opener plugin, so approval happens on Vatra's own
+   page. There is deliberately **no** alternative that posts an account and a
+   password from the client — an earlier `POST` with `{"email", "password"}`
+   was removed on 2026-11-29 along with its command, its API member and its
+   strings. An account secret must never be typed into a client window: it
+   makes the client a password field, puts the secret in the webview, and
+   teaches the habit for a system that never agreed to hold it.
 
 The token (`vmd_` + 32 base64url chars) is stored ONLY in the OS secret store
 (Windows Credential Manager target `vitals/vmui-health-token`, macOS/iOS
