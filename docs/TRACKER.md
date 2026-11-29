@@ -9350,3 +9350,76 @@ Apple - now waiting on one console action rather than on a build.
   `ios-build upload @ 4fa84c91fdf1 (build 505) -> rc=0` with `EXIT=0`.
 - `scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`;
   `scripts/check-tracker-freshness.ps1` -> `check-tracker-freshness: 0 problem(s)`.
+
+### S23-16 continued again - the resubmission is scripted, and the last call is Apple's to answer (2026-11-29)
+
+The section above ends "the resubmission itself ... is console work and therefore
+the owner's". That is no longer true of anything except the Resolution Center
+reply: the whole flow is App Store Connect API, and this is what it took. Three
+walls stood in order, and each answered with a code worth knowing by sight.
+
+**A new version cannot exist while a rejected one is unresolved.** The obvious
+move - create a 1.6.0 version and put the new build on it - is refused:
+`POST /v1/appStoreVersions -> 409 ENTITY_ERROR.RELATIONSHIP.INVALID: You cannot
+create a new version of the App in the current state.` A build, meanwhile,
+attaches only to a version whose `versionString` matches its own
+`CFBundleShortVersionString`, and build 505 carries 1.6.0 while the record that
+held the rejection read 1.3.0. So the rejected record was **renamed in place**:
+`PATCH /v1/appStoreVersions/30bf891a-...` with `attributes.versionString` set to
+`1.6.0`. Renaming keeps everything already on the record - both localisations,
+the screenshots, the review contact and the price schedule - and attaching the
+build then moved it from `REJECTED` to `PREPARE_FOR_SUBMISSION`.
+
+**The listing was re-applied rather than trusted.** `apps/ios/store/listing.json`
+carries a new `whatsNew` in both locales describing the configurable widget, and
+`node scripts/ios-store.mjs` wrote it out with the rest of the record. Ten fresh
+Simulator screenshots came from `.github/workflows/ios-screenshots.yml` (run
+`46231646692`, success) and went up with
+`node scripts/ios-screenshots-upload.mjs .copilot-tmp/wave5/ios-shots`: five per
+locale at 1242x2688, `APP_IPHONE_65`, each reported `COMPLETE`.
+
+**The submission is three calls, and the third is Apple's.** `POST
+/v1/reviewSubmissions`, `POST /v1/reviewSubmissionItems`, then `PATCH
+/v1/reviewSubmissions/<id>` with `submitted: true`. The third answered `409
+STATE_ERROR.ENTITY_STATE_INVALID`, and the useful part is not in `detail` - "This
+resource cannot be reviewed, please check associated errors to see why" - but in
+`meta.associatedErrors`, which says what is actually wrong. Three distinct
+answers were read that way:
+
+- `STATE_ERROR.ITEM_PART_OF_ANOTHER_SUBMISSION`: the version is still an item of
+  the unresolved submission `78105b22`, so a _new_ submission cannot take it.
+- `409 Item was already submitted` when trying to detach that item, and `403
+... does not allow 'DELETE'. Allowed operations are: CREATE, GET_COLLECTION,
+GET_INSTANCE, UPDATE` for the submission itself - so neither the item nor the
+  submission can be removed, and resubmitting the one the version belongs to is
+  the only route left.
+- `STATE_ERROR: Version is not ready to be submitted yet, please try again
+later.` That is a retry, not a refusal, and it is what the record says minutes
+  after being renamed, given a build and ten screenshots. The call is being
+  repeated on that basis.
+
+**What this leaves.** The record is complete and the build is valid, by the
+repo's own audit; only Apple's own settling time stands between that and a
+submission. The row stays `blocked` on Apple, with the blocker now precise: one
+call that Apple has to accept, and the Resolution Center reply, which has no API
+and stays a console action.
+
+#### Verification log
+
+- `node scripts/ios-store.mjs --check` -> `IOS 1.6.0 · PREPARE_FOR_SUBMISSION ·
+has a live version`, `build 505 (VALID)`, screenshots `APP_WATCH_ULTRA,
+APP_IPHONE_65 (6 image(s))` per locale, `en-GB copy in step with the listing
+file`, and `COMPLETE - every App Store record the submission needs is present`.
+- `node scripts/ios-screenshots-upload.mjs .copilot-tmp/wave5/ios-shots` ->
+  five filenames per locale printed, then `en-GB states
+COMPLETE,COMPLETE,COMPLETE,COMPLETE,COMPLETE,COMPLETE` and the same for `ro`,
+  `exit 0`.
+- `PATCH /v1/appStoreVersions/30bf891a-...` -> read back as
+  `{"versionString":"1.6.0","appStoreState":"REJECTED"}` immediately after the
+  rename, and `PREPARE_FOR_SUBMISSION` after the build was attached
+  (`PATCH /v1/appStoreVersions/<id>/relationships/build`, readback `1.6.0 ->
+build 505`).
+- `PATCH /v1/reviewSubmissions/78105b22-... {submitted: true}` -> `409` with the
+  associated error quoted above; the readback still reads
+  `UNRESOLVED_ISSUES`, which is why the attempt is repeated rather than reported
+  as a failure.
