@@ -363,6 +363,15 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/check-size.ps1 -SkipInstaller
 
+      # This job runs on every push; the Rust and drift jobs above do not, they
+      # are gated on `code` changing. A docs-only push that moves the tracker is
+      # therefore visible only here - and an open row rots with no other gate to
+      # notice it (S26-29 claimed a Store submission was "in certification"
+      # after the product was live). Reads files only, so it costs seconds.
+      - name: Tracker freshness
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/check-tracker-freshness.ps1
+
   # The Samsung TV app (`apps/tizen`). Until this job it was never compiled by
   # CI — only the desktop bundle was built — so a TypeScript error, a missing
   # locale key or a broken build in the TV app reached a release unnoticed.

@@ -9243,3 +9243,78 @@ blocked`.
 warning(s)`.
 - `git diff --unified=0 -- docs/tracker.csv` changes only the four edited rows
   (S24-07, S24-10, S24-16, S26-29).
+
+## The four open rows are accounted for, and a gate keeps them honest (2026-11-29)
+
+The reconciliation left four rows open - S26-40, S23-16, S24-07, S24-10 - and
+every one is an owner or Apple block, so no agent can close it. What an agent
+can do is make each cheap to finish the day the block lifts, and add the gate
+that would have caught the stale row the reconciliation found. Both were done
+here. None of the four statuses changed: none needed to.
+
+### The four runbooks
+
+Each is a file the owner (or whoever holds the console, the certificate or the
+hardware) can follow without reading the tracker first:
+
+- `docs/store/signpath-foundation-application.md` - the S26-40 pack: the two
+  routes, the project facts a reviewer asks for, the ready-to-paste application,
+  and what signing changes for users. Every value is traced to a file, and the
+  pack records the measured `NotSigned` on the published 1.6.0 installer.
+- `docs/store/app-review-reply-ios-1.3.0.md` - the S23-16 reply. It takes the
+  honest route: 1.3.0's CHANGELOG carries no `### Fixed` section, so the reply
+  does not claim bug fixes it does not have; it says the widget revision exists
+  and a follow-up build is coming. It states plainly that sending it neither
+  unlocks the disabled Resubmit nor clears the rejection.
+- `docs/store/demo-vmui-reviewer-account.md` - the S24-07 runbook: how the owner
+  stands up a publicly-reachable vmui, how the reviewer pairs and gets a
+  revocable token, the exact console selections to make, and how to revoke and
+  tear down afterwards. It names the one legal question (`LAWYER-CHECKLIST.md`
+  Q4) it does not answer.
+- `docs/store/mac-battery-capture.md` - the S24-10 recipe: which fields the
+  macOS sampler reads and which stay `None`, the one command that surfaces the
+  reading (`vitals info --json`), and what to paste back. It is marked EXPECTED,
+  not VERIFIED, because the only Mac the agent can reach (`vmui-mac`) has no
+  battery.
+
+### The gate
+
+`docs/tracker.csv` is the file of record for what is in flight, and an open row
+rots in silence: its `verification` field is its only age and nothing re-reads
+it. S26-29 is the case in point - it sat `in-progress` claiming the 1.6.0 Store
+submission was "in certification" after the product was already live.
+
+`scripts/check-tracker-freshness.ps1` is the gate. A CI gate cannot read a store
+console, so it catches only what is detectable offline, in two rules:
+
+- **freshness** - an open, not-yet-blocked row (`in-progress`/`todo`) must carry
+  an ISO date no older than 30 days (`-MaxAgeDays`);
+- **undated claim** - any open row (`in-progress`/`todo`/`blocked`) must carry an
+  ISO date at all, because a claim with no age can never go stale.
+
+`blocked` rows are exempt from freshness on purpose - they wait on a third party,
+and forcing a fresh date on them would only buy noise edits - but they must still
+be dated. `done`/`dropped` rows are never judged; their history is allowed to be
+old. The gate is a freshness proxy, not a substitute for looking at the store: it
+cannot see that S26-29 is done, only that a row has aged past the point where
+someone should have looked.
+
+`scripts/check-tracker-freshness.test.ps1` mutation-tests it: 14 assertions feed
+the gate fixtures and require each rule to go red, so neither rule is decorative.
+
+It is registered in `scripts/verify.ps1` (lane `checks`, name `tracker:
+freshness`), runs in the pre-commit hook when a tracker file is staged, and runs
+in the `frontend` CI job - the only job not gated on `code` changing, so the one
+that still runs for a docs-only push.
+
+### Verification log
+
+- `pwsh -NoProfile -File scripts/check-tracker-freshness.test.ps1` ->
+  `check-tracker-freshness.test: 14 passed, 0 failed`.
+- `pwsh -NoProfile -File scripts/check-tracker-freshness.ps1` ->
+  `check-tracker-freshness: 0 problem(s)`.
+- `pwsh -NoProfile -File scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`.
+- `pwsh -NoProfile -File scripts/check-drift.ps1` -> `drift: 0 failure(s), 0
+warning(s)`.
+- The only open rows are the four `blocked` ones, each naming its blocker and who
+  unblocks it; there are zero `in-progress` rows.

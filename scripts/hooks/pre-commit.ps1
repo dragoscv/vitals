@@ -126,6 +126,21 @@ if ($driftRelevant) {
     }
 }
 
+# ── Tracker freshness ──────────────────────────────────────────────────
+
+# An open tracker row rots: a date in `verification` is its only age, and
+# nothing re-reads it. This is the layer that runs on a DOCS-ONLY commit - the
+# Rust and drift jobs in CI are skipped when only prose and the tracker move -
+# which is exactly where a row ages. Two seconds, and only when a tracker file
+# is staged, so the hook stays inside its budget.
+$trackerRelevant = @($staged | Where-Object { $_ -eq 'docs/tracker.csv' -or $_ -eq 'docs/TRACKER.md' })
+if ($trackerRelevant) {
+    & pwsh -NoProfile -File scripts/check-tracker-freshness.ps1 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        $problems.Add("an open tracker row is undated or stale (run: pwsh -NoProfile -File scripts/check-tracker-freshness.ps1)")
+    }
+}
+
 # ── Android required features ──────────────────────────────────────────
 
 # A permission implies a hardware feature, and Play then hides the app from

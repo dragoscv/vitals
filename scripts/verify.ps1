@@ -280,6 +280,14 @@ $checks = @(
     # vocabulary); this owns the agreement between the two tracker files, which
     # nothing else reads. Both are file reads, so the fast lane still fails fast.
     @{ Name = 'tracker: conventions'; Script = 'pwsh -NoProfile -File scripts/check-tracker.ps1' }
+    # An open row rots silently: its `verification` field carries the only date
+    # that shows whether anyone has re-checked it. S26-29 sat `in-progress`
+    # claiming a Store submission was "in certification" after the product was
+    # already live, and no gate could notice. This reads only the part that is
+    # detectable offline - an open row must be dated, and fresh unless it is
+    # waiting on a third party (`blocked`) - so it is a freshness proxy, not a
+    # store read. Pure file reads, so the fast lane still fails fast.
+    @{ Name = 'tracker: freshness'; Script = 'pwsh -NoProfile -File scripts/check-tracker-freshness.ps1' }
     # The Apple listings are held one version behind on purpose; a ripple pass
     # that moves them would advertise a version App Store Connect is not
     # reviewing. Pure file reads, so it costs the fast lane nothing.
