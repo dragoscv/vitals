@@ -9543,3 +9543,38 @@ then be muted. Four renders per cycle fails it at 401 ms.
 - Cloud, `ws-vitals-win`: `cargo clippy -p vitals-desktop --all-targets -- -D warnings`
   -> exit 0; `cargo test -p vitals-desktop prereq` -> 10 passed, 0 failed.
 - Every mutation the writers ran was caught; the four are named in the CSV row.
+
+## The credential path leaves the mobile apps
+
+The desktop app stopped asking for an account and a password; Android and iOS
+still did. Both carried a second implementation: a `signIn` on the client, two
+optional members on the same pair request the code path uses, a form, and its
+own strings. Removing the form alone would have left four ways to send a
+credential compiled into the apps.
+
+What made it safe was that the pairing path never needed any of it: the request
+body is built in one place with a name and a platform, and the health read maps
+its own 401 to `signedOut`, so `wrongCredentials` had exactly one producer —
+`signIn`, which is gone.
+
+Android keeps one string, renamed: `health_wrong_credentials` promised a wrong
+password, and `signedOut` is still a real answer, so it is now `health_refused`
+with honest wording. Because the iOS catalog is generated from the Android
+values, that one rename moved both platforms.
+
+### Verification log
+
+- `gradlew :core:compileDebugKotlin :app:compilePlayDebugKotlin
+:core:testDebugUnitTest --tests HealthClientTest` -> `BUILD SUCCESSFUL in 1m 27s`.
+  The first attempt failed only because `:app:compileDebugKotlin` is ambiguous
+  across the `play` and `github` flavours.
+- `node scripts/ios-strings.mjs` -> `wrote 538 keys`, which is what removes the
+  five credential keys from `Localizable.xcstrings`.
+- `scripts/check-drift.ps1` -> 0 failures, 0 warnings, including its iOS leg.
+- A scan for `wrongCredentials`, `signIn`, `signingIn` and the five key names
+  returns nothing but one explanatory comment.
+- NOT RUN: the Swift build and its tests. They need macOS, which neither this
+  workstation nor a devcloud workspace is. `apps/ios/scripts/build.sh test` is
+  the command; the repository runs it on a macOS runner on push. What is
+  verified is that the references are gone and the request shapes are single
+  sourced — not that a Swift compiler has agreed.
