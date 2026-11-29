@@ -9714,3 +9714,38 @@ writing anything.
   suite ambiguous. The role fix was attempted; it is preserved in a stash, and
   its cause is not yet understood, because the gate test also fails on the
   unmodified tree when `src/onboarding` runs on its own.
+
+### S27 - the overlay wave: what is agreed, and what is forbidden
+
+Delivered: multi-monitor placement, duplication onto the next screen, and a
+name per widget so several of the same kind can be told apart. Agreed with
+the owner on 2026-11-29 and not yet built: configurable metrics per widget,
+a right-click menu on the overlay itself, skins and appearance, a global
+show/hide toggle, sparklines, grid alignment, bulk changes by kind, and
+export/import of the arrangement.
+
+Forbidden, and the reason is a product rule rather than effort: NPU, FPS and
+input lag have no measurable source. ADR-0032 rejected input lag as
+unmeasurable, and a reading with no source could only be rendered as a zero -
+which is the one thing this app must never do with a number it does not have.
+
+### Fans - the programme, and why actuation comes last
+
+Requested on 2026-11-29. What already exists in this tree: `FanMetrics` in
+`vitals-core` (header name and rpm) is already carried in every frame, so the
+readings need no new sampler; `Capability::FanControl` already exists, with a
+"not supported on this platform" reason for the platforms that lack it; and
+the privileged path is already built and shipped - `vitals-sensors.exe`, run
+as SYSTEM, with its PawnIO modules embedded (ADR-0034).
+
+The order is forced by safety, not by size. On the owner's machine the header
+named System 4 Pump drives the CPU pump: a wrong curve there is not a noisy
+fan, it is a machine that throttles or stops. So the programme is: (1) read
+every header and show it; (2) let the user name each one and map it to a
+temperature sensor, with manual correction; (3) store several named profiles
+and apply one by hand; (4) automation; (5) an AI proposal that must be
+accepted before anything is written; (6) benchmarks.
+
+The benchmarks run on this machine as it is being used, on purpose: the owner
+asked for exactly that, because a curve tuned on an idle machine is tuned for
+a machine nobody is using.
