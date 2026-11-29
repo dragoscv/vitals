@@ -437,6 +437,8 @@
     "offScreen": "Not on screen",
     "position": "at {{x}}, {{y}}",
     "bringBack": "Show it again",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Gaming session",
     "moveMonitor": "Send to the next screen",
     "moveMonitorOne": "Only one screen is attached",
     "duplicate": "Duplicate",

@@ -82,6 +82,7 @@ function stored(
   return {
     id,
     kind,
+    title: null,
     size: 'small',
     style: 'plain',
     layout: kind === 'cpu' ? 'ring' : 'stack',

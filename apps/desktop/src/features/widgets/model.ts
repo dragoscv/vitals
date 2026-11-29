@@ -53,6 +53,20 @@ export type WidgetLayout = (typeof widgetLayouts)[number];
 export interface WidgetInstance {
   readonly id: string;
   readonly kind: WidgetKind;
+  /**
+   * What the user calls this widget, or `null` for the kind's own name.
+   *
+   * The kind is a fixed vocabulary, so two CPU widgets are indistinguishable in
+   * a list of rows; this is how someone tells "CPU" from "CPU, gaming session"
+   * once they have several. An empty string is normalised to `null` on read, so
+   * a hand-edited file holding `""` does not produce a blank heading.
+   *
+   * Optional in the type, and always written by `parseWidgets` and `addWidget`:
+   * every row this app produces has the key, while a hand-built record — a
+   * fixture, a row stored by an older build — may simply not mention it, and
+   * "absent" and "no name" mean the same thing to every reader.
+   */
+  readonly title?: string | null;
   readonly size: WidgetSize;
   readonly style: WidgetStyle;
   readonly layout: WidgetLayout;
@@ -202,6 +216,7 @@ export function addWidget(
     {
       id,
       kind,
+      title: null,
       size: 'small',
       style: 'plain',
       layout: defaultLayoutFor(kind),
@@ -259,6 +274,7 @@ export function sameWidget(a: WidgetInstance, b: WidgetInstance): boolean {
   return (
     a.id === b.id &&
     a.kind === b.kind &&
+    a.title === b.title &&
     a.size === b.size &&
     a.style === b.style &&
     a.layout === b.layout &&
@@ -402,6 +418,10 @@ export function parseWidgets(value: unknown): WidgetRegistry {
     widgets.push({
       id,
       kind,
+      title:
+        typeof record['title'] === 'string' && record['title'].trim() !== ''
+          ? record['title'].trim()
+          : null,
       size,
       style,
       layout,

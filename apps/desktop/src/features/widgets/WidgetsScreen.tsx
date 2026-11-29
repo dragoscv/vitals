@@ -32,6 +32,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   SegmentedControl,
   Switch,
   cn,
@@ -309,7 +310,7 @@ function WidgetCard({
       )}
     >
       <CardHeader>
-        <CardTitle>{t(`widgets.kind.${widget.kind}`)}</CardTitle>
+        <CardTitle>{widget.title ?? t(`widgets.kind.${widget.kind}`)}</CardTitle>
         <div className="flex items-center gap-3">
           {/* A widget can refuse to build (a window manager saying no), so the
               row says whether it is actually on screen rather than implying it. */}
@@ -395,6 +396,18 @@ function WidgetCard({
               </p>
             )}
 
+            <Input
+              label={t('widgets.nameLabel')}
+              value={widget.title ?? ''}
+              placeholder={t('widgets.namePlaceholder')}
+              // Empty is stored as "no name", not as an empty name: the kind's
+              // own label is what the row and the window title show, so clearing
+              // this field has to get back to it.
+              onChange={(event) => {
+                const next = event.target.value;
+                controller.update(widget.id, { title: next.trim() === '' ? null : next });
+              }}
+            />
             <Field label={t('widgets.size.label')}>
               <SegmentedControl
                 ariaLabel={t('widgets.size.label')}

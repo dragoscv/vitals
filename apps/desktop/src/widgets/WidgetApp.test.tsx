@@ -37,6 +37,7 @@ beforeEach(async () => {
 const SPEC: WidgetWindowSpec = {
   id: 'cpu-1',
   kind: 'cpu',
+  title: null,
   size: 'medium',
   style: 'glass',
   layout: 'stack',

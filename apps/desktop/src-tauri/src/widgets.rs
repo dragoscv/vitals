@@ -100,6 +100,14 @@ const EPSILON: f64 = 0.5;
 pub struct WidgetSpec {
     pub id: String,
     pub kind: String,
+    /// What the user calls this widget, or `None` for the kind's own name.
+    ///
+    /// Carried rather than resolved here: the host never renders it, and the
+    /// frontend is the side that knows which of several identical kinds a row
+    /// is. Serialised as `null` rather than omitted, for the same reason as
+    /// [`Self::remote_connection_id`] — the frontend's interface always
+    /// declares the key, and a key that sometimes vanishes reads as "unknown".
+    pub title: Option<String>,
     pub size: String,
     pub style: String,
     pub layout: String,
@@ -180,6 +188,7 @@ fn os_error(context: &str, error: &tauri::Error) -> CommandError {
 fn same(a: &WidgetSpec, b: &WidgetSpec) -> bool {
     a.id == b.id
         && a.kind == b.kind
+        && a.title == b.title
         && a.size == b.size
         && a.style == b.style
         && a.layout == b.layout
@@ -753,6 +762,9 @@ fn plan(
             wanted.push(WidgetSpec {
                 id: id.clone(),
                 kind: kind.as_str().to_owned(),
+                // A widget asked for from the CLI has whatever name the user
+                // gives it afterwards: nothing on the wire carries one.
+                title: None,
                 size: size.as_str().to_owned(),
                 // The rest of the defaults are the ones `addWidget` in
                 // `model.ts` gives a widget the settings screen creates: an
@@ -997,6 +1009,7 @@ mod tests {
         WidgetSpec {
             id: "w1".to_owned(),
             kind: "cpu".to_owned(),
+            title: None,
             size: "small".to_owned(),
             style: "glass".to_owned(),
             layout: "ring".to_owned(),
@@ -1045,6 +1058,7 @@ mod tests {
         let from_frontend: WidgetSpec = serde_json::from_value(json!({
             "id": "w1",
             "kind": "cpu",
+            "title": null,
             "size": "small",
             "style": "glass",
             "layout": "ring",

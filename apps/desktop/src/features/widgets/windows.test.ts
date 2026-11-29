@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultPosition, duplicateWidget, MAX_WIDGETS } from './model';
+import { defaultPosition, duplicateWidget, MAX_WIDGETS, parseWidgets, sameWidget } from './model';
 import {
   bringOnScreen,
   cascadeSlots,
@@ -229,5 +229,38 @@ describe('duplicateWidget', () => {
       id: `w${String(index)}`,
     }));
     expect(duplicateWidget(full, 'w0', { x: 0, y: 0 })).toBe(full);
+  });
+});
+
+describe('a widget name', () => {
+  const base = {
+    id: 'w1',
+    kind: 'cpu',
+    title: null,
+    size: 'small',
+    style: 'plain',
+    layout: 'stack',
+    opacity: 1,
+    alwaysOnTop: true,
+    clickThrough: false,
+    x: 0,
+    y: 0,
+    remoteConnectionId: null,
+  } as const;
+
+  it('keeps what the user typed and normalises a blank one to no name', () => {
+    const parsed = parseWidgets([
+      { ...base, title: 'Gaming session' },
+      { ...base, id: 'w2', title: '   ' },
+    ]);
+    expect(parsed[0]?.title).toBe('Gaming session');
+    // A hand-edited file holding whitespace must not produce a blank heading,
+    // which is why the parser normalises instead of trusting the stored value.
+    expect(parsed[1]?.title).toBeNull();
+  });
+
+  it('counts as a change, so a rename is written and pushed to the window', () => {
+    expect(sameWidget(base, { ...base, title: 'Gaming session' })).toBe(false);
+    expect(sameWidget(base, { ...base })).toBe(true);
   });
 });
