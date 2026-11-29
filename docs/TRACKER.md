@@ -9073,3 +9073,12 @@ A `Cancel certification` control is what makes the listing read-only; its absenc
 is the signal that an update can be started. And the check that matters before
 believing an upload worked is not the tile's caption - that comes from the
 listing payload - but the tile's image size plus a fresh load of the page.
+
+#### Published
+
+The submission passed certification later the same hour. The overview reads
+`Store presence (Submission 9: Last modified on 11/29/2026)` with the product
+currently available in the Microsoft Store, and the product release section is
+back to `Start update` - so the widget screenshot and its caption are live in both
+locales, and nothing is in certification. The row is closed on the thing it was
+about, not on the preparation for it.
