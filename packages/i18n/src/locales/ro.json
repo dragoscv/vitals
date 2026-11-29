@@ -441,6 +441,8 @@
     "offScreen": "Nu este pe ecran",
     "position": "la {{x}}, {{y}}",
     "bringBack": "Arată-l din nou",
+    "moveMonitor": "Trimite-l pe ecranul următor",
+    "moveMonitorOne": "Este atașat un singur ecran",
     "size": {
       "label": "Mărime",
       "small": "Mic",

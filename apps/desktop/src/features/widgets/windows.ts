@@ -372,6 +372,47 @@ export function bringOnScreen(rect: WidgetRect, screens: readonly ScreenRect[]):
   return Object.is(x, rect.x) && Object.is(y, rect.y) ? rect : { x, y };
 }
 
+/**
+ * Where a widget goes when the user sends it to its next monitor, or `null`
+ * when there is nowhere to send it.
+ *
+ * Cycled, not indexed by a stored monitor id: "another monitor" is a direction
+ * the user asks for now, and the arrangement can change between two clicks, so
+ * a stored index would eventually point at a screen that no longer exists. The
+ * order is the host's own, which is stable for as long as the arrangement is.
+ *
+ * The widget keeps its offset within the screen it is on, so a corner widget
+ * lands in the corresponding corner. That offset is clamped into the target's
+ * work area, and a widget larger than the target screen is pinned to the work
+ * area's top-left rather than pushed off the edge — the same rule, and the same
+ * reason, as `bringOnScreen`.
+ *
+ * `null` covers both "one screen, so there is no next one" and "this rect is on
+ * none of them", and it is what lets the caller offer the action only when it
+ * would do something.
+ */
+export function positionOnNextScreen(
+  rect: WidgetRect,
+  screens: readonly ScreenRect[],
+): WidgetPoint | null {
+  if (screens.length < 2) return null;
+
+  const home = screenFor(rect, screens);
+  if (home === null) return null;
+
+  // `indexOf` on the object the loop above returned, not on a copy: the
+  // screens are the caller's own array elements, so identity holds.
+  const at = screens.indexOf(home);
+  const target = screens[(at + 1) % screens.length];
+  if (target === undefined) return null;
+
+  const maxX = target.x + target.width - rect.width;
+  const maxY = target.y + target.height - rect.height;
+  const x = maxX < target.x ? target.x : clamp(target.x + (rect.x - home.x), target.x, maxX);
+  const y = maxY < target.y ? target.y : clamp(target.y + (rect.y - home.y), target.y, maxY);
+  return { x, y };
+}
+
 /** A source of the screens a widget may be brought back onto. */
 export interface ScreenSource {
   screens(): Promise<readonly ScreenRect[]>;

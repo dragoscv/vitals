@@ -7,6 +7,7 @@ import {
   createScreenSource,
   GRID_STEP,
   nextCascadePosition,
+  positionOnNextScreen,
   readScreens,
   snapToGrid,
   type ScreenRect,
@@ -164,5 +165,32 @@ describe('learning the screens this machine has', () => {
     const source = createScreenSource(() => Promise.resolve([LAPTOP]));
 
     await expect(source.screens()).resolves.toEqual([LAPTOP]);
+  });
+});
+
+describe('positionOnNextScreen', () => {
+  const LEFT: ScreenRect = { x: 0, y: 0, width: 1920, height: 1040 };
+  const RIGHT: ScreenRect = { x: 1920, y: 0, width: 1920, height: 1040 };
+  const CRAMPED: ScreenRect = { x: 1920, y: 0, width: 200, height: 150 };
+
+  const widget = (x: number, y: number): WidgetRect => ({ x, y, width: 280, height: 170 });
+
+  it('keeps where the widget sat on its screen, relative to the next one', () => {
+    expect(positionOnNextScreen(widget(100, 60), [LEFT, RIGHT])).toEqual({ x: 2020, y: 60 });
+  });
+
+  it('wraps from the last screen to the first, so the action never dead-ends', () => {
+    expect(positionOnNextScreen(widget(2020, 60), [LEFT, RIGHT])).toEqual({ x: 100, y: 60 });
+  });
+
+  it('answers null when one screen is all there is, rather than moving it nowhere', () => {
+    expect(positionOnNextScreen(widget(100, 60), [LEFT])).toBeNull();
+  });
+
+  it('pins a widget too big for the target screen to its corner, not off its edge', () => {
+    // The bug this pins: without the "max is behind the origin" branch the
+    // clamp would produce a negative offset and the widget would land outside
+    // the smaller screen, exactly where the user cannot reach it.
+    expect(positionOnNextScreen(widget(100, 60), [LEFT, CRAMPED])).toEqual({ x: 1920, y: 0 });
   });
 });

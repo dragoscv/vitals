@@ -437,6 +437,8 @@
     "offScreen": "Not on screen",
     "position": "at {{x}}, {{y}}",
     "bringBack": "Show it again",
+    "moveMonitor": "Send to the next screen",
+    "moveMonitorOne": "Only one screen is attached",
     "size": {
       "label": "Size",
       "small": "Small",

@@ -49,6 +49,7 @@ import { MachinesPanel, useMachines, type MachineEntry } from './MachinesPanel';
 import {
   MAX_WIDGETS,
   MIN_OPACITY,
+  geometryFor,
   layoutsFor,
   widgetSizes,
   widgetStyles,
@@ -56,7 +57,13 @@ import {
 } from './model';
 import { useRemoteWidgetInput } from './remote';
 import { useWidgets, type WidgetController } from './store';
-import { tauriWidgetBridge, type ScreenSource, type WidgetBridge } from './windows';
+import {
+  positionOnNextScreen,
+  readScreens,
+  tauriWidgetBridge,
+  type ScreenSource,
+  type WidgetBridge,
+} from './windows';
 import { WidgetGallery } from './WidgetGallery';
 import { WidgetPreview } from './WidgetPreview';
 
@@ -244,6 +251,38 @@ function WidgetCard({
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(true);
 
+  // How many screens this machine has, so the button can say when it would do
+  // nothing instead of being a control that quietly fails. Read once per card
+  // and not polled: the arrangement changes when the user changes it, and the
+  // next render after that reads it again.
+  const [screenCount, setScreenCount] = useState(1);
+  useEffect(() => {
+    let live = true;
+    void readScreens().then((screens) => {
+      if (live) setScreenCount(screens.length);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  /**
+   * Sends this widget to its next screen.
+   *
+   * The screens are read at the moment of the click rather than reused from the
+   * count above: the arrangement may have changed since that read, and placing a
+   * window from a stale arrangement is how it ends up somewhere the user cannot
+   * see it. A `null` answer means there is nowhere to send it, which the button
+   * already says by being disabled.
+   */
+  const sendToNextScreen = useCallback(async () => {
+    const screens = await readScreens();
+    const { width, height } = geometryFor(widget.size);
+    const target = positionOnNextScreen({ x: widget.x, y: widget.y, width, height }, screens);
+    if (target === null) return;
+    controller.update(widget.id, target);
+  }, [controller, widget.id, widget.size, widget.x, widget.y]);
+
   // Hook order is the reason this is called even for a local widget: the
   // `null` case is the hook's own "show this machine" branch, which issues
   // nothing and keeps no traces, so the call costs a render and no request.
@@ -280,6 +319,17 @@ function WidgetCard({
           <span className="font-mono text-xs text-[var(--color-fg-muted)]">
             {t('widgets.position', { x: Math.round(widget.x), y: Math.round(widget.y) })}
           </span>
+          {/* The widget's own window owns its position, so this is the one
+              control here that moves it without the user dragging it. */}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={screenCount < 2}
+            title={screenCount < 2 ? t('widgets.moveMonitorOne') : t('widgets.moveMonitor')}
+            onClick={() => void sendToNextScreen()}
+          >
+            {t('widgets.moveMonitor')}
+          </Button>
         </div>
       </CardHeader>
 
