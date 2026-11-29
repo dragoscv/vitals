@@ -553,14 +553,24 @@ jobs:
   # but wall-clock time: the installer build proves something the tests do
   # not (it bundles, it fits the budget), and on a red run the other jobs
   # already say so.
-  # Pushes only. On a pull request every Rust job above already compiles
-  # the same crates, and the release workflow bundles what actually ships.
-  # This was the largest line in October: 196 of 800 job-minutes, mostly
-  # spent on dependabot pull requests.
+  # Never on a pull request: every Rust job above already compiles the same
+  # crates, and the release workflow bundles what actually ships. This was the
+  # largest line in October — 196 of 800 job-minutes, mostly spent on dependabot
+  # pull requests — so the gate is about the automatic path, not about the job.
+  #
+  # A manual dispatch is included on purpose, and it was in fact the intent all
+  # along: the `changes` job above forces `code` to true on `workflow_dispatch`
+  # precisely so a Run workflow "exercise[s] everything that a quiet week might
+  # have broken". Gating this job on the event name alone contradicted that, and
+  # left the one on-demand route producing no installer and no size measurement
+  # — the two things a release needs before it tags (2026-11-29). It cannot cost
+  # anything by accident: a bot cannot press Run workflow.
   build:
     name: Build installer
     needs: changes
-    if: needs.changes.outputs.code == 'true' && github.event_name == 'push'
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
