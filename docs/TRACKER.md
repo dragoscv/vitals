@@ -9168,3 +9168,78 @@ family that shows all of them at once with the process count and the uptime.
   do not exist on Windows, so neither the widget target nor the tests can be
   compiled on this machine. The build and the resubmission run on the macOS
   guest, which is the next step rather than a step taken here.
+
+### The tracker reconciled against the live stores: S26-29 and S24-16 closed, S24-07 and S24-10 restated as blocked (2026-11-29)
+
+Six rows were still open or claimed to be. Each was checked against the repository
+and, where the claim was about a store, against the live console; each now either
+matches reality or names its blocker and who unblocks it.
+
+#### S26-29 - closed: the 1.6.0 submission passed certification and the product is live
+
+The row still read `Product update: In certification (Submission 8 ...)` and `the
+live Store presence is still Submission 7`. Read live in the integrated browser on
+the Partner Center overview for product `9P95RK5VMGPJ`:
+
+- the banner reads `Congrats! Your product is now updated.` and `Your latest
+product is now available on Microsoft Store.`
+- the read-only Store presence section reads `Store presence (Submission 9: Last
+modified on 11/29/2026)`.
+- the availability block reads `Your product is currently available in the
+Microsoft Store ...`.
+- the Product release section offers `Start update` and **no** `Cancel
+certification`, which is the signal that nothing is in certification.
+
+`gh run list --repo dragoscv/vitals --limit 8` shows the MSIX run `46182616973`
+`success`, the run that built the 1.6.0 packages this submission carried. The
+`S26-68 closed` section above records the same from the console side (Submission 8
+left certification, Submission 9 became the presence). Status `in-progress` ->
+`done`.
+
+#### S24-16 - closed: every item it listed as open is closed in its own text
+
+Checked item by item against the markers already inside the row: the vivobook
+install half (`VIVOBOOK INSTALL HALF DONE 2026-11-19`), the screenshots half (six
+PNGs in `gs://dragos-devcloud-devcloud-jobs/shots/20261119-vivobook-130/`) and
+the video capture (`Vitals-walk.mp4`), the workstation reinstall and its residue
+(`RESIDUE GONE, verified 2026-11-27`, and `UPDATE 2026-11-27`), the phone and TV
+pairing (`PHONE AND TV PAIRING DONE 2026-11-29`, closed by
+`docs/tv-pairing-proof-2026-11-29.md`), the desktop screen walk (`SCREEN WALK DONE
+2026-11-29`, `scripts/screenshots/run.ps1 -Upload` on ws-vitals-win, job
+`20261129-005056-8c30a5` exit 0, 76 files listed back from the bucket) and the
+mobile page in a browser (`MOBILE PAGE IN A BROWSER VERIFIED` and `PHONE BROWSER
+VERIFIED 2026-11-29`). S21-08 and S24-12, which supplied the network-broken probe,
+are both `done`. Status `in-progress` -> `done`.
+
+#### S24-07 and S24-10 - restated as blocked: nothing in this repository can advance them
+
+S24-07's file-side work is finished; the only work left is the owner signed into
+the consoles (Play Data safety + Health apps declarations, the App Store App
+Privacy answers, and a demo vmui address and account a reviewer can use - a server
+the owner runs). S24-10's iPhone half is done and its Mac half is written
+(`crates/vitals-macos/src/power.rs`, 11 unit tests, compiled and run by CI run
+`46065172038` on `9f94eef`); the one item left, numbers from a Mac that has a
+battery, cannot be produced on `vmui-mac`, which is a GCE guest with no battery.
+Both statuses `in-progress` -> `blocked`.
+
+#### S26-40 and S23-16 - unchanged: their status already matches reality
+
+S26-40 is `blocked` on a commercial OV/EV certificate or a SignPath Foundation
+signature, with the unsigned claim measured off the published 1.6.0 artefacts
+(`Get-AuthenticodeSignature` reports `NotSigned`). S23-16 is `blocked` on Apple
+for two platforms; the App Store Connect console was read live and submission
+`78105b22` (iOS 1.3.0 (326), reviewed 2026-11-23 on an iPad Air 11-inch (M3))
+reads `Rejected - 4.4.0 Design: Extensions` with `There are insufficient features
+or functionality in your widgets` and the Resubmit button disabled. No change was
+needed.
+
+#### Verification log
+
+- `Import-Csv docs/tracker.csv` -> 383 rows; the six statuses read `S23-16
+blocked, S24-07 blocked, S24-10 blocked, S24-16 done, S26-29 done, S26-40
+blocked`.
+- `pwsh -NoProfile -File scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`.
+- `pwsh -NoProfile -File scripts/check-drift.ps1` -> `drift: 0 failure(s), 0
+warning(s)`.
+- `git diff --unified=0 -- docs/tracker.csv` changes only the four edited rows
+  (S24-07, S24-10, S24-16, S26-29).
