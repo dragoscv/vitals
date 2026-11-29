@@ -38,7 +38,12 @@ struct PcEntity: AppEntity, Identifiable {
         TypeDisplayRepresentation(name: LocalizedStringResource("widget_pc_name"))
     }
 
-    static var defaultQuery = PcQuery()
+    // `let`, not `var`: Swift 6 strict concurrency refuses stored static state
+    // that can change. The unsigned iPhone build in CI failed on this line and
+    // the two below it (2026-11-29), while a computed `static var` like the
+    // display representations above is fine. Every one of these is a get-only
+    // protocol requirement, so a constant satisfies it.
+    static let defaultQuery = PcQuery()
 
     let id: String
     let label: String
@@ -69,8 +74,8 @@ struct PcQuery: EntityQuery {
 }
 
 struct VitalsWidgetIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "widget_title"
-    static var description = IntentDescription("widget_description")
+    static let title: LocalizedStringResource = "widget_title"
+    static let description = IntentDescription("widget_description")
 
     @Parameter(title: LocalizedStringResource("widget_pc_name"))
     var pc: PcEntity?
