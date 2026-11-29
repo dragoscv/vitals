@@ -7,6 +7,16 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `vitals serve` no longer prints a pairing URL for a page it does not have.
+  Its start-up notes carried the desktop's `http://<ip>:<port>/mobile.html#t=…`
+  link, and a browser that followed one got `404 no web app is bundled with
+this server` — the CLI embeds no web assets, only the desktop does. The notes
+  now give the address a device pairs against and say plainly that the mobile
+  page ships with the app, and `--json` reports `address` instead of a `url`
+  that could never resolve (measured on a phone, 2026-11-29).
+
 ### Security
 
 - Three Dependabot advisories in the lockfile are cleared by moving four direct

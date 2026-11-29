@@ -49,9 +49,30 @@ New-Item -ItemType Directory -Force $stage, $out | Out-Null
 # Everything in dist except a `.wgt` left there by an earlier run (-NoInstall
 # copies the package back beside the bundle): a previous package must not be
 # zipped into the next one, or the file would grow on every run.
-Get-ChildItem (Join-Path $dist '*') -Exclude '*.wgt' | ForEach-Object {
-    Copy-Item $_.FullName $stage -Recurse -Force
-}
+#
+# Enumerated by literal path and filtered in PowerShell, never by
+# `Get-ChildItem <dir>\* -Exclude`, which is what this did between 2026-11-17
+# and 2026-11-29 and what made the TV app a blank screen: with a wildcard path
+# and a filter, the enumeration returned `assets/index-*.js` - the file INSIDE
+# the directory - instead of the `assets` directory, so every item went to the
+# root of the stage. The package then had no `assets/`, `index.html` still asked
+# for `./assets/index-*.js`, and the TV answered
+# `net::ERR_ACCESS_DENIED file:///assets/index-*.js` while the packager and the
+# size both looked right. Measured on the Odyssey G8 on 2026-11-29; every form
+# that returns the directory (`-LiteralPath`, `<dir> -Exclude`, `-Depth 0`) is
+# fine, and `scripts/check-tizen-package.ps1` now fails before an install can.
+Get-ChildItem -LiteralPath $dist |
+    Where-Object { $_.Extension -ne '.wgt' } |
+    ForEach-Object {
+    $target = if ($_.PSIsContainer) { Join-Path $stage $_.Name } else { $stage }
+    Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+    }
+
+# A package is a filesystem the page navigates, so every file the page names
+# has to be at the path it names. Nothing else checks this: the failure is a
+# blank screen on a TV, and the Tizen packager reports success either way.
+& pwsh -NoProfile -File (Join-Path $PSScriptRoot 'check-tizen-package.ps1') -Root $stage *>> $Log
+if ($LASTEXITCODE -ne 0) { Say 'the staged package does not resolve its own page — see the log'; exit 3 }
 
 & $tz package -t wgt -s $CertProfile -o $out -- $stage *>> $Log
 # The CLI prints the output path as it finishes writing, and the file can

@@ -123,6 +123,14 @@ no inbound rule for the binary — the usual reason a printed URL (or the QR
 code) cannot be reached from another device — and prints the exact
 `New-NetFirewallRule` command to fix it.
 
+`/mobile.html` is part of the **desktop** build: the app embeds its webview's
+files and serves them from this same router. The `vitals` binary embeds none,
+so a headless `vitals serve` answers that path with `404 no web app is bundled
+with this server` and its start-up notes give the address instead of a QR
+link. Pair a device against it with **address + token** — that is what the
+phone app asks for under _Add PC → Type it in_, and it is the whole of what a
+headless server can offer. `/metrics` and `/mcp` are the other two ways in.
+
 Below, `$T` is your token and `$V` is the base URL. In PowerShell:
 
 ```powershell

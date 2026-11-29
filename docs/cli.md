@@ -160,13 +160,21 @@ With `--json`, the first line on stdout is a single JSON object:
   "scope": "read",
   "token": "…",
   "generated": true,
-  "url": "http://192.168.1.20:7331/mobile.html#token=…",
+  "address": "http://192.168.1.20:7331",
   "pairingCode": "ABCDEF"
 }
 ```
 
-`url` is `null` when no LAN interface was found. `token` is included so a
+`address` is `null` when no LAN interface was found. `token` is included so a
 script that let the server generate one can still learn it.
+
+There is deliberately **no web page**. The desktop embeds its webview's files
+and serves them from the same router, so a phone can open
+`http://<address>/mobile.html#t=<token>`; the `vitals` binary holds no files,
+so that path is a `404` here. A device pairs with this server by giving the
+**address and the token** — which is what the phone app asks for, under
+_Add PC → Type it in_. `/metrics` and `/mcp` are the other two ways in, and
+start-up prints both with the address it chose.
 
 ### `vitals completions <shell>`
 

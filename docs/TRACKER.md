@@ -8886,3 +8886,80 @@ plain text on disk. Both are fixed at the source.
 - Signed release build: `Vitals_0.9.0-beta.1_x64-setup.exe` 4.28 MB (budget
   4.55 MB) plus `.sig`; payload unpacks in 387 ms to 12.05 MB.
 - Site: 25 pages built; /privacy/, /terms/, /ro/privacy/, /ro/terms/ present.
+
+### S26-71 - the headless server advertised a pairing URL for a page it does not ship (2026-11-29)
+
+The CLI printed a pairing URL and its `--json` reported one, and both pointed at
+`/mobile.html`, which this binary does not have. The desktop embeds its webview's
+files and hands them to the same router; the CLI passes `assets: None`, so the
+router's fallback answers `404 no web app is bundled with this server`. The same
+URL is right in one build and dead in the other, and nothing said which.
+
+- The finding came off a physical phone rather than a test: the S25 Ultra loaded
+  the printed URL in Chrome, then in Samsung Internet, and got that 404 page -
+  after the native app had paired to the same server over the same address. The
+  server was fine; the link it advertised was not.
+- Fixed by telling the truth rather than by shipping the page. Embedding the
+  built frontend in a Rust crate would tie the binary's compile to the
+  JavaScript build order and duplicate what the installer already carries; a
+  phone reaches this server with an address and a token, which is what the
+  native app asks for under _Add PC, Type it in_.
+- `--json` now reports `address` instead of `url`. The dead field is gone
+  rather than renamed in place: a script reading it was reading a string it
+  could not fetch.
+- Both announce paths are one pure function now, so the wording is pinned by
+  unit tests that need no server.
+
+#### Verification log
+
+- Before: the phone's browser showed `no web app is bundled with this server`
+  for the URL the CLI had just printed.
+- The phone reached the same server from its own shell: `HTTP 200 bytes 14328`
+  for `/api/v1/summary`, a live keyframe.
+- Three unit tests added, one of them asserting the absence of `mobile.html` and
+  of `#t=` from the notes and the presence of the address, `/metrics` and
+  `/mcp`.
+
+### S26-72 - the packaged Tizen app lost its assets directory, and the TV was blank for twelve days (2026-11-29)
+
+The Odyssey G8 rendered nothing: the root element was empty and the console
+carried `net::ERR_ACCESS_DENIED file:///assets/index-BIsPVehH.js`, the one script
+the page names. The file was in the package - at the root, with no `assets`
+directory beside `index.html`.
+
+- The cause is one line of enumeration, changed on 2026-11-17 by `afabd24` to add
+  an `-Exclude` for a stale `.wgt`: `Get-ChildItem` on the dist wildcard with
+  `-Exclude` returns the file **inside** `assets/` instead of the directory, so
+  every item copied to the root of the staging tree. The form it replaced took a
+  path string and copied the tree correctly.
+- A probe on the same TV settled who was at fault: a package whose page loads
+  `./root.js` and `./assets/sub.js` ran both (`window.__marks` came back as
+  `inline, root, assets`). A packaged app may load from a subdirectory; the
+  flattening was ours.
+- `apps/tizen/scripts/check-tizen-package.ps1` is the gate that would have caught
+  it: every `src`/`href` the page names must exist at that relative path in the
+  staged tree, and the message names the file sitting at the package root when a
+  directory was flattened. `tv-deploy.ps1` runs it before packaging and refuses
+  (exit 3) rather than installing a broken package.
+- Nothing else could see it: the packager reported success, the size was `141401`
+  bytes against `141440` for the fixed package, and no gate ever read the
+  package's contents.
+
+#### Verification log
+
+- The failing app, read through the TV's own DevTools:
+  `{"ready":"complete","scripts":["file:///assets/index-BIsPVehH.js"],"root":0}`
+  and `LOG error Failed to load resource: net::ERR_ACCESS_DENIED`.
+- The packaged `.wgt` listing: `352455 index-BIsPVehH.js` at the root and no
+  `assets/` entry.
+- The staging tree the packager was handed, under `%TEMP%`, held
+  `index-BIsPVehH.js` and no `assets`.
+- The enumeration, five forms side by side: only the wildcard with `-Exclude`
+  returned `index-BIsPVehH.js` (`container=False`); `-LiteralPath`,
+  `dist -Exclude` and `-Depth 0` all returned `assets` (`container=True`).
+- The check, mutation-tested: passes on the built bundle
+  (`tizen package: the page resolves every file it names`, exit 0) and fails on a
+  flattened copy of the same bundle
+  (`MISSING ./assets/index-BIsPVehH.js ... it is at the package root`, exit 1).
+- After the fix, the same TV: `{"root":2885}`, no resource errors, and the app
+  paired through its six-digit code path and showed live metrics.

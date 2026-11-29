@@ -233,9 +233,25 @@ if (-not (Test-Path (Join-Path $distDir 'config.xml'))) {
 $stage = Join-Path $env:TEMP ('vitals-tizen-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $stageOut = "$stage-out"
 New-Item -ItemType Directory -Force $stage, $stageOut | Out-Null
-Get-ChildItem (Join-Path $distDir '*') -Exclude '*.wgt' | ForEach-Object {
-    Copy-Item $_.FullName $stage -Recurse -Force
-}
+# Enumerated by literal path and filtered here, never with
+# `Get-ChildItem <dist>\* -Exclude`: with a wildcard path and a filter that
+# returns the file INSIDE `assets/` rather than the directory, so every item
+# copied to the root of the stage and the package lost the directory. The page
+# then asked for `./assets/index-*.js`, the TV answered
+# `net::ERR_ACCESS_DENIED`, and the app was a blank screen while this script
+# reported success (S26-72, measured 2026-11-29).
+Get-ChildItem -LiteralPath $distDir |
+    Where-Object { $_.Extension -ne '.wgt' } |
+    ForEach-Object {
+        $target = if ($_.PSIsContainer) { Join-Path $stage $_.Name } else { $stage }
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+    }
+
+# The package is a filesystem the page navigates, so a file the page names has
+# to be where it names it. This is the check that makes the failure above
+# impossible to ship silently.
+& pwsh -NoProfile -File (Join-Path $PSScriptRoot '..\apps\tizen\scripts\check-tizen-package.ps1') -Root $stage
+if ($LASTEXITCODE -ne 0) { Fail 3 'the staged package does not resolve its own page' }
 
 Rule "signing (tizen package -s $CertProfile)"
 & $tizenBat package -t wgt -s $CertProfile -o $stageOut -- $stage

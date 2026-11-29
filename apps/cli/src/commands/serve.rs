@@ -4,8 +4,11 @@
 //! wanted. Same crate, same routes, same token rules as the desktop's
 //! Remote access; the only differences are that the token comes from the
 //! command line (or is generated and printed once) and there is no mobile
-//! page to serve — a phone pairs against the desktop build's `mobile.html`
-//! or scrapes `/metrics`.
+//! page to serve. The desktop embeds its webview's files and hands them to
+//! the same router; this binary holds none, so `/mobile.html` is a `404`
+//! here. A phone therefore pairs with an **address and a token** (the app
+//! asks for both, and it is what a headless server has), and the printed
+//! notes say so instead of advertising a page that does not exist.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -34,7 +37,7 @@ pub struct Options {
     /// Seconds between MQTT publishes; the crate's default when `None`.
     pub mqtt_interval: Option<u64>,
     /// Print a machine-readable description of the running server on stdout
-    /// (port, scope, token, LAN URL, pairing code) instead of leaving a
+    /// (port, scope, token, LAN address, pairing code) instead of leaving a
     /// script to scrape the human notes off stderr.
     pub json: bool,
 }
@@ -52,8 +55,11 @@ struct ServeInfo {
     scope: &'static str,
     token: String,
     generated: bool,
-    /// The LAN pairing URL, when an interface was found to build one from.
-    url: Option<String>,
+    /// The base URL a paired device talks to, when a LAN interface was
+    /// found. Deliberately not a pairing URL: the URL the desktop's QR
+    /// encodes points at its `mobile.html`, and this server has no web app,
+    /// so a script given that string fetched a `404` and read it as failure.
+    address: Option<String>,
     pairing_code: String,
 }
 
@@ -203,16 +209,16 @@ pub fn run(options: &Options) -> Result<()> {
             .with_context(|| format!("binding 0.0.0.0:{}", options.port))?;
         let port = handle.addr.port();
 
-        announce(port, &secret, generated.as_deref());
+        announce(port, generated.as_deref());
         if options.json {
             let info = ServeInfo {
                 port,
                 scope: "read",
                 token: secret.clone(),
                 generated: generated.is_some(),
-                url: vitals_server::interfaces()
+                address: vitals_server::interfaces()
                     .first()
-                    .map(|iface| vitals_server::pairing_url(iface.address, port, &secret)),
+                    .map(|iface| format!("http://{}:{port}", iface.address)),
                 pairing_code: code.code.clone(),
             };
             println!("{}", serde_json::to_string(&info)?);
@@ -270,33 +276,63 @@ fn sample_forever(frames: &FrameSource, alerts: &ServerLock<Vec<Alert>>) {
     }
 }
 
-fn announce(port: u16, secret: &str, generated: Option<&str>) {
-    eprintln!("serving on 0.0.0.0:{port}  scope: read");
+/// What start-up says on stderr, as lines rather than as prints.
+///
+/// Split out so the wording is testable without a running server. The lines
+/// carry a live token, so they are stderr and never `tracing`: a credential
+/// must not reach a log file.
+fn announce_lines(
+    port: u16,
+    generated: Option<&str>,
+    iface: Option<&vitals_server::Interface>,
+) -> Vec<String> {
+    let mut lines = vec![format!("serving on 0.0.0.0:{port}  scope: read")];
     if let Some(secret) = generated {
-        eprintln!("generated token (shown once, not stored): {secret}");
-        eprintln!("pass --token next time to keep the same pairing");
+        lines.push(format!(
+            "generated token (shown once, not stored): {secret}"
+        ));
+        lines.push("pass --token next time to keep the same pairing".to_owned());
     }
-    match vitals_server::interfaces().first() {
-        Some(iface) => {
-            eprintln!(
-                "pairing URL for {}: {}",
-                iface.name,
-                vitals_server::pairing_url(iface.address, port, secret)
-            );
-            eprintln!(
-                "Prometheus: curl -H 'Authorization: Bearer <token>' http://{}:{port}/metrics",
-                iface.address
-            );
-            // Named here because it is the one route a person cannot guess at:
-            // an agent's configuration wants the address, and the whole point
-            // of this server is that there is no desktop to read it from.
-            eprintln!(
-                "MCP for AI agents (read-only): POST http://{}:{port}/mcp with a Bearer token",
-                iface.address
-            );
-            warn_if_the_firewall_would_block(iface.address, port);
-        }
-        None => eprintln!("no LAN interface found; reachable on this machine only"),
+    let Some(iface) = iface else {
+        lines.push("no LAN interface found; reachable on this machine only".to_owned());
+        return lines;
+    };
+    // Not `pairing_url`: that one points at `/mobile.html`, which is the
+    // desktop's page. This binary ships no web app, so the URL the desktop
+    // advertises answers `404 no web app is bundled with this server` here —
+    // measured on a phone on 2026-11-29, after a headless server had printed
+    // exactly that link. Say what a caller can actually use instead.
+    lines.push(format!(
+        "pair this server from {}: http://{}:{port} with the token above",
+        iface.name, iface.address
+    ));
+    lines.push(
+        "  the mobile web page ships with the desktop app; this server has none, so \
+         /mobile.html is a 404"
+            .to_owned(),
+    );
+    lines.push(format!(
+        "Prometheus: curl -H 'Authorization: Bearer <token>' http://{}:{port}/metrics",
+        iface.address
+    ));
+    // Named here because it is the one route a person cannot guess at: an
+    // agent's configuration wants the address, and the whole point of this
+    // server is that there is no desktop to read it from.
+    lines.push(format!(
+        "MCP for AI agents (read-only): POST http://{}:{port}/mcp with a Bearer token",
+        iface.address
+    ));
+    lines
+}
+
+fn announce(port: u16, generated: Option<&str>) {
+    let interfaces = vitals_server::interfaces();
+    let iface = interfaces.first();
+    for line in announce_lines(port, generated, iface) {
+        eprintln!("{line}");
+    }
+    if let Some(iface) = iface {
+        warn_if_the_firewall_would_block(iface.address, port);
     }
 }
 
@@ -391,5 +427,79 @@ mod tests {
         // Never `Control`: `--control` is refused in `run` before a token is
         // ever minted, so no token this server hands out can kill a process.
         assert_eq!(set.scope_for(&secret), Some(Scope::Read));
+    }
+
+    fn iface() -> vitals_server::Interface {
+        vitals_server::Interface {
+            name: "Ethernet".to_owned(),
+            address: std::net::Ipv4Addr::new(192, 168, 1, 20),
+            score: 8,
+            virtualised: false,
+        }
+    }
+
+    #[test]
+    fn start_up_never_advertises_a_mobile_page_this_server_does_not_have() {
+        // The defect this pins, measured on a phone on 2026-11-29: the notes
+        // carried the desktop's pairing URL, and a browser that followed it
+        // got `404 no web app is bundled with this server`. A printed address
+        // is a promise; this binary cannot keep that one.
+        let lines = announce_lines(7331, Some("a-secret"), Some(&iface()));
+        let text = lines.join("\n");
+        // What a pairing URL IS: a URL with the token in its fragment. Asserting
+        // on the string `mobile.html` alone would also reject the line that
+        // explains the page is not here, which is the useful half of the fix.
+        assert!(
+            !text.contains("#t="),
+            "a pairing URL is the desktop's; here it would be dead: {text}"
+        );
+        for line in &lines {
+            assert!(
+                !(line.contains("http") && line.contains("mobile.html")),
+                "no line may advertise a URL to a page this server has not got: {line}"
+            );
+        }
+        // And the explanation, so a reader is not left to guess why the address
+        // is what they were given instead of a link.
+        assert!(
+            text.contains("/mobile.html is a 404"),
+            "the notes must say the page is not served here: {text}"
+        );
+        // The positive half: what a caller can really use.
+        assert!(
+            text.contains("http://192.168.1.20:7331"),
+            "the address a device pairs against must be printed: {text}"
+        );
+        assert!(
+            text.contains("/metrics") && text.contains("/mcp"),
+            "the two other ways in must still be named: {text}"
+        );
+        // Only a GENERATED token is echoed: one the caller passed on the
+        // command line is theirs already, and these notes are stderr.
+        let quiet = announce_lines(7331, None, Some(&iface())).join("\n");
+        assert!(
+            !quiet.contains("shown once"),
+            "no token line when no token was generated: {quiet}"
+        );
+        assert!(
+            quiet.contains("http://192.168.1.20:7331"),
+            "the address is printed either way: {quiet}"
+        );
+    }
+
+    #[test]
+    fn a_generated_token_is_still_printed_because_nothing_else_knows_it() {
+        let lines = announce_lines(7331, Some("printed-once"), Some(&iface()));
+        let text = lines.join("\n");
+        assert!(text.contains("printed-once"), "{text}");
+        assert!(text.contains("shown once"), "{text}");
+    }
+
+    #[test]
+    fn no_interface_still_says_where_the_server_is_reachable() {
+        let lines = announce_lines(7331, None, None);
+        let text = lines.join("\n");
+        assert!(text.contains("no LAN interface found"), "{text}");
+        assert!(!text.contains("http://"), "no address to promise: {text}");
     }
 }
