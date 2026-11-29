@@ -32,7 +32,13 @@
 
 use serde::Serialize;
 
-use crate::commands::{CommandError, CommandResult};
+use crate::commands::CommandError;
+
+/// `commands` keeps its own alias private — it is a shorthand inside that
+/// module, not part of its surface — so this module declares one of its own
+/// rather than reaching for a type it cannot see. The same shape, so an error
+/// from here reaches the webview indistinguishable from any other command's.
+type CommandResult<T> = std::result::Result<T, CommandError>;
 
 /// How long one loopback dial may take. A port on this machine either answers
 /// immediately or is not listening; a longer budget only makes the panel slow
@@ -205,7 +211,7 @@ pub async fn install_prerequisite(
             .map_err(|err| CommandError::Internal {
                 message: format!("the installer task failed: {err}"),
             })??;
-        std::thread::spawn(move || watch_install(app, app_id, child));
+        std::thread::spawn(move || watch_install(&app, app_id, child));
         Ok(())
     }
 
@@ -256,9 +262,12 @@ fn spawn_winget(package_id: &str) -> CommandResult<std::process::Child> {
 /// Reads the installer's output to the end and reports every line, then the
 /// verdict. Lives on its own thread for the life of the install.
 #[cfg(windows)]
-fn watch_install(app: tauri::AppHandle, app_id: String, mut child: std::process::Child) {
+fn watch_install(app: &tauri::AppHandle, app_id: String, mut child: std::process::Child) {
     use tauri::Emitter;
 
+    // Cloned once, because the thread owns its handle for the life of the
+    // install while the caller keeps its own.
+    let app = app.clone();
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let report = |line: String, percent: Option<u8>| {
@@ -337,7 +346,7 @@ fn read_lines(reader: &mut impl std::io::BufRead) -> Vec<OutputLine> {
 
 fn split_returns(raw: &[u8]) -> Vec<String> {
     let text = String::from_utf8_lossy(raw);
-    text.split(|c| c == '\r' || c == '\n')
+    text.split(['\r', '\n'])
         .map(|piece| strip_ansi(piece).trim().to_string())
         .filter(|piece| !piece.is_empty())
         .collect()
@@ -390,10 +399,10 @@ fn percent_in(text: &str) -> Option<u8> {
             continue;
         }
         // A number longer than three digits is not a percentage.
-        if i - start <= 3 {
-            if let Ok(value) = text[start..i].parse::<u8>() {
-                found = Some(value);
-            }
+        if i - start <= 3
+            && let Ok(value) = text[start..i].parse::<u8>()
+        {
+            found = Some(value);
         }
     }
     found
@@ -433,7 +442,7 @@ mod tests {
         let pieces = {
             let raw = b"1%\r2%\r3%";
             let text = String::from_utf8_lossy(raw);
-            text.split(|c| c == '\r' || c == '\n').count()
+            text.split(['\r', '\n']).count()
         };
         assert_eq!(pieces, 3);
     }
