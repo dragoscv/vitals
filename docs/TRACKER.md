@@ -9664,5 +9664,21 @@ others and came back red on five jobs, and every failure was real.
    from a fresh build through the gate own `-Update`, never fitted by hand:
    `initial load 222.0 KB of 233.1 KB`, Within budget.
 
-`Build installer` stayed red and has no diagnosis yet. The next run will say
-whether it was downstream of the budget step or is its own failure.
+The verdict then arrived. A manually dispatched run (`gh workflow run CI
+--ref main`) exercises the code jobs that a docs-only commit skips:
+**46270439020 on `e9ad93d` completed `success`**, with `Rust (linux)`,
+`Apple (macOS + iOS)`, `Rust test (windows)`, `Rust lint (windows)`,
+`Frontend`, `End-to-end (web)`, `Tizen`, `Performance`, `Android (unit)`
+and `Android (apps)` all green.
+
+That also closes S27-04: the Apple job compiles the Swift package and runs its
+tests, so the account-and-password path really is gone from iOS and a compiler
+agreed rather than only a reference scan.
+
+`Build installer` and `Installer round trip` are **skipped** on a
+`workflow_dispatch` run, so their failure on the earlier push runs is still
+undiagnosed rather than fixed. Two traps worth keeping: the workflow cancels the
+previous run on every push, so chasing a verdict across rapid commits returns
+`cancelled` rather than `failure`; and a docs-only commit skips every code job
+through the `Changes` path filter, so a `success` there proves only that
+`Frontend` ran.
