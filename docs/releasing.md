@@ -894,6 +894,136 @@ source, so the registry refuses it. Making it publishable (a JavaScript
 build, `exports` pointing at it, `private` removed) is a separate change;
 leave `PUBLISH_NPM` off until then.
 
+### Recovering a rejected App Store version
+
+A rejected version does not sit quietly beside the next one. App Store Connect
+refuses to create a **new** version of an app that still has an unresolved
+rejected submission, and that is what stops a fixed build from shipping under a
+fresh version number. Measured on 2026-11-29: the iPhone app's version 1.3.0 had
+been rejected under guideline 4.4 (Design/Extensions, for the widget) and held
+build 326, a corrected build had been uploaded, and nothing could be published.
+
+The trap is that the repository's own version rule had already moved on.
+`scripts/version.ps1` covers `apps/ios/project.yml`'s `MARKETING_VERSION`, so the
+replacement build carried the version string 1.6.0 (build 505) while the only
+record App Store Connect would let us touch still read 1.3.0. A build attaches
+to a version only when the version's `versionString` matches the build's
+`CFBundleShortVersionString`, so build 505 could not be attached to the 1.3.0
+record — and no 1.6.0 record could be created to hold it. The unresolved
+submission brokers both problems at once.
+
+Creating a version is refused outright:
+
+```
+POST /v1/appStoreVersions
+-> 409 ENTITY_ERROR.RELATIONSHIP.INVALID
+  You cannot create a new version of the App in the current state.
+```
+
+Read that as a statement about the app's state, not about the request body: the
+rejected, unresolved submission is what makes the app unable to accept a new
+version. The route that works **renames the rejected record in place and reuses
+it**, in this order.
+
+1. **Read the record before changing anything**, so you know what is actually
+   missing rather than guessing:
+
+```powershell
+node scripts/ios-store.mjs --check
+```
+
+`--check` is the read-only audit: it reads back every record a submission
+needs — availability, whether the version has a build, the per-locale version
+text and screenshots, the review contact and a price schedule — prints them as
+a table and exits non-zero listing whatever is missing. It writes nothing, so
+it is safe to run at any point.
+
+2. **Rename the rejected version to the build's version string.** This is the
+   step that replaces "create a new version", which the API does not allow:
+
+```
+PATCH /v1/appStoreVersions/<id>
+{ "data": { "type": "appStoreVersions", "id": "<id>",
+        "attributes": { "versionString": "1.6.0" } } }
+```
+
+The rename keeps everything already on the record — localisations,
+screenshots, the review contact and the price schedule — so none of the
+listing work is thrown away. In the measured recovery the record rewritten
+this way was 1.3.0 and it became 1.6.0.
+
+3. **Attach the fixed build to the renamed version:**
+
+```
+PATCH /v1/appStoreVersions/<id>/relationships/build
+{ "data": { "type": "builds", "id": "<build id>" } }
+```
+
+Attaching the build is what moves the record from `REJECTED` to
+`PREPARE_FOR_SUBMISSION`.
+
+4. **Submit for review**, which is three calls in sequence:
+
+```
+POST /v1/reviewSubmissions          (platform IOS, relationship to the app)
+POST /v1/reviewSubmissionItems      (relationships to the submission and the version)
+PATCH /v1/reviewSubmissions/<id>    { "attributes": { "submitted": true } }
+```
+
+The last call is the one that can fail, and its error is worth knowing by
+sight:
+
+```
+PATCH /v1/reviewSubmissions/<id>
+-> 409 STATE_ERROR.ENTITY_STATE_INVALID
+  This resource cannot be reviewed, please check associated errors to see why
+```
+
+The friendly detail names nothing useful. The cause is in the **raw**
+response's `meta.associatedErrors`, which names it exactly:
+
+```
+STATE_ERROR.ITEM_PART_OF_ANOTHER_SUBMISSION -
+  appStoreVersions with id 895597496 was already added to another
+  reviewSubmission with id 78105b22-...
+```
+
+The unresolved submission still held the version as an item, so the version
+belonged to two submissions at once. **Release it from the stale submission**
+and retry the patch:
+
+```
+DELETE /v1/reviewSubmissionItems/<itemId>
+```
+
+`<itemId>` is the item on `78105b22-...` that points at the version, not the
+version id itself; the `meta.associatedErrors` names the ids. Once the item is
+deleted the third call succeeds and the submission goes through.
+
+5. **Answer in the Resolution Center by hand — the one step with no API.** A
+   rejection that asks for a reply (a guideline dispute, a design/extension
+   question) is answered in the Resolution Center in App Store Connect; no
+   request carries the reply text, so it is a Console task and belongs on the
+   checklist beside the Console steps above.
+
+6. **Prove the record is complete**, with the same read-only audit:
+
+```powershell
+node scripts/ios-store.mjs --check
+```
+
+It exits 0 only when availability, the build, the per-locale text and
+screenshots, the review contact and the price schedule are all present, and
+exits non-zero naming what is not. This is the proof step, not a formality:
+the recovery rewrites a version record in place, so the audit is what shows
+the state of the record that will actually be reviewed.
+
+`scripts/ios-screenshots-upload.mjs <dir>` replaces the screenshot set for the
+version. `--version <string>` names that version explicitly instead of guessing
+the single editable one, and `--watch` uploads the Apple Watch sets rather than
+the iPhone ones (the watch app is embedded in the iPhone app, so its images
+belong to the same version and the same localisations).
+
 ### Installing per user, unattended (Windows)
 
 The setup is NSIS with `installMode: "both"` and a manifest that asks for

@@ -7,6 +7,21 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The iPhone widget can be aimed at a machine and led by a reading of its own.
+  App Store review rejected 1.3.0 under guideline 4.4 — "there are insufficient
+  features or functionality in your widgets" — and the widget was one fixed view
+  of the headline PC's processor and memory. It is a configurable widget now:
+  the machine comes from the pairing's own list, the reading it leads with is
+  one of six (processor, memory, disk, network, temperature, alerts), the large
+  family adds programs, disk space and how long the PC has been up, and the
+  accessory families put it on the Lock Screen. The snapshot the app publishes
+  carries the disk, network, process-count and uptime fields those views read.
+  A CI gate (`VitalsWidgetTests`, on the Apple job) asserts the six readings
+  with their raw values and the large plus accessory families, so the
+  configurability the review asked for cannot be removed without a red build.
+
 ### Fixed
 
 - `vitals serve` no longer prints a pairing URL for a page it does not have.
