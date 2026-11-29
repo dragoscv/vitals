@@ -108,6 +108,13 @@ pub struct WidgetSpec {
     /// [`Self::remote_connection_id`] — the frontend's interface always
     /// declares the key, and a key that sometimes vanishes reads as "unknown".
     pub title: Option<String>,
+    /// The readings this panel prints, in the order the user put them.
+    ///
+    /// Carried, not interpreted: the host builds a window and knows nothing
+    /// about what is drawn inside it. `None` and an empty list both mean "what
+    /// this kind always showed", which is why the frontend normalises rather
+    /// than the host refusing an empty one.
+    pub metrics: Option<Vec<String>>,
     pub size: String,
     pub style: String,
     pub layout: String,
@@ -189,6 +196,7 @@ fn same(a: &WidgetSpec, b: &WidgetSpec) -> bool {
     a.id == b.id
         && a.kind == b.kind
         && a.title == b.title
+        && a.metrics == b.metrics
         && a.size == b.size
         && a.style == b.style
         && a.layout == b.layout
@@ -765,6 +773,8 @@ fn plan(
                 // A widget asked for from the CLI has whatever name the user
                 // gives it afterwards: nothing on the wire carries one.
                 title: None,
+                // And it shows what its kind shows, for the same reason.
+                metrics: None,
                 size: size.as_str().to_owned(),
                 // The rest of the defaults are the ones `addWidget` in
                 // `model.ts` gives a widget the settings screen creates: an
@@ -1010,6 +1020,7 @@ mod tests {
             id: "w1".to_owned(),
             kind: "cpu".to_owned(),
             title: None,
+            metrics: None,
             size: "small".to_owned(),
             style: "glass".to_owned(),
             layout: "ring".to_owned(),
@@ -1059,6 +1070,7 @@ mod tests {
             "id": "w1",
             "kind": "cpu",
             "title": null,
+            "metrics": null,
             "size": "small",
             "style": "glass",
             "layout": "ring",

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultPosition, duplicateWidget, MAX_WIDGETS, parseWidgets, sameWidget } from './model';
+import { describe as describeWidget, describeAll, EMPTY_WIDGET_INPUT } from './describe';
+import {
+  defaultPosition,
+  duplicateWidget,
+  MAX_WIDGETS,
+  metricsFor,
+  parseWidgets,
+  sameWidget,
+} from './model';
 import {
   bringOnScreen,
   cascadeSlots,
@@ -262,5 +270,59 @@ describe('a widget name', () => {
   it('counts as a change, so a rename is written and pushed to the window', () => {
     expect(sameWidget(base, { ...base, title: 'Gaming session' })).toBe(false);
     expect(sameWidget(base, { ...base })).toBe(true);
+  });
+});
+
+describe('which readings a panel shows', () => {
+  it('defaults to the kind own reading, so nothing that existed changes', () => {
+    expect(metricsFor('cpu')).toEqual(['cpu']);
+    expect(metricsFor('disk')).toEqual(['disk']);
+    // The summary kind is the exception: it is not a reading of its own, and a
+    // summary of one thing is not a summary.
+    expect(metricsFor('overview')).toEqual(['cpu', 'memory']);
+  });
+
+  it('drops a metric this build cannot draw and keeps the kind own reading', () => {
+    const parsed = parseWidgets([
+      { id: 'w1', kind: 'cpu', metrics: ['cpu', 'nonsense'] },
+      { id: 'w2', kind: 'cpu', metrics: [] },
+      { id: 'w3', kind: 'cpu' },
+    ]);
+    expect(parsed[0]?.metrics).toEqual(['cpu']);
+    // Empty and absent both mean "what the kind always showed": a blank panel
+    // is a window the user would have to delete to be rid of.
+    expect(parsed[1]?.metrics).toEqual(['cpu']);
+    expect(parsed[2]?.metrics).toEqual(['cpu']);
+  });
+
+  it('counts a change of readings as a change, so the window follows', () => {
+    // Built by the parser rather than hand-written, so the record is complete
+    // by construction and this test cannot drift from the interface.
+    const [one] = parseWidgets([{ id: 'w1', kind: 'cpu' }]);
+    expect(one).toBeDefined();
+    expect(sameWidget(one!, { ...one!, metrics: ['cpu', 'memory'] })).toBe(false);
+    expect(sameWidget(one!, { ...one!, metrics: ['cpu'] })).toBe(true);
+  });
+});
+
+describe('describeAll', () => {
+  it('returns one metric exactly as it was, heading included', () => {
+    // Deep equality, not identity: the description is rebuilt on every render,
+    // and this asserts the thing that matters — one metric produces exactly the
+    // output it produced before this choice existed.
+    expect(describeAll(['cpu'], EMPTY_WIDGET_INPUT, 'en')).toEqual(
+      describeWidget('cpu', EMPTY_WIDGET_INPUT, 'en'),
+    );
+  });
+
+  it('gives every reading a unique id once two metrics are combined', () => {
+    // The guarantee that matters: readings are keyed by id downstream, and both
+    // disk and thermal emit a reading for temperature. Unprefixed ids would
+    // collide the moment a user ticks two metrics.
+    const combined = describeAll(['disk', 'thermal'], EMPTY_WIDGET_INPUT, 'en');
+    const ids = combined.readings.map((entry) => entry.id);
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(combined.titleKey).toBe(describeWidget('disk', EMPTY_WIDGET_INPUT, 'en').titleKey);
   });
 });

@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@vitals/ui';
 
-import { describe } from '../features/widgets/describe';
+import { describeAll } from '../features/widgets/describe';
 import { useFrameWidgetInput, type FrameSource } from '../features/widgets/live';
 import {
   onAccent,
@@ -34,7 +34,7 @@ import {
   requestAccent,
   requestMachines,
 } from '../features/widgets/hostChannel';
-import { widgetIdFromLabel, type WidgetInstance } from '../features/widgets/model';
+import { widgetIdFromLabel, resolveMetrics, type WidgetInstance } from '../features/widgets/model';
 import { applyWidgetTheme } from './lib/theme';
 import {
   resolveRemoteConnection,
@@ -193,7 +193,10 @@ export function WidgetApp({
           { name: hostOf(resolveRemoteConnection(remoteId)?.baseUrl ?? null) || remoteId },
         );
   const description = useMemo(
-    () => (spec === null ? null : describe(spec.kind, input, locale ?? i18n.language)),
+    // Every reading the user chose, in their order: a widget showing CPU and
+    // memory is one panel with two readings rather than two panels.
+    () =>
+      spec === null ? null : describeAll(resolveMetrics(spec), input, locale ?? i18n.language),
     [spec, input, locale, i18n.language],
   );
 

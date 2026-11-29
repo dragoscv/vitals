@@ -83,6 +83,11 @@ function stored(
     id,
     kind,
     title: null,
+    // Mirrors `metricsFor` in model.ts: the kind's own reading, and the summary
+    // kind's two. Written out rather than imported to keep this file's imports
+    // in the order the lint rule wants; if the default changes, this line and
+    // the test that compares against the parser both fail, which is the point.
+    metrics: kind === 'overview' ? ['cpu', 'memory'] : [kind],
     size: 'small',
     style: 'plain',
     layout: kind === 'cpu' ? 'ring' : 'stack',
@@ -326,7 +331,10 @@ describe('the widget settings screen', () => {
       screen.getByRole('slider', { name: /Opacity/u }),
     ];
 
-    expect(screen.getAllByRole('switch').length).toBe(2);
+    // Two window flags, plus one per reading a panel can be asked to show. Exact
+    // rather than a minimum: adding a control to this card should make someone
+    // look at this line.
+    expect(screen.getAllByRole('switch').length).toBe(7);
     // The element type goes in the generic rather than in an assertion: the
     // lint rule treats the two as equivalent and prefers the one that cannot
     // disagree with itself.
@@ -361,8 +369,10 @@ describe('the widget settings screen', () => {
       expect(marked().length).toBe(1);
     });
     const row = marked()[0]!.closest('li');
-    expect(row?.textContent).toContain('Disk');
-    expect(row?.textContent).not.toContain('CPU');
+    // Through the heading, not the text: every card now lists the readings it
+    // can be asked to show, so the word CPU appears on the disk card as well and
+    // a text search would pass for the wrong reason.
+    expect(within(row as HTMLElement).getByRole('heading', { name: 'Disk' })).toBeDefined();
   });
 
   it('still names a widget the host refused to put on screen', async () => {

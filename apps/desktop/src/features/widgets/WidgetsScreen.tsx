@@ -52,6 +52,8 @@ import {
   MIN_OPACITY,
   geometryFor,
   layoutsFor,
+  resolveMetrics,
+  widgetMetrics,
   widgetSizes,
   widgetStyles,
   type WidgetInstance,
@@ -396,6 +398,28 @@ function WidgetCard({
               </p>
             )}
 
+            <Field label={t('widgets.metricsLabel')}>
+              <div className="flex flex-col gap-2">
+                {widgetMetrics.map((metric) => (
+                  <Switch
+                    key={metric}
+                    label={t(`widgets.kind.${metric}`)}
+                    checked={resolveMetrics(widget).includes(metric)}
+                    onCheckedChange={(next) => {
+                      const current = resolveMetrics(widget);
+                      const updated = next
+                        ? [...current, metric]
+                        : current.filter((entry) => entry !== metric);
+                      // Never empty: a panel with nothing to print is a window the
+                      // user would have to delete to be rid of, so the last tick
+                      // is the one that cannot come off.
+                      if (updated.length === 0) return;
+                      controller.update(widget.id, { metrics: updated });
+                    }}
+                  />
+                ))}
+              </div>
+            </Field>
             <Input
               label={t('widgets.nameLabel')}
               value={widget.title ?? ''}

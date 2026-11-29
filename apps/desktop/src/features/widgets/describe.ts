@@ -31,7 +31,7 @@ import {
   formatWatts,
 } from '@vitals/ui';
 
-import type { WidgetKind } from './model';
+import type { WidgetKind, WidgetMetric } from './model';
 
 /** Which accent a reading is drawn in. Mirrors the `--color-chart-*` tokens. */
 export type WidgetTone = 'cpu' | 'memory' | 'gpu' | 'disk' | 'network' | 'thermal' | 'neutral';
@@ -83,6 +83,42 @@ export interface WidgetDescription {
   readonly titleKey: string | null;
   /** The readings, most important first. */
   readonly readings: readonly WidgetReading[];
+}
+
+/**
+ * The readings of several metrics, as one panel.
+ *
+ * A widget showing CPU and memory is one panel with two readings, not two
+ * panels: the layout already draws a list, so the choice about *content* never
+ * has to know anything about layout.
+ *
+ * Reading ids are prefixed with the metric they came from. `readings` is keyed
+ * by id downstream (React keys, test lookups), and two metrics can each emit a
+ * reading called `temperature` — disk and thermal both do — so unprefixed ids
+ * would collide the moment a user ticks two of them.
+ *
+ * One metric returns the description untouched, which is what keeps every
+ * existing widget looking exactly as it did, heading included.
+ */
+export function describeAll(
+  metrics: readonly WidgetMetric[],
+  input: WidgetInput,
+  locale: string,
+): WidgetDescription {
+  const descriptions = metrics.map((metric) => describe(metric, input, locale));
+  const first = descriptions[0];
+  if (first === undefined) return { titleKey: null, readings: [] };
+  if (descriptions.length === 1) return first;
+
+  return {
+    // The heading comes from the first reading only: a panel of three readings
+    // does not have three titles, and the first is the one the user put first.
+    titleKey: first.titleKey,
+    readings: descriptions.flatMap((description, index) => {
+      const metric = metrics[index] ?? 'cpu';
+      return description.readings.map((entry) => ({ ...entry, id: `${metric}-${entry.id}` }));
+    }),
+  };
 }
 
 function reading(partial: WidgetReading): WidgetReading {

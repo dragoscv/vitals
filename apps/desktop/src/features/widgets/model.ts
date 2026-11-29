@@ -22,6 +22,39 @@
 export const widgetKinds = ['cpu', 'memory', 'disk', 'network', 'thermal', 'overview'] as const;
 export type WidgetKind = (typeof widgetKinds)[number];
 
+/**
+ * The metrics a panel can be asked to show.
+ *
+ * The kinds a widget can be, minus `overview`: that one is already a summary of
+ * others rather than a reading of its own. Kept as its own vocabulary because
+ * the two answer different questions — the kind says what a row is called and
+ * which layouts make sense, the metrics say what the panel actually prints, and
+ * a user who wants CPU and memory in one panel is not asking for a new kind.
+ */
+export const widgetMetrics = ['cpu', 'memory', 'disk', 'network', 'thermal'] as const;
+export type WidgetMetric = (typeof widgetMetrics)[number];
+
+export function isWidgetMetric(value: unknown): value is WidgetMetric {
+  return typeof value === 'string' && (widgetMetrics as readonly string[]).includes(value);
+}
+
+/**
+ * What a widget shows when the user has not chosen.
+ *
+ * The kind's own reading, so every widget that existed before this choice did
+ * look exactly as it did; a summary kind opens with the two readings a summary
+ * is for.
+ */
+export function metricsFor(kind: WidgetKind): readonly WidgetMetric[] {
+  if (kind === 'overview') return ['cpu', 'memory'];
+  return isWidgetMetric(kind) ? [kind] : ['cpu'];
+}
+
+/** The metrics a widget shows, explicitly or from its kind. */
+export function resolveMetrics(widget: WidgetInstance): readonly WidgetMetric[] {
+  return widget.metrics ?? metricsFor(widget.kind);
+}
+
 /** How much of it fits on screen. */
 export const widgetSizes = ['small', 'medium', 'large'] as const;
 export type WidgetSize = (typeof widgetSizes)[number];
@@ -67,6 +100,15 @@ export interface WidgetInstance {
    * "absent" and "no name" mean the same thing to every reader.
    */
   readonly title?: string | null;
+  /**
+   * The readings the panel prints, in the order the user put them.
+   *
+   * Optional in the type for the same reason as `title`, and normalised on
+   * read: a record written before this choice existed shows what its kind
+   * always showed, rather than an empty panel. An unknown metric is dropped
+   * rather than rendered as a blank row.
+   */
+  readonly metrics?: readonly WidgetMetric[];
   readonly size: WidgetSize;
   readonly style: WidgetStyle;
   readonly layout: WidgetLayout;
@@ -217,6 +259,7 @@ export function addWidget(
       id,
       kind,
       title: null,
+      metrics: [...metricsFor(kind)],
       size: 'small',
       style: 'plain',
       layout: defaultLayoutFor(kind),
@@ -275,6 +318,7 @@ export function sameWidget(a: WidgetInstance, b: WidgetInstance): boolean {
     a.id === b.id &&
     a.kind === b.kind &&
     a.title === b.title &&
+    resolveMetrics(a).join(',') === resolveMetrics(b).join(',') &&
     a.size === b.size &&
     a.style === b.style &&
     a.layout === b.layout &&
@@ -422,6 +466,14 @@ export function parseWidgets(value: unknown): WidgetRegistry {
         typeof record['title'] === 'string' && record['title'].trim() !== ''
           ? record['title'].trim()
           : null,
+      // Unknown metrics are dropped and an empty list falls back to the kind's
+      // own: a blank panel is a worse answer than the reading the kind implies.
+      metrics: ((): readonly WidgetMetric[] => {
+        const stored = record['metrics'];
+        if (!Array.isArray(stored)) return metricsFor(kind);
+        const kept = stored.filter(isWidgetMetric);
+        return kept.length === 0 ? metricsFor(kind) : kept;
+      })(),
       size,
       style,
       layout,

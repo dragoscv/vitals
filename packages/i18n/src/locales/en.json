@@ -439,6 +439,7 @@
     "bringBack": "Show it again",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",
+    "metricsLabel": "Readings",
     "moveMonitor": "Send to the next screen",
     "moveMonitorOne": "Only one screen is attached",
     "duplicate": "Duplicate",
