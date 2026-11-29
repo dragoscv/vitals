@@ -220,3 +220,86 @@ describe('overlay motion', () => {
     );
   });
 });
+
+describe('accent scope', () => {
+  /** A custom property's value inside a declaration body. */
+  function declared(body: string, property: string): string {
+    const at = body.indexOf(`${property}:`);
+    expect(at, `${property} is not declared`).toBeGreaterThanOrEqual(0);
+    return body.slice(at + property.length + 1, body.indexOf(';', at)).trim();
+  }
+
+  const ACCENT_TOKENS = [
+    '--color-accent',
+    '--color-accent-hover',
+    '--color-accent-subtle',
+    '--color-accent-border',
+    '--color-accent-text',
+  ] as const;
+
+  it('re-derives the accent tokens inside any scope that carries its own data-accent', () => {
+    // The bug this exists for: the Settings swatches each carry `data-accent`,
+    // but a custom property containing var() is substituted where it is
+    // *declared*, so :root hands every descendant an already-resolved
+    // --color-accent. A subtree that only re-points --accent-hue therefore
+    // repaints nothing: ten swatches all showed the app's current accent, and
+    // all ten moved together when it changed.
+    const scoped = ruleBody('[data-accent]');
+    for (const token of ACCENT_TOKENS) {
+      expect(
+        scoped,
+        `${token} is not re-declared for a data-accent subtree, so it keeps the hue :root resolved`,
+      ).toContain(`${token}:`);
+    }
+    expect(scoped, 'the scoped accent ignores the subtree hue entirely').toContain(
+      'var(--accent-hue)',
+    );
+  });
+
+  it('keeps the scoped formulas identical to :root and .dark, so a swatch and the app cannot drift', () => {
+    // Compared character for character on purpose: an earlier version of this
+    // test normalised the numbers away and could not see a changed constant,
+    // which is the only thing it exists to catch.
+    const root = ruleBody(':root {');
+    const light = ruleBody('[data-accent]');
+    const dark = ruleBody('.dark {');
+    const darkScoped = ruleBody('.dark[data-accent]');
+    for (const token of ACCENT_TOKENS) {
+      expect(declared(light, token), `${token} differs between :root and the scoped rule`).toBe(
+        declared(root, token),
+      );
+      expect(
+        declared(darkScoped, token),
+        `${token} differs between .dark and the scoped dark rule`,
+      ).toBe(declared(dark, token));
+    }
+  });
+
+  it('covers the root element in dark mode, where .dark and data-accent sit on the same node', () => {
+    // `apply.ts` puts both on documentElement. The descendant form alone would
+    // miss it, and dark mode would fall back to the light formula.
+    const selector = css.slice(
+      css.indexOf('.dark[data-accent]'),
+      css.indexOf('{', css.indexOf('.dark[data-accent]')),
+    );
+    expect(
+      selector,
+      'the dark scope misses <html>, which carries both .dark and data-accent',
+    ).toMatch(/\.dark\[data-accent\]/);
+    expect(selector, 'the dark scope misses a descendant that carries its own data-accent').toMatch(
+      /\.dark\s+\[data-accent\]/,
+    );
+  });
+
+  it('gives every accent preset a hue and a chroma, so a new swatch is never a grey dot', () => {
+    const presets = [...css.matchAll(/\[data-accent='([a-z]+)'\]\s*\{([^}]*)\}/g)];
+    expect(presets.length, 'the accent presets are missing from theme.css').toBeGreaterThanOrEqual(
+      10,
+    );
+    for (const [, name, body] of presets) {
+      expect(body, `the ${name} preset sets no --accent-hue`).toContain('--accent-hue:');
+      expect(body, `the ${name} preset sets no --accent-chroma`).toContain('--accent-chroma:');
+    }
+    expect(new Set(presets.map(([, name]) => name)).size).toBe(presets.length);
+  });
+});
