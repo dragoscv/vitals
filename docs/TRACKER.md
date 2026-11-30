@@ -9749,3 +9749,8 @@ accepted before anything is written; (6) benchmarks.
 The benchmarks run on this machine as it is being used, on purpose: the owner
 asked for exactly that, because a curve tuned on an idle machine is tuned for
 a machine nobody is using.
+
+Three more agreed items landed after that note: the arrangement exports as
+text and loads back, one control hides every panel without touching the
+registry, and the grid turned out to be wired already - so what remains of
+that item is magnetic alignment between panels, not snapping.
