@@ -9754,3 +9754,12 @@ Three more agreed items landed after that note: the arrangement exports as
 text and loads back, one control hides every panel without touching the
 registry, and the grid turned out to be wired already - so what remains of
 that item is magnetic alignment between panels, not snapping.
+
+Magnetic alignment landed too, so the grid item is complete: a dragged panel
+lines up with a neighbour's edges or centre line within eight pixels, applied
+after the grid snap. The test for a narrow panel in a wide column caught a real
+defect in the first version, which compared a centre against coordinates that
+had already been shifted.
+
+Left from the agreed list: skins and appearance, and a right-click menu on the
+overlay itself. Those two are the whole remainder.
