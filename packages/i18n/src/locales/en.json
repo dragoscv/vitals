@@ -439,6 +439,8 @@
     "bringBack": "Show it again",
     "hideAll": "Hide every panel",
     "showAll": "Show every panel",
+    "hideOne": "Hide",
+    "showOne": "Show",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",
     "metricsLabel": "Readings",

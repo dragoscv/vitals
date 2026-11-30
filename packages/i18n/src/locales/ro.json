@@ -443,6 +443,8 @@
     "bringBack": "Arată-l din nou",
     "hideAll": "Ascunde toate panourile",
     "showAll": "Arată toate panourile",
+    "hideOne": "Ascunde",
+    "showOne": "Arată",
     "nameLabel": "Nume",
     "namePlaceholder": "ex. Sesiune de joc",
     "metricsLabel": "Citiri",

@@ -142,6 +142,16 @@ export interface WidgetInstance {
    * `null` and not a stored `'cpu'` is what "leave it alone" means here.
    */
   readonly tone?: WidgetTone | null;
+  /**
+   * Hidden from the screen but kept in the arrangement.
+   *
+   * The difference that matters: closing a widget removes it from the registry
+   * and its settings with it, so "put this away for now" and "throw this away"
+   * would be the same gesture. Hidden keeps everything — position, readings,
+   * colour — and only stops the window from existing, which is what the
+   * right-click menu's hide is meant to do.
+   */
+  readonly hidden?: boolean;
   readonly size: WidgetSize;
   readonly style: WidgetStyle;
   readonly layout: WidgetLayout;
@@ -294,6 +304,7 @@ export function addWidget(
       title: null,
       metrics: [...metricsFor(kind)],
       tone: null,
+      hidden: false,
       size: 'small',
       style: 'plain',
       layout: defaultLayoutFor(kind),
@@ -399,6 +410,7 @@ export function sameWidget(a: WidgetInstance, b: WidgetInstance): boolean {
     a.title === b.title &&
     resolveMetrics(a).join(',') === resolveMetrics(b).join(',') &&
     (a.tone ?? null) === (b.tone ?? null) &&
+    (a.hidden ?? false) === (b.hidden ?? false) &&
     a.size === b.size &&
     a.style === b.style &&
     a.layout === b.layout &&
@@ -598,6 +610,9 @@ export function parseWidgets(value: unknown): WidgetRegistry {
       // Unknown metrics are dropped and an empty list falls back to the kind's
       // own: a blank panel is a worse answer than the reading the kind implies.
       tone: isWidgetTone(record['tone']) ? record['tone'] : null,
+      // Absent and `false` mean the same thing, so a record written before this
+      // existed stays visible rather than disappearing on the next load.
+      hidden: record['hidden'] === true,
       metrics: ((): readonly WidgetMetric[] => {
         const stored = record['metrics'];
         if (!Array.isArray(stored)) return metricsFor(kind);

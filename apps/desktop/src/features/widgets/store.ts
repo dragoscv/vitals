@@ -180,7 +180,12 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     // learn: the registry stays exactly as it is, so showing them again is this
     // effect running with the real list. That is also why hiding cannot lose an
     // arrangement — nothing about the widgets is written, only what is on screen.
-    const specs = hidden ? [] : widgets.map(toWindowSpec);
+    //
+    // A panel the user hid on its own is filtered out the same way, and for the
+    // same reason: the window is what goes away, not the widget.
+    const specs = hidden
+      ? []
+      : widgets.filter((widget) => widget.hidden !== true).map(toWindowSpec);
 
     // A burst of edits — a drag reporting a position per frame — collapses to
     // one push, because each run of this effect cancels the previous timer.

@@ -89,6 +89,7 @@ function stored(
     // the test that compares against the parser both fail, which is the point.
     metrics: kind === 'overview' ? ['cpu', 'memory'] : [kind],
     tone: null,
+    hidden: false,
     size: 'small',
     style: 'plain',
     layout: kind === 'cpu' ? 'ring' : 'stack',

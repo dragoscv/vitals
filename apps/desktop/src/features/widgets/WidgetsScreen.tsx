@@ -431,6 +431,15 @@ function WidgetCard({
           >
             {t('widgets.moveMonitor')}
           </Button>
+          {/* Hide, not remove: the row stays here with all its settings, and
+              only the window on the desktop goes away. */}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => controller.update(widget.id, { hidden: widget.hidden !== true })}
+          >
+            {widget.hidden === true ? t('widgets.showOne') : t('widgets.hideOne')}
+          </Button>
           {/* Duplicating places the copy on the next screen, so the second
               monitor gets the same reading without a drag. */}
           <Button

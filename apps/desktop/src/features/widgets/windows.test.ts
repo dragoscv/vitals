@@ -459,3 +459,30 @@ describe('a panel colour', () => {
     expect(sameWidget(one!, { ...one!, tone: null })).toBe(true);
   });
 });
+
+describe('hiding one panel', () => {
+  it('is off by default, so a record written before it existed stays visible', () => {
+    const [one] = parseWidgets([{ id: 'a', kind: 'cpu' }]);
+    expect(one?.hidden).toBe(false);
+    // Only a literal true hides one: a hand-edited file holding "false", 0 or a
+    // nonsense value must not make a panel disappear.
+    const [odd] = parseWidgets([{ id: 'b', kind: 'cpu', hidden: 'yes' }]);
+    expect(odd?.hidden).toBe(false);
+  });
+
+  it('keeps the widget itself, which is the whole difference from closing it', () => {
+    const parsed = parseWidgets([
+      { id: 'a', kind: 'cpu', hidden: true, title: 'Work', x: 640, y: 300 },
+    ]);
+    // Everything is still there: a hidden panel is put away, not thrown away.
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({ title: 'Work', x: 640, y: 300, hidden: true });
+  });
+
+  it('counts as a change, so the window is actually closed and reopened', () => {
+    const [one] = parseWidgets([{ id: 'a', kind: 'cpu' }]);
+    expect(one).toBeDefined();
+    expect(sameWidget(one!, { ...one!, hidden: true })).toBe(false);
+    expect(sameWidget(one!, { ...one!, hidden: false })).toBe(true);
+  });
+});
