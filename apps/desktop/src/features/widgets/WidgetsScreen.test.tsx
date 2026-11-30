@@ -90,6 +90,7 @@ function stored(
     metrics: kind === 'overview' ? ['cpu', 'memory'] : [kind],
     tone: null,
     hidden: false,
+    scale: 'normal',
     size: 'small',
     style: 'plain',
     layout: kind === 'cpu' ? 'ring' : 'stack',

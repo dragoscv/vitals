@@ -68,6 +68,22 @@ describe('the morph a user who asked for less motion gets', () => {
 });
 
 describe('what a widget shows', () => {
+  it('scales the whole panel from one number, and changes nothing at the normal scale', () => {
+    // The claim this pins is the reason the conversion was safe to do: every
+    // size inside is an `em`, so the base is the only thing that changes, and
+    // at the normal scale the base is exactly what the value text already was.
+    const rootOf = (container: HTMLElement): string =>
+      container.firstElementChild?.getAttribute('style') ?? '';
+
+    const normal = show('cpu', EMPTY_WIDGET_INPUT, {});
+    const roomy = show('cpu', EMPTY_WIDGET_INPUT, { scale: 'roomy' });
+
+    expect(rootOf(normal.container)).toContain('calc(0.875rem * 1)');
+    expect(rootOf(roomy.container)).toContain('calc(0.875rem * 1.15)');
+    // And nothing else about the panel moved: the opacity is still the user's.
+    expect(rootOf(roomy.container)).toContain('opacity');
+  });
+
   it('draws every reading in the panel colour when one is chosen, and not otherwise', () => {
     // The property is that the choice REACHES the picture, so it is asserted on
     // the rendered stroke rather than on the stored field: a model change that

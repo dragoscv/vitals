@@ -449,6 +449,12 @@
     "namePlaceholder": "ex. Sesiune de joc",
     "metricsLabel": "Citiri",
     "toneLabel": "Culoare",
+    "scaleLabel": "Mărime",
+    "scale": {
+      "compact": "Compactă",
+      "normal": "Normală",
+      "roomy": "Generoasă"
+    },
     "toneAutomatic": "Automată",
     "tone": {
       "cpu": "Albastru CPU",

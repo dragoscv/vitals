@@ -24,6 +24,7 @@ import { AnimatedValue, cn, useReducedMotion } from '@vitals/ui';
 
 import type { WidgetDescription, WidgetReading, WidgetTone } from './describe';
 import type { WidgetInstance } from './model';
+import { resolveScale, scaleFactor } from './model';
 
 /** Each tone names the chart token it is drawn in, so a reading keeps its colour. */
 const TONE_COLOUR: Record<WidgetTone, string> = {
@@ -175,8 +176,10 @@ function Ring({
         />
       </svg>
       <div className="absolute flex flex-col items-center">
-        <span className="font-mono text-sm leading-none font-semibold tabular-nums">{value}</span>
-        <span className="text-[9px] leading-tight text-[var(--color-fg-muted)]">{label}</span>
+        <span className="font-mono text-[1em] leading-none font-semibold tabular-nums">
+          {value}
+        </span>
+        <span className="text-[0.643em] leading-tight text-[var(--color-fg-muted)]">{label}</span>
       </div>
     </div>
   );
@@ -196,18 +199,18 @@ function Row({
   return (
     // A group per reading, so a screen reader announces "Memory, 12 GB of 32 GB"
     // as one thing rather than as four loose numbers in a list of six.
-    <div className="flex items-center gap-2" role="group" aria-label={label}>
+    <div className="flex items-center gap-[0.571em]" role="group" aria-label={label}>
       {/* w-20 (5rem), not w-12: a 48px column cut "DOWNLOAD" to "DOWNL…" and
           "DESCĂRCARE" further still, which the layout suite measures as a
           squeezed label. The column is still fixed, so the value, the detail
           and the trace stay aligned down the card. */}
-      <span className="w-20 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
+      <span className="w-[5.714em] shrink-0 truncate text-[0.714em] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
         {label}
       </span>
-      <span className="w-[3.5rem] shrink-0 text-right font-mono text-sm leading-none font-semibold tabular-nums">
+      <span className="w-[4em] shrink-0 text-right font-mono text-[1em] leading-none font-semibold tabular-nums">
         <AnimatedValue value={reading.value} />
       </span>
-      <span className="w-10 shrink-0 text-right font-mono text-[10px] leading-none text-[var(--color-fg-muted)] tabular-nums">
+      <span className="w-[2.857em] shrink-0 text-right font-mono text-[10px] leading-none text-[var(--color-fg-muted)] tabular-nums">
         {reading.detail ?? ''}
       </span>
       {reading.trace.length > 1 ? (
@@ -259,7 +262,7 @@ export function WidgetPreview({
         // rgb(…/0.92) rather than a backdrop filter: blur on a transparent
         // Windows webview is expensive and renders inconsistently over a
         // fullscreen game, which is exactly where an overlay earns its keep.
-        'flex h-full w-full flex-col gap-1.5 overflow-hidden rounded-xl border px-3 py-2',
+        'flex h-full w-full flex-col gap-[0.4286em] overflow-hidden rounded-xl border px-[0.857em] py-[0.571em]',
         'text-[var(--color-fg-default)] select-none',
         spec.style === 'glass'
           ? // 0.84, not 0.55, and measured rather than guessed: at 0.55 the
@@ -274,29 +277,37 @@ export function WidgetPreview({
         'motion-reduce:transition-none',
         className,
       )}
-      // The window itself is transparent, so the stored opacity is applied
-      // here rather than by the window manager — one value, one meaning.
-      style={{ opacity: spec.opacity }}
+      style={{
+        // The window itself is transparent, so the stored opacity is applied
+        // here rather than by the window manager — one value, one meaning.
+        opacity: spec.opacity,
+        // And the panel's base font size, the only place a scale is applied:
+        // everything inside is measured in `em`, so one number resizes the
+        // values, the labels, the columns and the gaps together. The base is
+        // 0.875rem (14px) at the normal scale, which is exactly what the value
+        // text already was, so the normal scale renders what it always did.
+        fontSize: `calc(0.875rem * ${scaleFactor(resolveScale(spec)).toString()})`,
+      }}
       role="group"
       {...(title !== null && { 'aria-label': title })}
     >
       {title !== null && (
-        <span className="shrink-0 text-[10px] leading-none font-semibold tracking-wide text-[var(--color-fg-muted)]">
+        <span className="shrink-0 text-[0.714em] leading-none font-semibold tracking-wide text-[var(--color-fg-muted)]">
           {title}
         </span>
       )}
 
       {spec.layout === 'split' && lead !== null ? (
-        <div className="flex min-h-0 flex-1 items-center gap-3">
+        <div className="flex min-h-0 flex-1 items-center gap-[0.857em]">
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[10px] leading-none font-medium text-[var(--color-fg-muted)] uppercase">
               {t(lead.labelKey)}
             </span>
-            <span className="font-mono text-2xl leading-tight font-semibold tabular-nums">
+            <span className="font-mono text-[1.714em] leading-tight font-semibold tabular-nums">
               <AnimatedValue value={lead.value} />
             </span>
             {lead.detail !== null && (
-              <span className="truncate text-[10px] leading-tight text-[var(--color-fg-muted)]">
+              <span className="truncate text-[0.714em] leading-tight text-[var(--color-fg-muted)]">
                 {lead.detail}
               </span>
             )}
@@ -311,20 +322,20 @@ export function WidgetPreview({
         </div>
       ) : (
         lead !== null && (
-          <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
-            <div className="flex items-center gap-2">
+          <div className="flex min-h-0 flex-1 flex-col justify-center gap-[0.4286em]">
+            <div className="flex items-center gap-[0.571em]">
               {spec.layout === 'stack' && (
-                <span className="w-20 shrink-0 truncate text-[10px] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
+                <span className="w-[5.714em] shrink-0 truncate text-[0.714em] leading-none font-medium tracking-wide text-[var(--color-fg-muted)] uppercase">
                   {t(lead.labelKey)}
                 </span>
               )}
               {body}
               {spec.layout === 'stack' && (
                 <>
-                  <span className="w-[3.5rem] shrink-0 text-right font-mono text-sm leading-none font-semibold tabular-nums">
+                  <span className="w-[4em] shrink-0 text-right font-mono text-[1em] leading-none font-semibold tabular-nums">
                     <AnimatedValue value={lead.value} />
                   </span>
-                  <span className="w-10 shrink-0 text-right font-mono text-[10px] leading-none text-[var(--color-fg-muted)] tabular-nums">
+                  <span className="w-[2.857em] shrink-0 text-right font-mono text-[10px] leading-none text-[var(--color-fg-muted)] tabular-nums">
                     {lead.detail ?? ''}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -350,7 +361,7 @@ export function WidgetPreview({
                   transition={morph}
                   className="overflow-hidden"
                 >
-                  <div className="flex flex-col gap-1.5 pt-1">
+                  <div className="flex flex-col gap-[0.4286em] pt-[0.2857em]">
                     {rest.map((reading) => (
                       <Row
                         key={reading.id}

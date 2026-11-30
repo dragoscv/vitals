@@ -52,9 +52,12 @@ import {
   MIN_OPACITY,
   geometryFor,
   isWidgetTone,
+  isWidgetScale,
   layoutsFor,
   resolveMetrics,
+  resolveScale,
   widgetMetrics,
+  widgetScales,
   widgetSizes,
   widgetStyles,
   widgetTones,
@@ -526,6 +529,21 @@ function WidgetCard({
                   />
                 ))}
               </div>
+            </Field>
+            <Field label={t('widgets.scaleLabel')}>
+              <SegmentedControl
+                ariaLabel={t('widgets.scaleLabel')}
+                value={resolveScale(widget)}
+                onValueChange={(value: string) =>
+                  controller.update(widget.id, {
+                    scale: isWidgetScale(value) ? value : 'normal',
+                  })
+                }
+                options={widgetScales.map((scale) => ({
+                  value: scale,
+                  label: t(`widgets.scale.${scale}`),
+                }))}
+              />
             </Field>
             <Field label={t('widgets.toneLabel')}>
               <SegmentedControl

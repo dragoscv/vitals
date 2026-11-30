@@ -23,6 +23,35 @@ export const widgetKinds = ['cpu', 'memory', 'disk', 'network', 'thermal', 'over
 export type WidgetKind = (typeof widgetKinds)[number];
 
 /**
+ * How large the inside of a panel is drawn.
+ *
+ * Three named steps rather than a number, and the reason is the one the widget
+ * catalogue already gives for its sizes: a free number invites a panel whose
+ * text no longer fits the window the host built for it, and the window is sized
+ * from `geometryFor`, which knows nothing about type.
+ */
+export const widgetScales = ['compact', 'normal', 'roomy'] as const;
+export type WidgetScale = (typeof widgetScales)[number];
+
+export function isWidgetScale(value: unknown): value is WidgetScale {
+  return typeof value === 'string' && (widgetScales as readonly string[]).includes(value);
+}
+
+/**
+ * The multiplier a step applies to the panel's base type size.
+ *
+ * Modest on purpose: the panel is placed in a window whose size is fixed by the
+ * host, so a large multiplier would push text out of a box nothing can enlarge.
+ * `roomy` is +15 % and `compact` -10 %, which is the range that fits the same
+ * window at every size step and layout.
+ */
+export function scaleFactor(scale: WidgetScale): number {
+  if (scale === 'compact') return 0.9;
+  if (scale === 'roomy') return 1.15;
+  return 1;
+}
+
+/**
  * The colours a panel may be drawn in.
  *
  * Not a new palette: these are the chart tokens the readings already use, so a
@@ -152,6 +181,13 @@ export interface WidgetInstance {
    * right-click menu's hide is meant to do.
    */
   readonly hidden?: boolean;
+  /**
+   * How large the text and spacing inside the panel are drawn.
+   *
+   * Optional for the same reason as the fields above, and normalised on read:
+   * a record written before this existed renders at the normal scale.
+   */
+  readonly scale?: WidgetScale;
   readonly size: WidgetSize;
   readonly style: WidgetStyle;
   readonly layout: WidgetLayout;
@@ -305,6 +341,7 @@ export function addWidget(
       metrics: [...metricsFor(kind)],
       tone: null,
       hidden: false,
+      scale: 'normal',
       size: 'small',
       style: 'plain',
       layout: defaultLayoutFor(kind),
@@ -316,6 +353,11 @@ export function addWidget(
       remoteConnectionId: null,
     },
   ];
+}
+
+/** The scale a widget draws at, explicitly or its default. */
+export function resolveScale(widget: WidgetInstance): WidgetScale {
+  return widget.scale ?? 'normal';
 }
 
 /**
@@ -411,6 +453,9 @@ export function sameWidget(a: WidgetInstance, b: WidgetInstance): boolean {
     resolveMetrics(a).join(',') === resolveMetrics(b).join(',') &&
     (a.tone ?? null) === (b.tone ?? null) &&
     (a.hidden ?? false) === (b.hidden ?? false) &&
+    // Through the resolver, so an absent field and an explicit 'normal' are the
+    // same panel and a store that compares them does not write on every render.
+    resolveScale(a) === resolveScale(b) &&
     a.size === b.size &&
     a.style === b.style &&
     a.layout === b.layout &&
@@ -613,6 +658,7 @@ export function parseWidgets(value: unknown): WidgetRegistry {
       // Absent and `false` mean the same thing, so a record written before this
       // existed stays visible rather than disappearing on the next load.
       hidden: record['hidden'] === true,
+      scale: isWidgetScale(record['scale']) ? record['scale'] : 'normal',
       metrics: ((): readonly WidgetMetric[] => {
         const stored = record['metrics'];
         if (!Array.isArray(stored)) return metricsFor(kind);

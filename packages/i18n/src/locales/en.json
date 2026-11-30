@@ -445,6 +445,12 @@
     "namePlaceholder": "e.g. Gaming session",
     "metricsLabel": "Readings",
     "toneLabel": "Colour",
+    "scaleLabel": "Size",
+    "scale": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "roomy": "Roomy"
+    },
     "toneAutomatic": "Automatic",
     "tone": {
       "cpu": "CPU blue",

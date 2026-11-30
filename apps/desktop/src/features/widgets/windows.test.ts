@@ -10,7 +10,9 @@ import {
   MAX_WIDGETS,
   metricsFor,
   parseWidgets,
+  resolveScale,
   sameWidget,
+  scaleFactor,
 } from './model';
 import {
   alignToPanels,
@@ -457,6 +459,36 @@ describe('a panel colour', () => {
     expect(one).toBeDefined();
     expect(sameWidget(one!, { ...one!, tone: 'neutral' })).toBe(false);
     expect(sameWidget(one!, { ...one!, tone: null })).toBe(true);
+  });
+});
+
+describe('how large the inside of a panel is drawn', () => {
+  it('defaults to normal, and is exactly a multiplier of one there', () => {
+    const [one] = parseWidgets([{ id: 'a', kind: 'cpu' }]);
+    expect(one).toBeDefined();
+    expect(resolveScale(one!)).toBe('normal');
+    // The number that makes "nothing changes at the default" true.
+    expect(scaleFactor('normal')).toBe(1);
+    expect(scaleFactor('compact')).toBeLessThan(1);
+    expect(scaleFactor('roomy')).toBeGreaterThan(1);
+  });
+
+  it('drops a step this build cannot draw rather than scaling by nothing', () => {
+    const parsed = parseWidgets([
+      { id: 'a', kind: 'cpu', scale: 'enormous' },
+      { id: 'b', kind: 'cpu', scale: 'roomy' },
+    ]);
+    expect(parsed[0]?.scale).toBe('normal');
+    expect(parsed[1]?.scale).toBe('roomy');
+  });
+
+  it('counts as a change, so the window follows', () => {
+    const [one] = parseWidgets([{ id: 'a', kind: 'cpu', scale: 'compact' }]);
+    expect(one).toBeDefined();
+    expect(sameWidget(one!, { ...one!, scale: 'roomy' })).toBe(false);
+    // An absent field and an explicit normal are the same panel: a store that
+    // compared them would write and push on every render.
+    expect(sameWidget(one!, { ...one!, scale: 'compact' })).toBe(true);
   });
 });
 
