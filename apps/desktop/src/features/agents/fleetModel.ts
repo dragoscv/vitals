@@ -1,0 +1,157 @@
+/**
+ * The fleet-stop contract, typed here rather than imported.
+ *
+ * The Rust side owns these shapes and regenerates `@vitals/protocol`; this
+ * module mirrors the frozen wire contract so the webview compiles without
+ * depending on generated files that may not exist yet. Keep the two in step by
+ * hand until the bindings carry these structs.
+ *
+ * The pure helpers below are separated from the hook and the button so the
+ * counting, grouping and stop-planning are unit-tested without rendering.
+ */
+
+export type FleetScope = 'all' | 'repo' | 'chat';
+
+/** One chat another agent is running. `working` is the live/idle distinction. */
+export interface FleetChat {
+  readonly id: string;
+  readonly client: string;
+  readonly repo: string | null;
+  readonly working: boolean;
+  readonly idleSeconds: number;
+  readonly grewBytes: number;
+}
+
+/** The answer to `fleet_stop`: whether the fleet latch is now armed. */
+export interface FleetStopResult {
+  readonly armed: boolean;
+  readonly messageId: string | null;
+  readonly reached: number;
+  readonly scope: string;
+}
+
+/** The answer to `fleet_stop_status`: the armed latch and what it is holding. */
+export interface FleetStopStatus {
+  readonly armed: boolean;
+  readonly armedAt: string | null;
+  readonly reason: string | null;
+  readonly lanesHeld: number;
+  readonly activeChats: number;
+}
+
+/** What the webview asks `fleet_stop` to do. `target` is the repo or chat id. */
+export interface FleetStopRequest {
+  readonly scope: FleetScope;
+  readonly target?: string | null;
+  readonly reason?: string;
+}
+
+/** A scope and target once chosen, before it becomes a request. */
+export interface StopTarget {
+  readonly scope: FleetScope;
+  readonly target: string | null;
+}
+
+/** Chats sharing one repository, the repository-less ones collected under null. */
+export interface RepoGroup {
+  readonly repo: string | null;
+  readonly chats: readonly FleetChat[];
+}
+
+/** Chats sharing one client, which is the "environment" the UI groups by. */
+export interface EnvironmentGroup {
+  readonly environment: string;
+  readonly chats: readonly FleetChat[];
+}
+
+const UNKNOWN_REPO = '\u0000unknown';
+
+/** How many chats are working right now. */
+export function countWorking(chats: readonly FleetChat[]): number {
+  return chats.filter((c) => c.working).length;
+}
+
+function workingCount(chats: readonly FleetChat[]): number {
+  return chats.filter((c) => c.working).length;
+}
+
+/** Busiest group first, then the larger one, so the list rarely reorders. */
+function compareGroups(a: readonly FleetChat[], b: readonly FleetChat[]): number {
+  return workingCount(b) - workingCount(a) || b.length - a.length;
+}
+
+/** Chats grouped by repository, busiest first, the repository-less ones last. */
+export function groupByRepo(chats: readonly FleetChat[]): readonly RepoGroup[] {
+  const buckets = new Map<string, FleetChat[]>();
+  for (const chat of chats) {
+    const key = chat.repo ?? UNKNOWN_REPO;
+    const list = buckets.get(key);
+    if (list === undefined) buckets.set(key, [chat]);
+    else list.push(chat);
+  }
+  return [...buckets.entries()]
+    .map(([key, list]) => ({ repo: key === UNKNOWN_REPO ? null : key, chats: list }))
+    .sort((a, b) => {
+      const unknown = (a.repo === null ? 1 : 0) - (b.repo === null ? 1 : 0);
+      if (unknown !== 0) return unknown;
+      return compareGroups(a.chats, b.chats) || (a.repo ?? '').localeCompare(b.repo ?? '');
+    });
+}
+
+/** Chats grouped by environment, which is the client value, busiest first. */
+export function groupByEnvironment(chats: readonly FleetChat[]): readonly EnvironmentGroup[] {
+  const buckets = new Map<string, FleetChat[]>();
+  for (const chat of chats) {
+    const list = buckets.get(chat.client);
+    if (list === undefined) buckets.set(chat.client, [chat]);
+    else list.push(chat);
+  }
+  return [...buckets.entries()]
+    .map(([environment, list]) => ({ environment, chats: list }))
+    .sort((a, b) => compareGroups(a.chats, b.chats) || a.environment.localeCompare(b.environment));
+}
+
+/**
+ * How many of the chats that were working when the stop was pressed have
+ * stopped since. A chat that has vanished from the list counts as stopped:
+ * it is no longer working here, which is the fact being reported.
+ */
+export function stoppedCount(pressed: readonly string[], chats: readonly FleetChat[]): number {
+  const stillWorking = new Set(chats.filter((c) => c.working).map((c) => c.id));
+  return pressed.filter((id) => !stillWorking.has(id)).length;
+}
+
+/** A rough drain rate: lanes free a few seconds to minutes after the stop. */
+export const SECONDS_PER_CHAT_DRAIN = 20;
+
+/** Seconds to wait for the still-working chats to drain, floored at zero. */
+export function drainEtaSeconds(remaining: number): number {
+  return Math.max(0, remaining) * SECONDS_PER_CHAT_DRAIN;
+}
+
+/**
+ * The stops a selection turns into.
+ *
+ * Everything selected collapses to one `all` stop; otherwise each distinct
+ * repository becomes one `repo` stop and each chat without a repository is
+ * stopped on its own. A chat's id is unique per record, so the per-chat stops
+ * cannot collide with each other.
+ */
+export function planStop(
+  chats: readonly FleetChat[],
+  selected: ReadonlySet<string>,
+): readonly StopTarget[] {
+  const chosen = chats.filter((c) => selected.has(c.id));
+  if (chosen.length === 0) return [];
+  if (chosen.length === chats.length) return [{ scope: 'all', target: null }];
+  const plan: StopTarget[] = [];
+  const repos = new Set<string>();
+  for (const chat of chosen) {
+    if (chat.repo === null) plan.push({ scope: 'chat', target: chat.id });
+    else if (!repos.has(chat.repo)) {
+      repos.add(chat.repo);
+      plan.push({ scope: 'repo', target: chat.repo });
+    }
+  }
+  return plan;
+}

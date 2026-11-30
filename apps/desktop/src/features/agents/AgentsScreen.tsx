@@ -34,6 +34,7 @@ import { CommandErrorNotice } from '../../lib/CommandErrorNotice';
 import { CloudPanel, InsightsPanel, JobsPanel, JournalPanel } from './ActivityPanels';
 import { ActionsPanel } from './ActionsPanel';
 import { CloudAccount } from './CloudAccount';
+import { FleetStopButton } from './FleetStopButton';
 import { agentsTabs, headline, since, usageRows, type AgentsTab } from './model';
 import { Kpi } from './parts';
 import { MachineCard, QueuesPanel, WorktreesPanel, type RequestAction } from './QueuesPanel';
@@ -177,6 +178,7 @@ export function AgentsScreen({ source }: AgentsScreenProps): React.JSX.Element {
           </p>
         </div>
         <div className="flex gap-1">
+          <FleetStopButton />
           <Button
             variant="ghost"
             size="sm"

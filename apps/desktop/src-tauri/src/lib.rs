@@ -486,6 +486,12 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agents::run_agentq_action,
         agents::get_agent_usage,
         agents::get_collab,
+        // The fleet-stop switch: read the chats and the latch, arm or clear
+        // it, and broadcast the stop through agentq (S26-39).
+        agents::fleet_active_chats,
+        agents::fleet_stop,
+        agents::fleet_stop_status,
+        agents::fleet_stop_clear,
         agents::get_cloud_status,
         agents::start_cloud_sign_in,
         agents::finish_cloud_sign_in,

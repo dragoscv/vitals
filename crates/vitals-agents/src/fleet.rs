@@ -1,0 +1,542 @@
+//! The fleet-stop feature: who is working right now, and the one switch that
+//! tells the whole fleet to finish and stop.
+//!
+//! # Two halves
+//!
+//! [`active_chats`] measures the chats another agent is running — the
+//! transcripts VS Code writes, unioned with agentq's own registry so a chat
+//! that never touched a transcript store is still listed. The only honest
+//! signal that a chat is *working* is a **measured** byte growth of its
+//! transcript across a sampling window: a chat that was merely flushed, or
+//! one whose file the OS touched, must read as idle. Growth is therefore
+//! computed against a baseline cached from a previous call in a
+//! process-global, never by sleeping inside the read.
+//!
+//! [`stop`], [`status`] and [`clear`] own the fleet-stop **latch**, the
+//! single source of truth for whether the fleet has been told to stop. The
+//! latch file (`fleet-stop.json`) is what the editor hooks read
+//! (`FleetStop.ps1`), so it survives message pruning and is armed *before*
+//! the broadcast is attempted — a broadcast that cannot be delivered still
+//! stops every chat the next time its hook runs.
+//!
+//! # What is never done here
+//!
+//! Nothing reads message content; a transcript is measured by size, not
+//! parsed. Nothing blocks: a store that is missing or unreadable is skipped,
+//! and a `pwsh` that hangs is killed at its own deadline. No `unwrap`/`expect`
+//! outside tests, so a hostile or half-written file cannot panic a reader.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use vitals_core::agents::{FleetChat, FleetStopResult, FleetStopStatus};
+
+use crate::actions::run_script;
+use crate::agentq;
+use crate::time::{iso_from_ms, mtime_ms, now_ms};
+
+/// The shell the agentq scripts are run with, as everywhere else in the crate.
+const SHELL: &str = "pwsh";
+/// A transcript must grow within a window at least this long to count as
+/// working; two samples 2 s apart say nothing, and polling must not shrink the
+/// window into a false negative.
+const GROWTH_WINDOW: Duration = Duration::from_secs(5);
+/// How long the agentq broadcast (`ask`) may run.
+const BROADCAST_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long `agentq status -All` may run.
+const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+/// Used when the caller arms the stop without a reason.
+const DEFAULT_REASON: &str = "the owner asked the fleet to stop";
+
+/// The message every chat receives. The `[STOP FLEET]` prefix is what the
+/// hooks and the inbox scan look for.
+const STOP_DIRECTIVE: &str = "Finish or shelve the step in flight, START NOTHING NEW, commit, \
+     land what is ready, write the handoff and the continuation prompt, release any lane, then \
+     STOP.";
+
+/// Cached transcript size and the instant it was sampled, keyed by path.
+type GrowthCache = HashMap<PathBuf, (u64, Instant)>;
+
+/// One baseline per transcript, shared across reads in this process.
+static GROWTH: OnceLock<Mutex<GrowthCache>> = OnceLock::new();
+
+/// A transcript row before it is merged with agentq's registry.
+struct RawChat {
+    id: String,
+    client: String,
+    path: Option<PathBuf>,
+    size: u64,
+    idle_seconds: u64,
+}
+
+/// What agentq's registry knows about a session, keyed by its session key.
+struct RegistryRow {
+    client: Option<String>,
+    repo: Option<String>,
+    last_seen_ms: Option<u64>,
+}
+
+/// Every chat another agent is running on this machine, working ones included.
+///
+/// Rows come from the VS Code transcript stores and are unioned with agentq's
+/// registry: a registry entry with no transcript still produces a row (so a
+/// chat whose transcript store this build cannot see is never lost), and a
+/// transcript is attributed a repository when the registry names the same
+/// session. Sorted by id so two reads of the same machine agree.
+#[must_use]
+pub fn active_chats() -> Vec<FleetChat> {
+    let now = now_ms();
+    let registry = read_registry_rows();
+    let mut out: Vec<FleetChat> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for raw in scan_transcripts(now) {
+        let attributed = registry.get(&raw.id);
+        let (working, grew_bytes) = match &raw.path {
+            Some(path) => growth_global(path, raw.size),
+            None => (false, 0),
+        };
+        seen.insert(raw.id.clone());
+        out.push(FleetChat {
+            id: raw.id,
+            client: attributed
+                .and_then(|r| r.client.clone())
+                .unwrap_or(raw.client),
+            repo: attributed.and_then(|r| r.repo.clone()),
+            working,
+            idle_seconds: raw.idle_seconds,
+            grew_bytes,
+        });
+    }
+
+    for (id, row) in &registry {
+        if seen.contains(id) {
+            continue;
+        }
+        let idle_seconds = row
+            .last_seen_ms
+            .map_or(0, |ms| now.saturating_sub(ms) / 1000);
+        out.push(FleetChat {
+            id: id.clone(),
+            client: row.client.clone().unwrap_or_else(|| "agentq".to_owned()),
+            repo: row.repo.clone(),
+            working: false,
+            idle_seconds,
+            grew_bytes: 0,
+        });
+    }
+
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    out
+}
+
+/// Arms the fleet-stop latch and broadcasts the stop.
+///
+/// The latch is written first, so the stop takes effect through the hooks even
+/// when the broadcast cannot be delivered. `scope` is `all`, `repo` or `chat`;
+/// a `repo`/`chat` scope additionally sends the message to `repo:<target>` /
+/// `session:<target>` on top of the `any` broadcast. The returned
+/// [`FleetStopResult::armed`] is always `true`; `reached` and `message_id`
+/// come from agentq's own report and are absent when agentq is not installed.
+#[must_use]
+pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult {
+    let reason = reason.trim();
+    let reason = if reason.is_empty() {
+        DEFAULT_REASON
+    } else {
+        reason
+    };
+
+    if let Some(root) = agentq::default_root() {
+        let at = iso_from_ms(now_ms());
+        if let Err(e) = write_latch(&root, true, reason, &at) {
+            tracing::warn!(error = %e, "fleet-stop latch could not be written");
+        }
+    }
+
+    let message = format!("[STOP FLEET] {reason}. {STOP_DIRECTIVE}");
+    let (message_id, reached) = broadcast(scope, target, &message);
+    FleetStopResult {
+        armed: true,
+        message_id,
+        reached,
+        scope: scope.to_owned(),
+    }
+}
+
+/// The latch and what it is holding right now.
+#[must_use]
+pub fn status() -> FleetStopStatus {
+    let (armed, armed_at, reason) =
+        agentq::default_root().map_or((false, None, None), |root| read_latch(&root));
+    let lanes_held = count_held_lanes(&status_output());
+    let active = active_chats().iter().filter(|c| c.working).count();
+    FleetStopStatus {
+        armed,
+        armed_at,
+        reason,
+        lanes_held,
+        active_chats: u32::try_from(active).unwrap_or(u32::MAX),
+    }
+}
+
+/// Clears the latch so the fleet may start work again. `true` when the latch
+/// was written; `false` when there is no coordination directory to write to.
+#[must_use]
+pub fn clear(reason: &str) -> bool {
+    let Some(root) = agentq::default_root() else {
+        return false;
+    };
+    let at = iso_from_ms(now_ms());
+    write_latch(&root, false, reason.trim(), &at).is_ok()
+}
+
+// ── the latch file ─────────────────────────────────────────────────────
+
+/// Writes `fleet-stop.json` with the exact keys the hooks read: `armed`,
+/// `at` (and `reason`, and `by: "vitals"` when arming). Written to a `.tmp`
+/// and renamed, so a reader never sees half a document — the same discipline
+/// agentq uses for every coord file, and why `read_json` ignores `*.json.tmp`.
+fn write_latch(root: &Path, armed: bool, reason: &str, at: &str) -> std::io::Result<()> {
+    fs::create_dir_all(root)?;
+    let mut obj = serde_json::Map::new();
+    obj.insert("v".to_owned(), serde_json::json!(1));
+    obj.insert("armed".to_owned(), serde_json::json!(armed));
+    obj.insert("at".to_owned(), serde_json::json!(at));
+    if armed {
+        obj.insert("by".to_owned(), serde_json::json!("vitals"));
+    }
+    obj.insert("reason".to_owned(), serde_json::json!(reason));
+    let body = serde_json::Value::Object(obj).to_string();
+    let tmp = root.join("fleet-stop.json.tmp");
+    fs::write(&tmp, body)?;
+    fs::rename(tmp, root.join("fleet-stop.json"))
+}
+
+/// Reads the latch. `armed` is `true` unless the file says otherwise — the
+/// latch is a latch, and a file that exists but names no `armed` field is in
+/// force. A missing file is the only honest "not armed".
+fn read_latch(root: &Path) -> (bool, Option<String>, Option<String>) {
+    let Some(v) = agentq::read_json(&root.join("fleet-stop.json")) else {
+        return (false, None, None);
+    };
+    let armed = v
+        .get("armed")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(true);
+    let armed_at = v
+        .get("at")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let reason = v
+        .get("reason")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    (armed, armed_at, reason)
+}
+
+// ── the broadcast ──────────────────────────────────────────────────────
+
+/// Sends the stop to `any`, and for `repo`/`chat` also to the named target.
+/// Returns the `any` broadcast's message id and reach.
+fn broadcast(scope: &str, target: Option<&str>, message: &str) -> (Option<String>, u32) {
+    let Some(script) = agentq_script() else {
+        return (None, 0);
+    };
+    let (message_id, reached) = parse_ask(&ask(&script, "any", message));
+    let scoped = match scope {
+        "repo" => target.map(|t| format!("repo:{t}")),
+        "chat" => target.map(|t| format!("session:{t}")),
+        _ => None,
+    };
+    if let Some(to) = scoped {
+        let _ = ask(&script, &to, message);
+    }
+    (message_id, reached)
+}
+
+/// One `agentq ask`. The message is a single argv element, never joined into a
+/// shell string, so a reason with quotes or `;` cannot become a second command.
+fn ask(script: &Path, to: &str, message: &str) -> String {
+    let args = vec![
+        "ask".to_owned(),
+        "-To".to_owned(),
+        to.to_owned(),
+        "-Message".to_owned(),
+        message.to_owned(),
+    ];
+    run_script(script, SHELL, &args, BROADCAST_TIMEOUT).map_or(String::new(), |o| o.output)
+}
+
+/// Pulls the message id and reach out of agentq's `asked <id> to any
+/// (reachable: N live agents)` line. Anything else yields no id and zero.
+fn parse_ask(output: &str) -> (Option<String>, u32) {
+    const MARK: &str = "(reachable: ";
+    for line in output.lines() {
+        let Some(rest) = line.trim().strip_prefix("asked ") else {
+            continue;
+        };
+        let id = rest.split_whitespace().next().map(str::to_owned);
+        let Some(pos) = rest.find(MARK) else {
+            return (id, 0);
+        };
+        let digits: String = rest[pos + MARK.len()..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        return (id, digits.parse::<u32>().unwrap_or(0));
+    }
+    (None, 0)
+}
+
+/// `agentq status -All`, or an empty string when there is nothing to run.
+fn status_output() -> String {
+    let Some(script) = agentq_script() else {
+        return String::new();
+    };
+    let args = vec!["status".to_owned(), "-All".to_owned()];
+    run_script(&script, SHELL, &args, STATUS_TIMEOUT).map_or(String::new(), |o| o.output)
+}
+
+/// Counts the lanes a holder currently holds: lines where the second
+/// whitespace-separated token is `HOLD` (`^\S+\s+HOLD\b`).
+fn count_held_lanes(output: &str) -> u32 {
+    let held = output
+        .lines()
+        .filter(|line| {
+            let mut parts = line.split_whitespace();
+            parts.next().is_some_and(|first| !first.is_empty())
+                && parts
+                    .next()
+                    .is_some_and(|state| state.trim_end_matches([',', ';']) == "HOLD")
+        })
+        .count();
+    u32::try_from(held).unwrap_or(u32::MAX)
+}
+
+/// `agentq.ps1` under the user's own profile folder.
+fn agentq_script() -> Option<PathBuf> {
+    let profile = profile_dir()?;
+    let script = profile.join(".copilot").join("bin").join("agentq.ps1");
+    script.is_file().then_some(script)
+}
+
+/// The user profile folder. The crates are OS-agnostic, so this reads the
+/// environment the way `agentq::default_root` does; a machine with neither
+/// variable has no profile to resolve and nothing is run.
+fn profile_dir() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from)
+}
+
+// ── the chats ──────────────────────────────────────────────────────────
+
+/// agentq's `agents/*.json` registry, keyed by session.
+fn read_registry_rows() -> HashMap<String, RegistryRow> {
+    let mut map = HashMap::new();
+    let Some(root) = agentq::default_root() else {
+        return map;
+    };
+    for path in agentq::json_files(&root.join("agents")) {
+        let Some(v) = agentq::read_json(&path) else {
+            continue;
+        };
+        let Some(session) = agentq::s(&v, "session") else {
+            continue;
+        };
+        map.insert(
+            session,
+            RegistryRow {
+                client: agentq::s(&v, "client"),
+                repo: agentq::s(&v, "repo"),
+                last_seen_ms: agentq::t(&v, "lastSeen"),
+            },
+        );
+    }
+    map
+}
+
+/// Every transcript in the two VS Code Copilot stores. On a machine without
+/// `%APPDATA%` (any non-Windows host) there are no stores and the result is
+/// empty — the crate still builds and tests everywhere.
+fn scan_transcripts(now: u64) -> Vec<RawChat> {
+    let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (client, edition) in [
+        ("vscode-copilot-insiders", "Code - Insiders"),
+        ("vscode-copilot", "Code"),
+    ] {
+        let storage = appdata.join(edition).join("User").join("workspaceStorage");
+        collect_store(&storage, client, now, &mut out);
+    }
+    out
+}
+
+/// Walks one `<store>\<workspace>\GitHub.copilot-chat\transcripts` tree.
+/// Missing directories and unreadable files are skipped, never fatal.
+fn collect_store(storage: &Path, client: &str, now: u64, out: &mut Vec<RawChat>) {
+    let Ok(workspaces) = fs::read_dir(storage) else {
+        return;
+    };
+    for ws in workspaces.flatten() {
+        let tdir = ws.path().join("GitHub.copilot-chat").join("transcripts");
+        let Ok(files) = fs::read_dir(&tdir) else {
+            continue;
+        };
+        for f in files.flatten() {
+            let path = f.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_owned) else {
+                continue;
+            };
+            let Ok(meta) = f.metadata() else {
+                continue;
+            };
+            let mtime = mtime_ms(&meta).unwrap_or(now);
+            out.push(RawChat {
+                id,
+                client: client.to_owned(),
+                path: Some(path),
+                size: meta.len(),
+                idle_seconds: now.saturating_sub(mtime) / 1000,
+            });
+        }
+    }
+}
+
+// ── the growth measurement ─────────────────────────────────────────────
+
+/// The measured growth of a transcript between two samples, updating the
+/// cache for the next call.
+///
+/// The first call only seeds a baseline: with nothing to compare against, the
+/// honest answer is "not working", not a guess. A sample taken before
+/// [`GROWTH_WINDOW`] has passed is ignored and the older baseline kept, so a
+/// caller polling every two seconds still sees a real five-second window
+/// rather than a string of empty comparisons.
+fn growth(cache: &mut GrowthCache, path: &Path, size: u64, now: Instant) -> (bool, i64) {
+    let prior = cache.get(path).copied();
+    match prior {
+        None => {
+            cache.insert(path.to_path_buf(), (size, now));
+            (false, 0)
+        }
+        Some((prev_size, prev_at)) => {
+            if now.duration_since(prev_at) < GROWTH_WINDOW {
+                return (false, 0);
+            }
+            let grew = size.cast_signed() - prev_size.cast_signed();
+            cache.insert(path.to_path_buf(), (size, now));
+            (grew > 0, grew)
+        }
+    }
+}
+
+/// [`growth`] against the process-global cache, sampled at the real clock.
+fn growth_global(path: &Path, size: u64) -> (bool, i64) {
+    let cache = GROWTH.get_or_init(|| Mutex::new(GrowthCache::new()));
+    let Ok(mut guard) = cache.lock() else {
+        // A poisoned lock means a previous sample panicked; report "not
+        // working" rather than propagate, because the read must never fail.
+        return (false, 0);
+    };
+    growth(&mut guard, path, size, Instant::now())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A temp directory removed on drop, named uniquely for this process.
+    struct Tmp(PathBuf);
+    impl Tmp {
+        fn new(tag: &str) -> Self {
+            let p = std::env::temp_dir().join(format!("vitals-fleet-{tag}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&p);
+            fs::create_dir_all(&p).unwrap();
+            Self(p)
+        }
+    }
+    impl Drop for Tmp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn the_lane_counter_counts_only_lines_that_hold_a_lane() {
+        let sample = "build:codai        HOLD   pid=1234 purpose=tsc\n\
+                      land:codai         WAIT   seq=3\n\
+                      commit:brivio      HOLD   pid=99\n\
+                      build:machine      IDLE\n\
+                      deploy:codai:x     HOLD\n";
+        assert_eq!(count_held_lanes(sample), 3);
+        assert_eq!(count_held_lanes(""), 0);
+        assert_eq!(count_held_lanes("HOLD\n"), 0);
+    }
+
+    #[test]
+    fn a_transcript_is_working_only_when_it_grew_across_the_window() {
+        let mut cache = GrowthCache::new();
+        let path = Path::new("C:/tmp/chat.jsonl");
+        let t0 = Instant::now();
+        // First call seeds a baseline; with nothing to compare, idle.
+        assert_eq!(growth(&mut cache, path, 100, t0), (false, 0));
+        // Too soon: still no verdict, and the older baseline is kept.
+        assert_eq!(
+            growth(&mut cache, path, 180, t0 + Duration::from_secs(1)),
+            (false, 0)
+        );
+        // Window elapsed, and it grew.
+        assert_eq!(
+            growth(&mut cache, path, 250, t0 + Duration::from_secs(6)),
+            (true, 150)
+        );
+        // Window elapsed, and it did not grow.
+        assert_eq!(
+            growth(&mut cache, path, 250, t0 + Duration::from_secs(12)),
+            (false, 0)
+        );
+    }
+
+    #[test]
+    fn the_latch_distinguishes_armed_from_cleared() {
+        let tmp = Tmp::new("latch");
+        let at = iso_from_ms(1_700_000_000_000);
+        write_latch(&tmp.0, true, "restart", &at).unwrap();
+        let (armed, armed_at, reason) = read_latch(&tmp.0);
+        assert!(armed, "a written arm is in force");
+        assert_eq!(armed_at.as_deref(), Some(at.as_str()));
+        assert_eq!(reason.as_deref(), Some("restart"));
+
+        write_latch(&tmp.0, false, "resume", &at).unwrap();
+        let (armed, _, reason) = read_latch(&tmp.0);
+        assert!(!armed, "a cleared latch is not in force");
+        assert_eq!(reason.as_deref(), Some("resume"));
+    }
+
+    #[test]
+    fn a_missing_latch_reads_as_not_armed() {
+        let tmp = Tmp::new("missing-latch");
+        assert_eq!(read_latch(&tmp.0), (false, None, None));
+    }
+
+    #[test]
+    fn the_broadcast_answer_reports_the_message_id_and_reach() {
+        let line = "asked 01JABC to any (reachable: 7 live agents)";
+        assert_eq!(parse_ask(line), (Some("01JABC".to_owned()), 7));
+        assert_eq!(parse_ask("nothing here"), (None, 0));
+        assert_eq!(
+            parse_ask("asked 01JABC to any (queued)"),
+            (Some("01JABC".to_owned()), 0)
+        );
+    }
+}

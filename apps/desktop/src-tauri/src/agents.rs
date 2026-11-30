@@ -690,6 +690,58 @@ pub async fn get_collab() -> Result<CollabSnapshot, String> {
     .map_err(|e| e.to_string())
 }
 
+/// The chats another agent is running right now, for the fleet-stop button.
+///
+/// Read-only and on the blocking pool: it walks the VS Code transcript stores
+/// and agentq's registry, which must not hold the webview. The measured growth
+/// of each transcript is compared against a baseline cached in the module, so
+/// two calls are enough to tell a working chat from an idle one.
+#[tauri::command]
+pub async fn fleet_active_chats() -> Result<Vec<vitals_core::agents::FleetChat>, String> {
+    tauri::async_runtime::spawn_blocking(vitals_agents::fleet::active_chats)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Arms the fleet-stop latch and broadcasts the stop through agentq.
+///
+/// `scope` is `all`, `repo` or `chat`; `target` is the repository or chat id
+/// for the two scoped forms. The latch is written before the broadcast, so the
+/// stop takes effect through the editor hooks even when agentq is unreachable.
+/// The broadcast spawns `pwsh`, so it runs off the UI thread on the blocking
+/// pool.
+#[tauri::command]
+pub async fn fleet_stop(
+    scope: String,
+    target: Option<String>,
+    reason: String,
+) -> Result<vitals_core::agents::FleetStopResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        vitals_agents::fleet::stop(&scope, target.as_deref(), &reason)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// The fleet-stop latch and what it is holding: armed state, and the lanes and
+/// working chats a stop would be telling to finish. Read-only; on the blocking
+/// pool because it runs `agentq status -All` and measures every chat.
+#[tauri::command]
+pub async fn fleet_stop_status() -> Result<vitals_core::agents::FleetStopStatus, String> {
+    tauri::async_runtime::spawn_blocking(vitals_agents::fleet::status)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Clears the armed latch so the fleet may start work again. Returns whether
+/// the latch was written; writing a file is I/O, so it is on the blocking pool.
+#[tauri::command]
+pub async fn fleet_stop_clear(reason: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || vitals_agents::fleet::clear(&reason))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Runs an agentq action through agentq's own CLI. Desktop-only: a paired
 /// phone gets the Control-scoped LAN route instead, never this command.
 #[tauri::command]
