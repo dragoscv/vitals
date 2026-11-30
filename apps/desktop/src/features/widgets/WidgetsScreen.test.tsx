@@ -165,6 +165,8 @@ function harness(): Harness {
       };
     },
     onConfig: () => () => {},
+    onHide: () => () => {},
+    onDuplicate: () => () => {},
   };
 
   return {

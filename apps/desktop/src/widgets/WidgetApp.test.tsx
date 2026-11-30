@@ -12,7 +12,7 @@
  * and the drag gesture cannot be produced by a real window manager here.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { act } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -109,12 +109,14 @@ function harness(): Harness {
     onClosed: () => () => {},
     onChanged: () => () => {},
     onEdit: () => () => {},
-    onConfig: (listener) => {
+    onConfig: (listener: (spec: WidgetWindowSpec) => void) => {
       configs.add(listener);
       return () => {
         configs.delete(listener);
       };
     },
+    onHide: () => () => undefined,
+    onDuplicate: () => () => undefined,
   };
 
   const win: WidgetWindow = {
@@ -178,6 +180,47 @@ function show(spec: WidgetWindowSpec | null = SPEC): Harness {
 }
 
 describe('a widget window', () => {
+  it('opens a menu on right-click, closes it on Escape, and acts on a choice', async () => {
+    const io = show();
+    await waitFor(() => {
+      expect(screen.getByRole('group', { name: 'CPU' })).toBeDefined();
+    });
+    expect(screen.queryByRole('group', { name: 'Panel menu' })).toBeNull();
+
+    fireEvent.contextMenu(screen.getByRole('group', { name: 'CPU' }), {
+      clientX: 40,
+      clientY: 30,
+    });
+    const menu = screen.getByRole('group', { name: 'Panel menu' });
+    expect(menu).toBeDefined();
+    // Four actions, and each one is a real button: a menu of divs with click
+    // handlers is unreachable from a keyboard.
+    // The pin item names the action it would take, so the label depends on the
+    // state: a widget opens pinned, which is why this reads Unlock.
+    for (const label of ['Open in Vitals', 'Unlock', 'Duplicate', 'Hide this panel']) {
+      expect(within(menu).getByRole('button', { name: label })).toBeDefined();
+    }
+
+    // Escape leaves, which is the only way out for a keyboard user.
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: 'Panel menu' })).toBeNull();
+    });
+
+    // And a choice does the thing it names: opening Vitals is a call the host
+    // sees, not a state only this window knows about.
+    fireEvent.contextMenu(screen.getByRole('group', { name: 'CPU' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Panel menu' })).getByRole('button', {
+        name: 'Open in Vitals',
+      }),
+    );
+    await waitFor(() => {
+      expect(io.calls.opened).toEqual(['cpu-1']);
+    });
+    expect(screen.queryByRole('group', { name: 'Panel menu' })).toBeNull();
+  });
+
   it('says so rather than showing nothing when no backend can describe it', async () => {
     show(null);
 

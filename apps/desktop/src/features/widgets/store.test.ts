@@ -72,6 +72,9 @@ interface Harness {
   emitMoved(move: WidgetMove): void;
   emitClosed(edit: WidgetEdit): void;
   emitChanged(spec: WidgetWindowSpec): void;
+  /** Ask, as a panel's own menu does, for this one to be put away or copied. */
+  emitHide(edit: WidgetEdit): void;
+  emitDuplicate(edit: WidgetEdit): void;
 }
 
 function harness(stored: unknown = [], live?: (specs: readonly WidgetWindowSpec[]) => string[]) {
@@ -80,6 +83,8 @@ function harness(stored: unknown = [], live?: (specs: readonly WidgetWindowSpec[
   const moved = new Set<(move: WidgetMove) => void>();
   const closed = new Set<(edit: WidgetEdit) => void>();
   const changed = new Set<(spec: WidgetWindowSpec) => void>();
+  const hidden = new Set<(edit: WidgetEdit) => void>();
+  const duplicated = new Set<(edit: WidgetEdit) => void>();
 
   const backend: KeyedBackend = {
     load: () => Promise.resolve(stored),
@@ -112,6 +117,14 @@ function harness(stored: unknown = [], live?: (specs: readonly WidgetWindowSpec[
     },
     onEdit: () => () => undefined,
     onConfig: () => () => undefined,
+    onHide: (handler) => {
+      hidden.add(handler);
+      return () => hidden.delete(handler);
+    },
+    onDuplicate: (handler) => {
+      duplicated.add(handler);
+      return () => duplicated.delete(handler);
+    },
   };
 
   return {
@@ -127,6 +140,12 @@ function harness(stored: unknown = [], live?: (specs: readonly WidgetWindowSpec[
     },
     emitChanged: (spec) => {
       for (const handler of changed) handler(spec);
+    },
+    emitHide: (edit) => {
+      for (const handler of hidden) handler(edit);
+    },
+    emitDuplicate: (edit) => {
+      for (const handler of duplicated) handler(edit);
     },
   } satisfies Harness;
 }
@@ -515,6 +534,49 @@ describe('a widget whose screen is gone', () => {
 
     expect(result.current.widgets[0]).toMatchObject({ x: 1640, y: 910 });
     expect(io.saved).toHaveLength(writes);
+  });
+
+  it('honours a hide and a duplicate asked for from the panel own menu', async () => {
+    const io = harness([placed('cpu-1'), placed('disk-1')]);
+    const { result } = mount(io);
+    await waitFor(() => {
+      expect(result.current.hydrated).toBe(true);
+    });
+
+    // The settings screen is not open in this test, which is the case that
+    // matters: a right-click on an overlay with the main window in the
+    // background still has to reach the registry, so the subscription lives in
+    // the store rather than in the screen.
+    act(() => {
+      io.emitHide({ id: 'cpu-1' });
+    });
+    await waitFor(() => {
+      expect(result.current.widgets.find((widget) => widget.id === 'cpu-1')?.hidden).toBe(true);
+    });
+    // Hidden, not gone: the panel is still in the arrangement.
+    expect(result.current.widgets.map((widget) => widget.id)).toEqual(['cpu-1', 'disk-1']);
+    await waitFor(() => {
+      expect(io.synced.at(-1)?.map((spec) => spec.id)).toEqual(['disk-1']);
+    });
+
+    act(() => {
+      io.emitDuplicate({ id: 'disk-1' });
+    });
+    await waitFor(() => {
+      expect(result.current.widgets).toHaveLength(3);
+    });
+    // The copy keeps what the original was, and takes its own id. `placed` is a
+    // generic fixture whose kind does not follow its name, so the expectation
+    // is taken from the source rather than assumed — the first version of this
+    // test asserted a 'disk' kind and was wrong about the fixture, not about
+    // the code.
+    const copies = result.current.widgets.filter(
+      (widget) => widget.id !== 'cpu-1' && widget.id !== 'disk-1',
+    );
+    const source = result.current.widgets.find((widget) => widget.id === 'disk-1');
+    expect(copies).toHaveLength(1);
+    expect(copies[0]?.kind).toBe(source?.kind);
+    expect(copies[0]?.id).not.toBe('disk-1');
   });
 
   it('hides every window without touching the arrangement, and brings them back', async () => {

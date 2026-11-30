@@ -93,6 +93,8 @@ function show(spec: WidgetWindowSpec | null = SPEC): Shown {
     onChanged: () => () => {},
     onEdit: () => () => {},
     onConfig: () => () => {},
+    onHide: () => () => {},
+    onDuplicate: () => () => {},
   };
 
   const win: WidgetWindow = {

@@ -42,7 +42,10 @@ import {
   useRemoteWidgetInput,
 } from '../features/widgets/remote';
 import {
+  emitWidgetAction,
   tauriWidgetBridge,
+  WIDGET_DUPLICATE_EVENT,
+  WIDGET_HIDE_EVENT,
   type WidgetBridge,
   type WidgetFlags,
 } from '../features/widgets/windows';
@@ -169,6 +172,14 @@ export function WidgetApp({
 
   const [sticky, setSticky] = useState(false);
   const [hovered, setHovered] = useState(false);
+  /**
+   * Where the right-click menu is, or `null` when it is closed.
+   *
+   * Position rather than a boolean, and in viewport coordinates, because the
+   * menu belongs under the pointer that asked for it. Clamped on render so a
+   * right-click near an edge does not open it off the window.
+   */
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const expanded = sticky || hovered;
 
   // Both hooks are called every render — hooks may not be conditional — but
@@ -304,6 +315,12 @@ export function WidgetApp({
         onPointerLeave={() => setHovered(false)}
         onFocusCapture={() => setHovered(true)}
         onBlurCapture={() => setHovered(false)}
+        onContextMenu={(event) => {
+          // The webview's own menu offers Reload and Inspect, which mean nothing
+          // in an overlay; this one offers what the panel can actually do.
+          event.preventDefault();
+          setMenuAt({ x: event.clientX, y: event.clientY });
+        }}
         className="group relative h-full w-full"
       >
         <div
@@ -313,6 +330,75 @@ export function WidgetApp({
         >
           <WidgetPreview spec={spec} description={description} expanded={expanded} />
         </div>
+
+        {/* The menu a right-click opens. A plain group of real buttons rather
+            than `role="menu"`: arrow-key navigation and roving focus are part
+            of what that role promises, and a role that promises them without
+            delivering them is worse for a keyboard user than no role at all.
+            Every item here is a button, so Tab reaches them and Escape leaves. */}
+        {menuAt !== null && (
+          <>
+            {/* A backdrop rather than a document listener: one element, no effect
+                to clean up, and it swallows the click that dismisses the menu so
+                it cannot also drag the window. */}
+            <button
+              type="button"
+              aria-label={t('widgets.menu.dismiss')}
+              className="absolute inset-0 cursor-default"
+              onClick={() => setMenuAt(null)}
+            />
+            <div
+              role="group"
+              aria-label={t('widgets.menu.label')}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setMenuAt(null);
+                }
+              }}
+              // Clamped by the window, not by a measurement: the panel is at most
+              // 400 px wide and the menu is 180, so a right-click in the last
+              // 180 px opens it leftwards instead of off the edge.
+              style={{
+                left: Math.max(0, Math.min(menuAt.x, (globalThis.innerWidth ?? 0) - 184)),
+                top: Math.max(0, Math.min(menuAt.y, (globalThis.innerHeight ?? 0) - 132)),
+              }}
+              className={cn(
+                'absolute z-10 flex w-[180px] flex-col overflow-hidden rounded-md border',
+                'border-[var(--color-border-default)] bg-[var(--color-bg-overlay)] p-0.5 shadow-[var(--shadow-overlay)]',
+              )}
+            >
+              <MenuItem
+                label={t('widgets.menu.edit')}
+                onSelect={() => {
+                  void bridge.openSettings(resolvedId);
+                  setMenuAt(null);
+                }}
+              />
+              <MenuItem
+                label={pinned ? t('widgets.menu.unlock') : t('widgets.menu.lock')}
+                onSelect={() => {
+                  togglePin();
+                  setMenuAt(null);
+                }}
+              />
+              <MenuItem
+                label={t('widgets.menu.duplicate')}
+                onSelect={() => {
+                  void emitWidgetAction(WIDGET_DUPLICATE_EVENT, resolvedId);
+                  setMenuAt(null);
+                }}
+              />
+              <MenuItem
+                label={t('widgets.menu.hide')}
+                onSelect={() => {
+                  void emitWidgetAction(WIDGET_HIDE_EVENT, resolvedId);
+                  setMenuAt(null);
+                }}
+              />
+            </div>
+          </>
+        )}
 
         {/* Overlaid rather than stacked: the window is sized for the panel, so
             a note in the flow would shrink the panel and clip the very reading
@@ -402,7 +488,7 @@ export function WidgetApp({
             onClick={() => void bridge.close(resolvedId)}
           >
             <X aria-hidden className="size-3" />
-          </ToolbarButton>
+          </ToolbarButton>{' '}
         </div>
       </div>
     </Shell>
@@ -441,6 +527,34 @@ function Shell({ children }: { readonly children: ReactNode }): React.JSX.Elemen
  * one place a future padding or glyph change would otherwise erode it — the
  * window itself may not grow, so the target cannot either.
  */
+/**
+ * One row of the right-click menu.
+ *
+ * A real full-width button with a left-aligned label rather than the icon
+ * toolbar's control: this menu is read, not recognised, so the words are the
+ * affordance and the icon would only be decoration.
+ */
+function MenuItem({
+  label,
+  onSelect,
+}: {
+  readonly label: string;
+  readonly onSelect: () => void;
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        'rounded-sm px-2 py-1 text-left text-2xs text-[var(--color-fg-default)]',
+        'hover:bg-[var(--color-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:outline-none',
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
 function ToolbarButton({
   label,
   title,

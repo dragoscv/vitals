@@ -440,6 +440,15 @@
     "hideAll": "Hide every panel",
     "showAll": "Show every panel",
     "hideOne": "Hide",
+    "menu": {
+      "label": "Panel menu",
+      "dismiss": "Close the panel menu",
+      "edit": "Open in Vitals",
+      "lock": "Lock in place",
+      "unlock": "Unlock",
+      "duplicate": "Duplicate",
+      "hide": "Hide this panel"
+    },
     "showOne": "Show",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",

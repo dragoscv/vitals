@@ -444,6 +444,15 @@
     "hideAll": "Ascunde toate panourile",
     "showAll": "Arată toate panourile",
     "hideOne": "Ascunde",
+    "menu": {
+      "label": "Meniul panoului",
+      "dismiss": "Închide meniul panoului",
+      "edit": "Deschide în Vitals",
+      "lock": "Blochează pe loc",
+      "unlock": "Deblochează",
+      "duplicate": "Duplică",
+      "hide": "Ascunde acest panou"
+    },
     "showOne": "Arată",
     "nameLabel": "Nume",
     "namePlaceholder": "ex. Sesiune de joc",

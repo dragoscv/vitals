@@ -384,6 +384,12 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
       });
   }, []);
 
+  // Written by the render that produced the current `duplicate`, so the
+  // subscription above can call it without listing a callback defined later in
+  // this body as a dependency (which would resubscribe on every render).
+  const duplicateRef = useRef(duplicate);
+  duplicateRef.current = duplicate;
+
   /**
    * Gives every other panel of this kind the appearance of this one.
    *
@@ -413,6 +419,24 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
   const reset = useCallback(() => {
     setWidgets([]);
   }, []);
+
+  // The two things a panel's own menu can ask for. Subscribed here rather than
+  // in the settings screen because this hook owns the registry, and a screen
+  // that is not open must still honour them: a right-click on an overlay with
+  // the settings window closed is the common case.
+  useEffect(() => {
+    if (!hydrated) return;
+    const offHide = bridgeRef.current.onHide(({ id }) => {
+      setWidgets((current) => updateWidget(current, id, { hidden: true }));
+    });
+    const offDuplicate = bridgeRef.current.onDuplicate(({ id }) => {
+      duplicateRef.current(id);
+    });
+    return () => {
+      offHide();
+      offDuplicate();
+    };
+  }, [hydrated, bridgeRef]);
 
   // The recovery runs by itself, once, as soon as the stored layout has been
   // read. Left to a button in the settings screen it would only help a user who

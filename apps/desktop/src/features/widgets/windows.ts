@@ -41,6 +41,16 @@ export const WIDGET_CLOSED_EVENT = 'vitals://widget-closed';
 export const WIDGET_CHANGED_EVENT = 'vitals://widget-changed';
 export const WIDGET_EDIT_EVENT = 'vitals://widget-edit';
 export const WIDGET_CONFIG_EVENT = 'vitals://widget-config';
+/**
+ * A widget asking the main window to put it away, or to add a copy of it.
+ *
+ * Emitted BY the widget window, which is the side that has the menu, and heard
+ * by the settings screen, which is the side that owns the registry. Neither is
+ * a command: nothing about a window changes when a panel is hidden or copied,
+ * so a command would have to reach back over the same boundary to say so.
+ */
+export const WIDGET_HIDE_EVENT = 'vitals://widget-hide';
+export const WIDGET_DUPLICATE_EVENT = 'vitals://widget-duplicate';
 
 export interface WidgetBridge {
   /**
@@ -67,6 +77,10 @@ export interface WidgetBridge {
    * that window alone so a dozen widgets do not each parse a dozen specs.
    */
   onConfig(handler: (spec: WidgetWindowSpec) => void): () => void;
+  /** A panel asking to be put away without being deleted. */
+  onHide(handler: (edit: WidgetEdit) => void): () => void;
+  /** A panel asking for a copy of itself, on another screen where there is one. */
+  onDuplicate(handler: (edit: WidgetEdit) => void): () => void;
 }
 
 /** Subscribes to a Tauri event, tolerating a window that closes mid-`listen`. */
@@ -151,7 +165,31 @@ export const tauriWidgetBridge: WidgetBridge = {
   onConfig(handler) {
     return tauriEvent<WidgetWindowSpec>(WIDGET_CONFIG_EVENT, handler);
   },
+  onHide(handler) {
+    return tauriEvent<WidgetEdit>(WIDGET_HIDE_EVENT, handler);
+  },
+  onDuplicate(handler) {
+    return tauriEvent<WidgetEdit>(WIDGET_DUPLICATE_EVENT, handler);
+  },
 };
+
+/**
+ * Asks the main window for one of the two things only it can do.
+ *
+ * The widget window owns its menu and the settings screen owns the registry, so
+ * this is the one call the widget makes about itself. It tolerates no host for
+ * the same reason every other call here does, and it never throws: a right-click
+ * that fails is a menu item that did nothing, which the user can see, rather
+ * than a rejection inside a click handler.
+ */
+export async function emitWidgetAction(event: string, id: string): Promise<void> {
+  try {
+    const module = await import('@tauri-apps/api/event');
+    await module.emit(event, { id });
+  } catch (error: unknown) {
+    reportToLog('warn', error, 'widgets');
+  }
+}
 
 /**
  * Used where there is no host.
@@ -171,6 +209,8 @@ export const noopWidgetBridge: WidgetBridge = {
   onChanged: () => () => undefined,
   onEdit: () => () => undefined,
   onConfig: () => () => undefined,
+  onHide: () => () => undefined,
+  onDuplicate: () => () => undefined,
 };
 
 /* ------------------------------------------------------------------ */
