@@ -9721,8 +9721,8 @@ Delivered: multi-monitor placement, duplication onto the next screen, and a
 name per widget so several of the same kind can be told apart. Agreed with
 the owner on 2026-11-29 and not yet built: configurable metrics per widget,
 a right-click menu on the overlay itself, skins and appearance, a global
-show/hide toggle, sparklines, grid alignment and
-export/import of the arrangement.
+show/hide toggle, grid alignment and
+export/import of the arrangement. Sparklines were already delivered: WidgetPreview draws each reading's trace, and the window renders WidgetPreview. The metrics choice above flows through that same path, so a chosen reading arrives with its history.
 
 Forbidden, and the reason is a product rule rather than effort: NPU, FPS and
 input lag have no measurable source. ADR-0032 rejected input lag as
