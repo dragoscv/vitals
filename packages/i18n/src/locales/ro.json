@@ -444,6 +444,7 @@
     "nameLabel": "Nume",
     "namePlaceholder": "ex. Sesiune de joc",
     "metricsLabel": "Citiri",
+    "applyToKind": "Aplică tuturor panourilor de acest tip",
     "moveMonitor": "Trimite-l pe ecranul următor",
     "moveMonitorOne": "Este atașat un singur ecran",
     "duplicate": "Duplică",

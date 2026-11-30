@@ -25,6 +25,7 @@ import { createKeyedBackend, type KeyedBackend } from '@/settings/persistence';
 
 import {
   addWidget,
+  applyAppearanceToKind,
   CASCADE_STEP,
   duplicateWidget,
   geometryFor,
@@ -71,6 +72,8 @@ export interface WidgetController {
   bringAllOnScreen: () => void;
   /** Copies a widget onto its next screen, keeping everything the user tuned. */
   duplicate: (id: string) => void;
+  /** Gives every other panel of this kind this one's size, look and flags. */
+  applyToKind: (id: string) => void;
   reset: () => void;
 }
 
@@ -328,10 +331,20 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
       });
   }, []);
 
+  /**
+   * Gives every other panel of this kind the appearance of this one.
+   *
+   * A user with three CPU panels wants them to match, and matching them one
+   * settings card at a time is the tedium this removes. Positions are left
+   * alone: copying those would stack the panels on one another.
+   */
+  const applyToKind = useCallback((id: string) => {
+    setWidgets((current) => applyAppearanceToKind(current, id));
+  }, []);
+
   const reset = useCallback(() => {
     setWidgets([]);
   }, []);
-
   // The recovery runs by itself, once, as soon as the stored layout has been
   // read. Left to a button in the settings screen it would only help a user who
   // already suspected a widget was missing, which is exactly the situation this
@@ -346,5 +359,16 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     bringAllOnScreen();
   }, [hydrated, bringAllOnScreen]);
 
-  return { widgets, hydrated, open, add, duplicate, remove, update, bringAllOnScreen, reset };
+  return {
+    widgets,
+    hydrated,
+    open,
+    add,
+    duplicate,
+    applyToKind,
+    remove,
+    update,
+    bringAllOnScreen,
+    reset,
+  };
 }

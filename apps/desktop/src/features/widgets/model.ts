@@ -300,6 +300,51 @@ export function duplicateWidget(
   return [...registry, { ...source, id, x: position.x, y: position.y }];
 }
 
+/**
+ * Copies one widget's appearance onto every other widget of its kind.
+ *
+ * Size, look, layout, opacity and the two window flags: the settings that are
+ * about *how* a panel looks rather than what it shows or where it sits. Position
+ * is deliberately not among them — two panels of a kind at the same coordinates
+ * are two windows on top of each other, and that is the one outcome that would
+ * make this action destructive rather than convenient.
+ *
+ * Returns the SAME registry when there is no other panel of that kind, and when
+ * every one of them already looks like the source, so a caller that persists on
+ * identity writes nothing.
+ */
+export function applyAppearanceToKind(registry: WidgetRegistry, sourceId: string): WidgetRegistry {
+  const source = registry.find((widget) => widget.id === sourceId);
+  if (source === undefined) return registry;
+
+  let changed = false;
+  const next = registry.map((widget) => {
+    if (widget.id === source.id || widget.kind !== source.kind) return widget;
+    if (
+      widget.size === source.size &&
+      widget.style === source.style &&
+      widget.layout === source.layout &&
+      widget.opacity === source.opacity &&
+      widget.alwaysOnTop === source.alwaysOnTop &&
+      widget.clickThrough === source.clickThrough
+    ) {
+      return widget;
+    }
+    changed = true;
+    return {
+      ...widget,
+      size: source.size,
+      style: source.style,
+      layout: source.layout,
+      opacity: source.opacity,
+      alwaysOnTop: source.alwaysOnTop,
+      clickThrough: source.clickThrough,
+    };
+  });
+
+  return changed ? next : registry;
+}
+
 /** Removes a widget by id. Returns the same array when nothing matched. */
 export function removeWidget(registry: WidgetRegistry, id: string): WidgetRegistry {
   const next = registry.filter((widget) => widget.id !== id);

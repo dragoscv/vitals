@@ -440,6 +440,7 @@
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",
     "metricsLabel": "Readings",
+    "applyToKind": "Apply to every panel of this kind",
     "moveMonitor": "Send to the next screen",
     "moveMonitorOne": "Only one screen is attached",
     "duplicate": "Duplicate",

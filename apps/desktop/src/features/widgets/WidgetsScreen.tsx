@@ -510,6 +510,13 @@ function WidgetCard({
               <Button variant="ghost" size="sm" onClick={() => setExpanded((current) => !current)}>
                 {expanded ? t('widgets.collapse') : t('widgets.expand')}
               </Button>
+              {/* Only useful once there are two of a kind, which is where the
+                  tedium this removes begins. */}
+              {controller.widgets.filter((entry) => entry.kind === widget.kind).length > 1 && (
+                <Button variant="ghost" size="sm" onClick={() => controller.applyToKind(widget.id)}>
+                  {t('widgets.applyToKind')}
+                </Button>
+              )}
               <Button
                 variant="danger"
                 size="sm"

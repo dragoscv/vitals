@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { describe as describeWidget, describeAll, EMPTY_WIDGET_INPUT } from './describe';
 import {
+  applyAppearanceToKind,
   defaultPosition,
   duplicateWidget,
   MAX_WIDGETS,
@@ -324,5 +325,37 @@ describe('describeAll', () => {
     expect(ids.length).toBeGreaterThan(1);
     expect(new Set(ids).size).toBe(ids.length);
     expect(combined.titleKey).toBe(describeWidget('disk', EMPTY_WIDGET_INPUT, 'en').titleKey);
+  });
+});
+
+describe('applyAppearanceToKind', () => {
+  const build = () =>
+    parseWidgets([
+      { id: 'a', kind: 'cpu', size: 'large', style: 'glass', opacity: 0.5 },
+      { id: 'b', kind: 'cpu', size: 'small', x: 300, y: 200 },
+      { id: 'c', kind: 'disk', size: 'small' },
+    ]);
+
+  it('gives the other panels of the kind the look, and leaves their positions alone', () => {
+    const registry = build();
+    const next = applyAppearanceToKind(registry, 'a');
+    const [a, b, c] = next;
+    expect(b?.size).toBe('large');
+    expect(b?.style).toBe('glass');
+    expect(b?.opacity).toBe(0.5);
+    // The position is the one thing it must not copy: two panels at the same
+    // coordinates are two windows on top of one another.
+    expect(b?.x).toBe(300);
+    expect(b?.y).toBe(200);
+    // And it stops at the kind.
+    expect(c?.size).toBe('small');
+    expect(a).toEqual(registry[0]);
+  });
+
+  it('returns the same registry when nothing would change', () => {
+    // Identity, because the store persists on it: a panel with no sibling of
+    // its kind must not cause a write.
+    const registry = parseWidgets([{ id: 'a', kind: 'cpu' }]);
+    expect(applyAppearanceToKind(registry, 'a')).toBe(registry);
   });
 });
