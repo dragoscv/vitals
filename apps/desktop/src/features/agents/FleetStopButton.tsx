@@ -362,11 +362,13 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                 </section>
               </div>
             )}
-            {fleet.history.length > 0 && (
-              <section className="mt-5 flex flex-col gap-2" aria-label={t('fleet.history.title')}>
-                <h4 className="text-xs font-semibold text-[var(--color-fg-muted)]">
-                  {t('fleet.history.title')}
-                </h4>
+            <section className="mt-5 flex flex-col gap-2" aria-label={t('fleet.history.title')}>
+              <h4 className="text-xs font-semibold text-[var(--color-fg-muted)]">
+                {t('fleet.history.title')}
+              </h4>
+              {fleet.history.length === 0 ? (
+                <p className="text-2xs text-[var(--color-fg-muted)]">{t('fleet.history.empty')}</p>
+              ) : (
                 <ul className="flex flex-col gap-1">
                   {fleet.history.map((record, index) => (
                     <li
@@ -394,8 +396,8 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
+              )}
+            </section>
           </DialogContent>
         )}
       </DialogRoot>
