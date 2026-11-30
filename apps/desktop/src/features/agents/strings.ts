@@ -405,6 +405,15 @@ const en = {
       done: '{{done}} of {{total}} agents stopped · {{lanes}} build lanes freed',
       failed: 'Could not stop the fleet.',
     },
+    history: {
+      title: 'Recent stops',
+      scopeAll: 'everything',
+      scopeRepo: 'repository',
+      scopeChat: 'one chat',
+      count: '{{reached}} of {{total}} stopped',
+      ago: '{{ago}} ago',
+      empty: 'Nothing has been stopped yet.',
+    },
   },
 
   collab: {
@@ -870,6 +879,15 @@ const ro = {
         '{{done}} din {{total}} agenți opriți · {{lanes}} benzi de build eliberate · aproximativ {{eta}} rămase',
       done: '{{done}} din {{total}} agenți opriți · {{lanes}} benzi de build eliberate',
       failed: 'Flota nu a putut fi oprită.',
+    },
+    history: {
+      title: 'Opriri recente',
+      scopeAll: 'tot',
+      scopeRepo: 'repository',
+      scopeChat: 'un chat',
+      count: '{{reached}} din {{total}} oprite',
+      ago: 'acum {{ago}}',
+      empty: 'Nu a fost oprit încă nimic.',
     },
   },
 

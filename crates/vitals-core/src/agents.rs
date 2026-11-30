@@ -1019,6 +1019,116 @@ pub struct CollabJob {
     pub ended_ms: Option<u64>,
 }
 
+/// One AI chat that could be told to stop, for the "stop the fleet" control.
+///
+/// # Working is measured, never guessed
+///
+/// A chat's transcript file is flushed by every open window at once, so its
+/// modification time says nothing about whether that *chat* is doing work:
+/// mtime alone over-counts. Only a measured growth in the file's size over a
+/// short sampling window means the chat is writing new events, which is the
+/// one honest signal that it is working. `working` is therefore derived from
+/// `grew_bytes > 0` and nothing else, and `grew_bytes` is `0` whenever the
+/// window showed no growth — a chat that was simply flushed is idle.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetChat {
+    /// The chat id: the transcript file's stem, or agentq's session key for a
+    /// row that has only a registry record.
+    pub id: String,
+    /// Which client store the row came from, or agentq's own word for the
+    /// client on a registry-only row.
+    pub client: String,
+    /// The repository the chat runs in, when it can be attributed.
+    pub repo: Option<String>,
+    /// A measured size growth over the sampling window: the one signal that a
+    /// chat is working.
+    pub working: bool,
+    /// Seconds since the transcript was last written.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub idle_seconds: u64,
+    /// Bytes the transcript grew by in the sampling window; `0` when it did
+    /// not grow.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub grew_bytes: i64,
+}
+
+/// The state of the fleet-stop latch, read from
+/// `%USERPROFILE%\.codai\coord\fleet-stop.json`.
+///
+/// The latch is the source of truth for whether the fleet has been told to
+/// stop: it survives message pruning, and the hooks that make every chat
+/// finish read it (`FleetStop.ps1` `Get-FleetStopLatch`), so the page must
+/// report exactly what is armed and not a time-windowed guess.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetStopStatus {
+    /// Whether the latch is in force.
+    pub armed: bool,
+    /// When it was armed, RFC 3339 UTC, as the latch file carries it.
+    pub armed_at: Option<String>,
+    /// Why it was armed, as the latch file carries it.
+    pub reason: Option<String>,
+    /// Queue lanes a holder currently holds, counted from `agentq status`.
+    pub lanes_held: u32,
+    /// Chats measured as working right now.
+    pub active_chats: u32,
+}
+
+/// What a fleet-stop broadcast did: the latch is armed, a message went out,
+/// and here is how far it reached.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetStopResult {
+    /// Always `true`: the latch is written before the broadcast is attempted,
+    /// so the hooks act even when the message store cannot be reached.
+    pub armed: bool,
+    /// agentq's id for the broadcast message, when it reported one.
+    pub message_id: Option<String>,
+    /// How many live agents agentq said the broadcast reached.
+    pub reached: u32,
+    /// The scope that was asked for: `all`, `repo` or `chat`.
+    pub scope: String,
+}
+
+/// One recorded press of the fleet-stop control, for the history list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetStopRecord {
+    /// When the stop was asked for, RFC 3339 UTC.
+    pub at: String,
+    /// The scope that was asked for: `all`, `repo` or `chat`.
+    pub scope: String,
+    /// The repository or chat the scope named, when it named one.
+    pub target: Option<String>,
+    /// Why it was asked for.
+    pub reason: String,
+    /// How many live agents agentq said the broadcast reached.
+    pub reached: u32,
+    /// How many chats were measured working when the stop was asked for.
+    pub active_before: u32,
+}
+
 #[cfg(test)]
 mod action_wire_tests {
     use super::AgentqAction;

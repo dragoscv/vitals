@@ -39,6 +39,16 @@ export interface FleetStopStatus {
   readonly activeChats: number;
 }
 
+/** One recorded press of the stop, newest first from `fleet_history`. */
+export interface FleetStopRecord {
+  readonly at: string;
+  readonly scope: string;
+  readonly target: string | null;
+  readonly reason: string;
+  readonly reached: number;
+  readonly activeBefore: number;
+}
+
 /** What the webview asks `fleet_stop` to do. `target` is the repo or chat id. */
 export interface FleetStopRequest {
   readonly scope: FleetScope;

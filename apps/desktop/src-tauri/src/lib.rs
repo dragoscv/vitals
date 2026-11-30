@@ -492,6 +492,7 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agents::fleet_stop,
         agents::fleet_stop_status,
         agents::fleet_stop_clear,
+        agents::fleet_history,
         agents::get_cloud_status,
         agents::start_cloud_sign_in,
         agents::finish_cloud_sign_in,

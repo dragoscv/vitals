@@ -16,7 +16,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '../../lib/commandError';
 import { hasTauriHost } from '../../shell/host';
-import type { FleetChat, FleetStopRequest, FleetStopResult, FleetStopStatus } from './fleetModel';
+import type {
+  FleetChat,
+  FleetStopRecord,
+  FleetStopRequest,
+  FleetStopResult,
+  FleetStopStatus,
+} from './fleetModel';
 
 export const FLEET_POLL_MS = 2000;
 
@@ -29,6 +35,8 @@ export interface FleetSource {
   status(): Promise<FleetStopStatus>;
   stop(request: FleetStopRequest): Promise<FleetStopResult>;
   clear(reason: string): Promise<boolean>;
+  /** The recorded stops, newest first. */
+  history(limit: number): Promise<readonly FleetStopRecord[]>;
 }
 
 /** The Tauri implementation. Dynamic imports keep the IPC module out of a browser. */
@@ -53,11 +61,17 @@ export const tauriFleetSource: FleetSource = {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<boolean>('fleet_stop_clear', { reason });
   },
+  async history(limit) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<FleetStopRecord[]>('fleet_history', { limit });
+  },
 };
 
 export interface FleetState {
   readonly chats: readonly FleetChat[];
   readonly status: FleetStopStatus | null;
+  /** The recorded stops, newest first. */
+  readonly history: readonly FleetStopRecord[];
   /** True while a stop or clear is in flight. */
   readonly busy: boolean;
   readonly error: string | null;
@@ -78,6 +92,7 @@ export function useFleet(
   const src = source ?? tauriFleetSource;
   const [chats, setChats] = useState<readonly FleetChat[]>([]);
   const [status, setStatus] = useState<FleetStopStatus | null>(null);
+  const [history, setHistory] = useState<readonly FleetStopRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const srcRef = useRef(src);
@@ -86,9 +101,14 @@ export function useFleet(
   const load = useCallback(async (): Promise<void> => {
     const s = srcRef.current;
     try {
-      const [nextChats, nextStatus] = await Promise.all([s.activeChats(), s.status()]);
+      const [nextChats, nextStatus, nextHistory] = await Promise.all([
+        s.activeChats(),
+        s.status(),
+        s.history(10),
+      ]);
       setChats(nextChats);
       setStatus(nextStatus);
+      setHistory(nextHistory);
       setError(null);
     } catch (cause: unknown) {
       setError(errorMessage(cause));
@@ -157,5 +177,5 @@ export function useFleet(
     [load],
   );
 
-  return { chats, status, busy, error, stop, clear, refresh: () => void load() };
+  return { chats, status, history, busy, error, stop, clear, refresh: () => void load() };
 }

@@ -47,6 +47,19 @@ import { AGENTS_NS } from './strings';
 import { NO_HOST, useFleet, type FleetSource } from './useFleet';
 
 const TOAST_ID = 'fleet-stop';
+
+/** Which label names a recorded scope. The keys are static so they are translatable. */
+const SCOPE_LABEL_KEY: Readonly<Record<string, string>> = {
+  all: 'fleet.history.scopeAll',
+  repo: 'fleet.history.scopeRepo',
+  chat: 'fleet.history.scopeChat',
+};
+
+/** How long ago a recorded stop happened, in milliseconds, for the shared duration formatter. */
+function stoppedAgo(at: string, now: number): number {
+  const ms = Date.parse(at);
+  return Number.isFinite(ms) ? Math.max(0, now - ms) : 0;
+}
 const DRAIN_TIMEOUT_MS = 180_000;
 
 /** What a stop captured at press time, so progress is measured against it. */
@@ -348,6 +361,40 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                   ))}
                 </section>
               </div>
+            )}
+            {fleet.history.length > 0 && (
+              <section className="mt-5 flex flex-col gap-2" aria-label={t('fleet.history.title')}>
+                <h4 className="text-xs font-semibold text-[var(--color-fg-muted)]">
+                  {t('fleet.history.title')}
+                </h4>
+                <ul className="flex flex-col gap-1">
+                  {fleet.history.map((record, index) => (
+                    <li
+                      key={`${record.at}-${record.scope}-${record.target ?? ''}-${String(index)}`}
+                      className="flex items-center justify-between gap-2 text-2xs"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Badge tone="neutral">
+                          {t(SCOPE_LABEL_KEY[record.scope] ?? 'fleet.history.scopeChat')}
+                        </Badge>
+                        <span className="truncate">
+                          {record.target ?? t('fleet.dialog.unknownRepo')}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[var(--color-fg-muted)]">
+                        {t('fleet.history.count', {
+                          reached: record.reached,
+                          total: record.activeBefore,
+                        })}
+                        {' · '}
+                        {t('fleet.history.ago', {
+                          ago: formatDuration(stoppedAgo(record.at, now)),
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </DialogContent>
         )}

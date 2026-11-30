@@ -742,6 +742,17 @@ pub async fn fleet_stop_clear(reason: String) -> Result<bool, String> {
         .map_err(|e| e.to_string())
 }
 
+/// The recorded fleet-stop presses, newest first, capped at `limit`. Reading a
+/// small JSONL file is I/O, so it is on the blocking pool.
+#[tauri::command]
+pub async fn fleet_history(
+    limit: usize,
+) -> Result<Vec<vitals_core::agents::FleetStopRecord>, String> {
+    tauri::async_runtime::spawn_blocking(move || vitals_agents::fleet::history(limit))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Runs an agentq action through agentq's own CLI. Desktop-only: a paired
 /// phone gets the Control-scoped LAN route instead, never this command.
 #[tauri::command]

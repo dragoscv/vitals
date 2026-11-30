@@ -32,7 +32,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use vitals_core::agents::{FleetChat, FleetStopResult, FleetStopStatus};
+use vitals_core::agents::{FleetChat, FleetStopRecord, FleetStopResult, FleetStopStatus};
 
 use crate::actions::run_script;
 use crate::agentq;
@@ -169,6 +169,11 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
     } else {
         reason
     };
+    // The "Y" of "X of Y": how many chats were working when the stop was asked
+    // for, read before the latch arms so the history keeps the number the press
+    // was actually made against.
+    let active_before =
+        u32::try_from(active_chats().iter().filter(|c| c.working).count()).unwrap_or(u32::MAX);
 
     if let Some(root) = agentq::default_root() {
         let at = iso_from_ms(now_ms());
@@ -179,6 +184,21 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
 
     let message = format!("[STOP FLEET] {reason}. {STOP_DIRECTIVE}");
     let (message_id, reached) = broadcast(scope, target, &message);
+
+    if let Some(root) = agentq::default_root() {
+        let record = FleetStopRecord {
+            at: iso_from_ms(now_ms()),
+            scope: scope.to_owned(),
+            target: target.map(str::to_owned),
+            reason: reason.to_owned(),
+            reached,
+            active_before,
+        };
+        if let Err(e) = append_history(&root, &record) {
+            tracing::warn!(error = %e, "fleet-stop history could not be appended");
+        }
+    }
+
     FleetStopResult {
         armed: true,
         message_id,
@@ -212,6 +232,39 @@ pub fn clear(reason: &str) -> bool {
     };
     let at = iso_from_ms(now_ms());
     write_latch(&root, false, reason.trim(), &at).is_ok()
+}
+
+// ── the history ────────────────────────────────────────────────────────
+
+/// Appends one record of a stop to `fleet-stop-history.jsonl`, newest last.
+fn append_history(root: &Path, record: &FleetStopRecord) -> std::io::Result<()> {
+    use std::io::Write as _;
+    fs::create_dir_all(root)?;
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("fleet-stop-history.jsonl"))?;
+    let body = serde_json::to_string(record).unwrap_or_default();
+    writeln!(file, "{body}")
+}
+
+/// The recorded stops, newest first, capped at `limit`. A missing file or a
+/// malformed line is skipped, so a history written by an older build reads.
+#[must_use]
+pub fn history(limit: usize) -> Vec<FleetStopRecord> {
+    let Some(root) = agentq::default_root() else {
+        return Vec::new();
+    };
+    let Ok(text) = fs::read_to_string(root.join("fleet-stop-history.jsonl")) else {
+        return Vec::new();
+    };
+    let mut rows: Vec<FleetStopRecord> = text
+        .lines()
+        .filter_map(|line| serde_json::from_str::<FleetStopRecord>(line).ok())
+        .collect();
+    rows.reverse();
+    rows.truncate(limit);
+    rows
 }
 
 // ── the latch file ─────────────────────────────────────────────────────

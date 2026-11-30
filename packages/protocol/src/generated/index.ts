@@ -60,6 +60,7 @@ export type * from './core/DiskKind';
 export type * from './core/DiskMetrics';
 export type * from './core/FanMetrics';
 export type * from './core/FleetChat';
+export type * from './core/FleetStopRecord';
 export type * from './core/FleetStopResult';
 export type * from './core/FleetStopStatus';
 export type * from './core/Frame';

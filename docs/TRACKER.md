@@ -9798,6 +9798,21 @@ are covered by construction and that is stated rather than assumed: a subagent r
 
 honest limit is recorded here so it is not rediscovered later. Reaching a chat that is not otherwise calling agentq, the instant the button is pressed, needs a hook - the pre-tool hook already fires for every chat and every subagent - and hooks are the trust surface, so that change needs an owner ticket. Until it is granted, delivery rides the chat's next agentq call, which every lane holder makes, and the toast therefore reports progress from the lane ledger (which lanes freed) rather than from a read receipt.
 
+The history is deliberately a file, not a counter. `fleet-stop-history.jsonl` holds one record per stop - when, the scope, the target, how many chats were measured working at that moment and how many were reached - and the modal shows the last ten newest first. It is append-only and small, so reading it costs nothing the status poll was not already paying, and it answers the question the toast cannot: the toast reports one press, while the row says whether the same lane has been told to stop four times this hour, which is the difference between an agent that stopped and one that resumed.
+
+Verification log, 2026-11-30:
+
+- cargo test -p vitals-agents -> 102 passed, 0 failed
+- cargo test -p vitals-agents fleet -> 5 passed; folder attribution -> 3 passed
+- cargo clippy -p vitals-agents -p vitals-core -p vitals-desktop --all-targets -- -D warnings -> clean
+- pnpm --filter @vitals/desktop exec tsc --noEmit -> clean
+- pnpm --filter @vitals/desktop exec eslint src/features/agents -> clean
+- pnpm --filter @vitals/desktop exec vitest run src/features/agents -> 14 files, 88 tests passed
+- pwsh -NoProfile -File scripts/check-drift.ps1 -> drift: 0 failure(s), 0 warning(s) - checked 16 ts_rs files, 154 invokes, 154 commands, 2 locales, 3 shipped icon binaries, 979 installer-template lines
+- cargo run -p vitals-agents --example prove_fleet -> working chats carry repo=Some("brivio"|"watch-faces"|"codai"); the run also showed why the count is measured rather than predicted: 1580-1586 of the ~1587 catalogued transcripts had not grown at all.
+
+What the probe still has to show, and is therefore recorded as open rather than claimed: that pressing the button dereferences every held lane, and that a stop reaches a subagent because it shares the parent's session.
+
 ## S29 - the fan programme, and why it is ordered the way it is
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
