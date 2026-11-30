@@ -437,3 +437,25 @@ describe('alignToPanels', () => {
     expect(alignToPanels(rect, [panel(0, 40)]).x).toBeNaN();
   });
 });
+
+describe('a panel colour', () => {
+  it('is kept when it names a tone this build draws, and dropped when it does not', () => {
+    const parsed = parseWidgets([
+      { id: 'a', kind: 'cpu', tone: 'thermal' },
+      { id: 'b', kind: 'cpu', tone: 'chartreuse' },
+      { id: 'c', kind: 'cpu' },
+    ]);
+    expect(parsed[0]?.tone).toBe('thermal');
+    // An unknown tone falls back to each reading keeping its own colour, which
+    // is information rather than a missing setting.
+    expect(parsed[1]?.tone).toBeNull();
+    expect(parsed[2]?.tone).toBeNull();
+  });
+
+  it('counts as a change, so choosing one reaches the window', () => {
+    const [one] = parseWidgets([{ id: 'a', kind: 'cpu' }]);
+    expect(one).toBeDefined();
+    expect(sameWidget(one!, { ...one!, tone: 'neutral' })).toBe(false);
+    expect(sameWidget(one!, { ...one!, tone: null })).toBe(true);
+  });
+});

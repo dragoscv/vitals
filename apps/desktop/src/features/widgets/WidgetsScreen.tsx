@@ -51,11 +51,13 @@ import {
   MAX_WIDGETS,
   MIN_OPACITY,
   geometryFor,
+  isWidgetTone,
   layoutsFor,
   resolveMetrics,
   widgetMetrics,
   widgetSizes,
   widgetStyles,
+  widgetTones,
   type WidgetInstance,
 } from './model';
 import { useRemoteWidgetInput } from './remote';
@@ -69,6 +71,15 @@ import {
 } from './windows';
 import { WidgetGallery } from './WidgetGallery';
 import { WidgetPreview } from './WidgetPreview';
+
+/**
+ * The value the colour control uses for "no override".
+ *
+ * A sentinel rather than the empty string: `''` is what a `<select>` gives for
+ * a missing value, and a control whose default and whose stored value disagree
+ * is how a setting silently becomes unset on the next save.
+ */
+const AUTOMATIC_TONE = 'automatic';
 
 /**
  * The segment value meaning "this computer".
@@ -506,6 +517,23 @@ function WidgetCard({
                   />
                 ))}
               </div>
+            </Field>
+            <Field label={t('widgets.toneLabel')}>
+              <SegmentedControl
+                ariaLabel={t('widgets.toneLabel')}
+                value={widget.tone ?? AUTOMATIC_TONE}
+                onValueChange={(value: string) =>
+                  controller.update(widget.id, {
+                    tone: isWidgetTone(value) ? value : null,
+                  })
+                }
+                options={[
+                  // First, and the default: each reading keeping its own colour
+                  // is information, not a lack of setting.
+                  { value: AUTOMATIC_TONE, label: t('widgets.toneAutomatic') },
+                  ...widgetTones.map((tone) => ({ value: tone, label: t(`widgets.tone.${tone}`) })),
+                ]}
+              />
             </Field>
             <Input
               label={t('widgets.nameLabel')}

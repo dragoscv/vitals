@@ -186,11 +186,13 @@ function Ring({
 function Row({
   reading,
   label,
+  tone,
 }: {
   readonly reading: WidgetReading;
   readonly label: string;
+  readonly tone: WidgetTone | null;
 }): React.JSX.Element {
-  const stroke = TONE_COLOUR[reading.tone];
+  const stroke = TONE_COLOUR[tone ?? reading.tone];
   return (
     // A group per reading, so a screen reader announces "Memory, 12 GB of 32 GB"
     // as one thing rather than as four loose numbers in a list of six.
@@ -245,7 +247,7 @@ export function WidgetPreview({
     spec.layout === 'ring' && lead !== null ? (
       <Ring
         percent={lead.percent}
-        stroke={TONE_COLOUR[lead.tone]}
+        stroke={TONE_COLOUR[spec.tone ?? lead.tone]}
         label={lead.detail ?? t(lead.labelKey)}
         value={lead.value}
       />
@@ -303,7 +305,7 @@ export function WidgetPreview({
             <Trace
               values={lead.trace}
               percent={lead.percent !== null}
-              stroke={TONE_COLOUR[lead.tone]}
+              stroke={TONE_COLOUR[spec.tone ?? lead.tone]}
             />
           </div>
         </div>
@@ -329,7 +331,7 @@ export function WidgetPreview({
                     <Trace
                       values={lead.trace}
                       percent={lead.percent !== null}
-                      stroke={TONE_COLOUR[lead.tone]}
+                      stroke={TONE_COLOUR[spec.tone ?? lead.tone]}
                     />
                   </div>
                 </>
@@ -350,7 +352,12 @@ export function WidgetPreview({
                 >
                   <div className="flex flex-col gap-1.5 pt-1">
                     {rest.map((reading) => (
-                      <Row key={reading.id} reading={reading} label={t(reading.labelKey)} />
+                      <Row
+                        key={reading.id}
+                        reading={reading}
+                        label={t(reading.labelKey)}
+                        tone={spec.tone ?? null}
+                      />
                     ))}
                   </div>
                 </m.div>

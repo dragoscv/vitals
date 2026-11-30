@@ -446,6 +446,17 @@
     "nameLabel": "Nume",
     "namePlaceholder": "ex. Sesiune de joc",
     "metricsLabel": "Citiri",
+    "toneLabel": "Culoare",
+    "toneAutomatic": "Automată",
+    "tone": {
+      "cpu": "Albastru CPU",
+      "memory": "Violet memorie",
+      "gpu": "Verde GPU",
+      "disk": "Chihlimbar disc",
+      "network": "Cyan rețea",
+      "thermal": "Roșu termic",
+      "neutral": "Neutru"
+    },
     "applyToKind": "Aplică tuturor panourilor de acest tip",
     "backupLabel": "Copie de siguranță",
     "backupHint": "Aranjamentul ca text: copiază-l undeva ca să-l păstrezi, sau lipește unul și încarcă-l.",

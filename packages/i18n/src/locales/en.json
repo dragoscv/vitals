@@ -442,6 +442,17 @@
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",
     "metricsLabel": "Readings",
+    "toneLabel": "Colour",
+    "toneAutomatic": "Automatic",
+    "tone": {
+      "cpu": "CPU blue",
+      "memory": "Memory violet",
+      "gpu": "GPU green",
+      "disk": "Disk amber",
+      "network": "Network cyan",
+      "thermal": "Thermal red",
+      "neutral": "Neutral"
+    },
     "applyToKind": "Apply to every panel of this kind",
     "backupLabel": "Backup",
     "backupHint": "The arrangement as text: copy it somewhere to keep it, or paste one in and load it.",

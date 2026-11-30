@@ -31,10 +31,10 @@ import {
   formatWatts,
 } from '@vitals/ui';
 
-import type { WidgetKind, WidgetMetric } from './model';
+import type { WidgetKind, WidgetMetric, WidgetTone } from './model';
 
 /** Which accent a reading is drawn in. Mirrors the `--color-chart-*` tokens. */
-export type WidgetTone = 'cpu' | 'memory' | 'gpu' | 'disk' | 'network' | 'thermal' | 'neutral';
+export type { WidgetTone };
 
 /** One number on a widget, with everything a layout needs to draw it. */
 export interface WidgetReading {

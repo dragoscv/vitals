@@ -88,6 +88,7 @@ function stored(
     // in the order the lint rule wants; if the default changes, this line and
     // the test that compares against the parser both fail, which is the point.
     metrics: kind === 'overview' ? ['cpu', 'memory'] : [kind],
+    tone: null,
     size: 'small',
     style: 'plain',
     layout: kind === 'cpu' ? 'ring' : 'stack',

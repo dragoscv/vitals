@@ -68,6 +68,27 @@ describe('the morph a user who asked for less motion gets', () => {
 });
 
 describe('what a widget shows', () => {
+  it('draws every reading in the panel colour when one is chosen, and not otherwise', () => {
+    // The property is that the choice REACHES the picture, so it is asserted on
+    // the rendered stroke rather than on the stored field: a model change that
+    // never reached the renderer would pass any test that only read the model.
+    const auto = show('cpu', EMPTY_WIDGET_INPUT, { layout: 'ring' });
+    const forced = show('cpu', EMPTY_WIDGET_INPUT, { layout: 'ring', tone: 'neutral' });
+
+    // The ring draws two circles: a track and the arc over it. The track is the
+    // border colour and is not what a panel colour changes, so the assertion is
+    // on the arc — the last one drawn.
+    const strokeOf = (container: HTMLElement): string | null => {
+      const arcs = container.querySelectorAll('svg circle[stroke]');
+      return arcs[arcs.length - 1]?.getAttribute('stroke') ?? null;
+    };
+
+    expect(strokeOf(forced.container)).toBe('var(--color-chart-neutral)');
+    // And the default is untouched: a CPU panel keeps the CPU colour.
+    expect(strokeOf(auto.container)).toBe('var(--color-chart-cpu)');
+    expect(strokeOf(auto.container)).not.toBe(strokeOf(forced.container));
+  });
+
   it('draws the reading inside the ring before there is a percentage to fill it', () => {
     // A widget placed seconds after boot has no percentage yet. The ring must
     // still exist and show "—": an empty panel reads as a broken widget rather

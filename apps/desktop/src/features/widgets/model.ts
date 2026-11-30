@@ -23,6 +23,29 @@ export const widgetKinds = ['cpu', 'memory', 'disk', 'network', 'thermal', 'over
 export type WidgetKind = (typeof widgetKinds)[number];
 
 /**
+ * The colours a panel may be drawn in.
+ *
+ * Not a new palette: these are the chart tokens the readings already use, so a
+ * panel repainted onto another one cannot land on a colour that has not been
+ * checked for contrast in both themes (the `--color-chart-*` set is what
+ * `packages/ui`'s contrast pairs cover).
+ */
+export const widgetTones = [
+  'cpu',
+  'memory',
+  'gpu',
+  'disk',
+  'network',
+  'thermal',
+  'neutral',
+] as const;
+export type WidgetTone = (typeof widgetTones)[number];
+
+export function isWidgetTone(value: unknown): value is WidgetTone {
+  return typeof value === 'string' && (widgetTones as readonly string[]).includes(value);
+}
+
+/**
  * The metrics a panel can be asked to show.
  *
  * The kinds a widget can be, minus `overview`: that one is already a summary of
@@ -109,6 +132,16 @@ export interface WidgetInstance {
    * rather than rendered as a blank row.
    */
   readonly metrics?: readonly WidgetMetric[];
+  /**
+   * The colour every reading in this panel is drawn in, or `null` to let each
+   * reading keep its own.
+   *
+   * The default matters: a CPU panel shows its percentage in the CPU colour and
+   * its temperature in the thermal one, and that is information. An override is
+   * for someone who wants a panel to be one colour at a glance, which is why
+   * `null` and not a stored `'cpu'` is what "leave it alone" means here.
+   */
+  readonly tone?: WidgetTone | null;
   readonly size: WidgetSize;
   readonly style: WidgetStyle;
   readonly layout: WidgetLayout;
@@ -260,6 +293,7 @@ export function addWidget(
       kind,
       title: null,
       metrics: [...metricsFor(kind)],
+      tone: null,
       size: 'small',
       style: 'plain',
       layout: defaultLayoutFor(kind),
@@ -364,6 +398,7 @@ export function sameWidget(a: WidgetInstance, b: WidgetInstance): boolean {
     a.kind === b.kind &&
     a.title === b.title &&
     resolveMetrics(a).join(',') === resolveMetrics(b).join(',') &&
+    (a.tone ?? null) === (b.tone ?? null) &&
     a.size === b.size &&
     a.style === b.style &&
     a.layout === b.layout &&
@@ -562,6 +597,7 @@ export function parseWidgets(value: unknown): WidgetRegistry {
           : null,
       // Unknown metrics are dropped and an empty list falls back to the kind's
       // own: a blank panel is a worse answer than the reading the kind implies.
+      tone: isWidgetTone(record['tone']) ? record['tone'] : null,
       metrics: ((): readonly WidgetMetric[] => {
         const stored = record['metrics'];
         if (!Array.isArray(stored)) return metricsFor(kind);
