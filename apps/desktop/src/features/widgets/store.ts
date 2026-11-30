@@ -42,6 +42,7 @@ import {
   type WidgetRegistry,
 } from './model';
 import {
+  alignToPanels,
   bringOnScreen,
   createScreenSource,
   nextCascadePosition,
@@ -228,7 +229,22 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
       // writing the file once per frame.
       setWidgets((current) => {
         const snapped = snapToGrid({ x: move.x, y: move.y });
-        return updateWidget(current, move.id, { x: snapped.x, y: snapped.y });
+        const { width, height } = geometryFor(
+          current.find((widget) => widget.id === move.id)?.size ?? 'small',
+        );
+        // Then onto a neighbour's edge or centre line, when one is near. The
+        // moved panel is left out of the candidates: aligning it to itself
+        // would pin it where it is and the drag would never move it.
+        const eased = alignToPanels(
+          { x: snapped.x, y: snapped.y, width, height },
+          current
+            .filter((widget) => widget.id !== move.id)
+            .map((widget) => {
+              const size = geometryFor(widget.size);
+              return { x: widget.x, y: widget.y, ...size };
+            }),
+        );
+        return updateWidget(current, move.id, { x: eased.x, y: eased.y });
       });
     });
   }, [hydrated, bridgeRef]);

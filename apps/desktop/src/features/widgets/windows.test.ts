@@ -13,6 +13,7 @@ import {
   sameWidget,
 } from './model';
 import {
+  alignToPanels,
   bringOnScreen,
   cascadeSlots,
   createScreenSource,
@@ -389,5 +390,50 @@ describe('exporting and importing the arrangement', () => {
     // arrangement the user already had, and a wipe is not recoverable.
     expect(importWidgets('{"version": 1, "widgets": []}')).toBeNull();
     expect(importWidgets('{"version": 1}')).toBeNull();
+  });
+});
+
+describe('alignToPanels', () => {
+  const panel = (x: number, y: number): WidgetRect => ({ x, y, width: 280, height: 170 });
+
+  it('pulls a panel onto a neighbour leading edge when it is close', () => {
+    // 4 px away: inside the threshold, so it lands exactly on the edge.
+    expect(alignToPanels(panel(104, 300), [panel(100, 40)])).toEqual({ x: 100, y: 300 });
+  });
+
+  it('leaves a panel where it is when no neighbour is near', () => {
+    // Identity, because the store persists and pushes on identity: a drag far
+    // from anything must not schedule either.
+    const rect = panel(400, 300);
+    expect(alignToPanels(rect, [panel(100, 40)])).toBe(rect);
+  });
+
+  it('snaps to the nearer of two candidates rather than the first one found', () => {
+    // Left edges at 100 and 104 with the panel at 106: the second is 2 px away
+    // and the first is 6, and both are inside the threshold.
+    expect(alignToPanels(panel(106, 300), [panel(100, 40), panel(104, 900)])).toEqual({
+      x: 104,
+      y: 300,
+    });
+  });
+
+  it('lines up a centre with a centre, which is what a small panel in a large column needs', () => {
+    // The neighbour is wider, so its centre is at 240 while its left edge is at
+    // 100: a panel whose centre is 3 px from 240 moves by 3, not by 137.
+    const wide: WidgetRect = { x: 100, y: 40, width: 280, height: 170 };
+    const small: WidgetRect = { x: 100, y: 400, width: 130, height: 90 };
+    // small centre = 165; wide centre = 240; the panel's centre at 243 is 3 away.
+    expect(alignToPanels({ x: 178, y: 400, width: 130, height: 90 }, [wide, small])).toEqual({
+      x: 175,
+      y: 400,
+    });
+  });
+
+  it('does nothing at all with no neighbours, and never throws on a nonsense rect', () => {
+    const rect: WidgetRect = { x: Number.NaN, y: 40, width: 280, height: 170 };
+    expect(alignToPanels(rect, [])).toBe(rect);
+    // A NaN coordinate is unmeasured, not zero: it must survive untouched
+    // rather than be pulled to a neighbour that happens to be near zero.
+    expect(alignToPanels(rect, [panel(0, 40)]).x).toBeNaN();
   });
 });

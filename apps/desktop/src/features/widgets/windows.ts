@@ -245,6 +245,86 @@ export function snapToGrid(point: WidgetPoint, step: number = GRID_STEP): Widget
 }
 
 /**
+ * How many logical pixels apart two panels may be and still count as aligned.
+ *
+ * Eight, and not more: the narrowest panel is 190 px wide, so at eight the pull
+ * is a small correction a user does not feel as a fight, while at twenty the
+ * window would visibly jump to a neighbour it was never near.
+ */
+export const ALIGN_THRESHOLD = 8;
+
+/**
+ * The offset that would put `value` on one of `targets`, when one is near
+ * enough.
+ *
+ * The smallest offset wins, so a panel near two neighbours snaps to the nearer
+ * one rather than to whichever happened to come first in the list.
+ */
+function nearestDelta(value: number, targets: readonly number[]): number | null {
+  let best: number | null = null;
+  for (const target of targets) {
+    const delta = target - value;
+    if (!Number.isFinite(delta) || Math.abs(delta) > ALIGN_THRESHOLD) continue;
+    if (best === null || Math.abs(delta) < Math.abs(best)) best = delta;
+  }
+  return best;
+}
+
+/**
+ * Moves a panel so its edges or its centre line up with another panel's.
+ *
+ * Three features per axis — leading edge, centre, trailing edge — because those
+ * are the alignments a person means when they say two panels are "in a row",
+ * and the third is what lets a narrow panel line up with the right side of a
+ * wide one. Like is matched with like: this left edge against that left edge,
+ * this centre against that centre. Matching a left edge against a neighbour's
+ * centre would produce an alignment nobody asked for.
+ *
+ * Applied after the grid snap rather than instead of it: the grid takes the
+ * last few pixels of jitter out of a free drag, and this carries the panel the
+ * rest of the way onto its neighbour. Both answer with the SAME object when
+ * they change nothing, which is what lets a drag that is already aligned skip
+ * the write and the push.
+ *
+ * `others` must exclude the panel being moved. The caller owns that, and it
+ * matters: aligning a panel to itself would pin it exactly where it is and no
+ * drag would ever move it again.
+ */
+export function alignToPanels(rect: WidgetRect, others: readonly WidgetRect[]): WidgetPoint {
+  if (others.length === 0) return rect;
+
+  const xEdges: number[] = [];
+  const yEdges: number[] = [];
+  for (const other of others) {
+    xEdges.push(other.x, other.x + other.width / 2, other.x + other.width);
+    yEdges.push(other.y, other.y + other.height / 2, other.y + other.height);
+  }
+
+  // Each of the three features is compared against the same edge list, and the
+  // one offset that comes back is added to `x` — because a panel's left edge,
+  // centre and right edge all move by the same amount. Deriving a separate
+  // target list per feature would compare a centre against an already-shifted
+  // coordinate and report a distance that is not the one on screen; that is
+  // what the first version of this did, and the test that caught it is the one
+  // about a narrow panel in a wide column.
+  const xDelta =
+    nearestDelta(rect.x, xEdges) ??
+    nearestDelta(rect.x + rect.width / 2, xEdges) ??
+    nearestDelta(rect.x + rect.width, xEdges);
+  const yDelta =
+    nearestDelta(rect.y, yEdges) ??
+    nearestDelta(rect.y + rect.height / 2, yEdges) ??
+    nearestDelta(rect.y + rect.height, yEdges);
+
+  const x = xDelta === null ? rect.x : rect.x + xDelta;
+  const y = yDelta === null ? rect.y : rect.y + yDelta;
+  // `Object.is`, as `snapToGrid` does: a non-finite coordinate is left alone,
+  // and `NaN === NaN` is false, so `===` would answer with a fresh object every
+  // time and defeat the no-op detection both callers rely on.
+  return Object.is(x, rect.x) && Object.is(y, rect.y) ? rect : { x, y };
+}
+
+/**
  * The cascade slots a new widget may land in, in the order they fill.
  *
  * Derived from `defaultPosition` rather than a copied constant: the wrap point
