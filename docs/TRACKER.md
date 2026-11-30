@@ -9721,7 +9721,7 @@ Delivered: multi-monitor placement, duplication onto the next screen, and a
 name per widget so several of the same kind can be told apart. Agreed with
 the owner on 2026-11-29 and not yet built: configurable metrics per widget,
 a right-click menu on the overlay itself, skins and appearance, a global
-show/hide toggle, sparklines, grid alignment, bulk changes by kind, and
+show/hide toggle, sparklines, grid alignment and
 export/import of the arrangement.
 
 Forbidden, and the reason is a product rule rather than effort: NPU, FPS and
