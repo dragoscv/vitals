@@ -22,7 +22,7 @@
  * approaching the end genuinely means approaching the limit.
  */
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SystemMetrics } from '@vitals/protocol';
@@ -39,7 +39,9 @@ import {
 import { StatList } from '../StatList';
 
 import { fanLabelFor, fanSensorFor, isFanRenamed } from '../fanLabels';
+import { getFanRecords, summariseFan, subscribeFanRecords, type FanSummary } from '../fanHistory';
 import { useFanLabels } from '../useFanLabels';
+import { SENSOR_BATTERY, SENSOR_CPU, diskSensorId, gpuSensorId } from '../sensorIds';
 
 import { PERFORMANCE_NS } from '../strings';
 
@@ -80,6 +82,7 @@ export function ThermalsPanel({
   );
   const fans = useStickyRows(collectFans(system), fanKey);
   const { labels, hydrated, rename, setSensor, reset } = useFanLabels();
+  const records = useSyncExternalStore(subscribeFanRecords, getFanRecords);
   const sensorOptions = [
     { value: NO_SENSOR, label: t('thermals.fanSensorNone') },
     ...readings.map(({ row }) => ({ value: row.key, label: row.label })),
@@ -98,6 +101,23 @@ export function ThermalsPanel({
       return next;
     });
   };
+
+  // Only headers the board still reports. A counter for a header that has
+  // vanished stays in the file — the fan may come back after a firmware update
+  // — but a line about a fan this machine no longer has is a reading nobody
+  // can act on.
+  const measured = fans.flatMap(({ key, row: fan }) => {
+    const record = records[fan.label];
+    if (record === undefined) return [];
+
+    return [
+      {
+        key,
+        name: fanLabelFor(labels, fan.label),
+        line: describeMeasured(summariseFan(record), locale, (k, options) => t(k, options ?? {})),
+      },
+    ];
+  });
 
   return (
     <div className="flex flex-col gap-4" data-category="thermals">
@@ -223,6 +243,27 @@ export function ThermalsPanel({
         </div>
       )}
 
+      {/* Measured, not configured. The section says so in words because the
+          page now sits next to controls, and a line that looked like a setting
+          someone had applied would be a lie about what Vitals does to the
+          hardware. */}
+      {measured.length > 0 && (
+        <div>
+          <p className="mb-1 text-2xs text-[var(--color-fg-muted)]">{t('thermals.fanMeasured')}</p>
+          <p className="mb-2 text-2xs text-[var(--color-fg-subtle)]">
+            {t('thermals.fanMeasuredHint')}
+          </p>
+          <div className="flex flex-col gap-1">
+            {measured.map(({ key, name, line }) => (
+              <div key={key} className="flex items-baseline justify-between gap-3 text-2xs">
+                <span className="truncate text-[var(--color-fg-muted)]">{name}</span>
+                <span className="shrink-0 text-[var(--color-fg-subtle)]">{line}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <Gaps
         cpuMeasured={system.cpu.temperature !== null}
         fansMeasured={(system.fans ?? []).length > 0}
@@ -241,12 +282,46 @@ export function ThermalsPanel({
  */
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 
+/**
+ * One line of evidence about a fan, in the order a person asks about it.
+ *
+ * The range it works in first, then the band of temperatures it was seen at,
+ * then how often it moves — which is the number the owner's complaint is about
+ * ("I do not want to hear it changing all the time"), and the one a smoother
+ * curve is supposed to bring down. The span comes last because it qualifies
+ * everything before it: two changes in ten minutes is a different report from
+ * two changes in three days.
+ */
+function describeMeasured(summary: FanSummary, locale: string, t: TranslateFn): string {
+  const round1 = (value: number): number => Math.round(value * 10) / 10;
+  const parts = [
+    `${formatCount(summary.rpmMin, locale)}–${formatCount(summary.rpmMax, locale)} RPM`,
+  ];
+
+  if (summary.celsiusMin !== null && summary.celsiusMax !== null) {
+    parts.push(
+      `${formatTemperature(summary.celsiusMin, locale)}–${formatTemperature(summary.celsiusMax, locale)}`,
+    );
+  }
+
+  if (summary.changesPerHour !== null) {
+    parts.push(
+      t('thermals.fanMeasuredChanges', {
+        rate: formatCount(round1(summary.changesPerHour), locale),
+      }),
+    );
+  }
+
+  parts.push(t('thermals.fanMeasuredSpan', { hours: formatCount(round1(summary.hours), locale) }));
+  return parts.join(' · ');
+}
+
 export function collectReadings(system: SystemMetrics, t: TranslateFn): readonly Reading[] {
   const readings: Reading[] = [];
 
   if (system.cpu.temperature !== null) {
     readings.push({
-      key: 'cpu',
+      key: SENSOR_CPU,
       label: t('thermals.cpuPackage'),
       celsius: system.cpu.temperature,
     });
@@ -255,7 +330,7 @@ export function collectReadings(system: SystemMetrics, t: TranslateFn): readonly
   for (const gpu of system.gpus) {
     if (gpu.temperature !== null) {
       readings.push({
-        key: `gpu:${gpu.id}`,
+        key: gpuSensorId(gpu.id),
         label: t('thermals.gpuCore', { name: gpu.name }),
         celsius: gpu.temperature,
       });
@@ -265,7 +340,7 @@ export function collectReadings(system: SystemMetrics, t: TranslateFn): readonly
     // rather than folded into one "GPU temperature".
     if (gpu.hotspotTemperature !== null) {
       readings.push({
-        key: `gpu:${gpu.id}:hotspot`,
+        key: gpuSensorId(gpu.id, true),
         label: t('thermals.gpuHotspot', { name: gpu.name }),
         celsius: gpu.hotspotTemperature,
       });
@@ -275,7 +350,7 @@ export function collectReadings(system: SystemMetrics, t: TranslateFn): readonly
   for (const disk of system.disks) {
     if (disk.temperature !== null) {
       readings.push({
-        key: `disk:${disk.id}`,
+        key: diskSensorId(disk.id),
         label: t('thermals.diskTemp', { name: disk.mount ?? disk.name }),
         celsius: disk.temperature,
       });
@@ -284,7 +359,7 @@ export function collectReadings(system: SystemMetrics, t: TranslateFn): readonly
 
   if (system.battery?.temperature != null) {
     readings.push({
-      key: 'battery',
+      key: SENSOR_BATTERY,
       label: t('thermals.batteryTemp'),
       celsius: system.battery.temperature,
     });

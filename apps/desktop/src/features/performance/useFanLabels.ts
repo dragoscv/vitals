@@ -13,6 +13,7 @@ import { reportToLog } from '@/lib/logToFile';
 import { createKeyedBackend, type KeyedBackend } from '@/settings/persistence';
 
 import { parseFanLabels, renameFan, setFanSensor, type FanLabelMap } from './fanLabels';
+import { setActiveFanLabels } from './fanLabels';
 
 /** One key of the shared settings file, alongside `widgets` and `app`. */
 const FAN_LABELS_KEY = 'fan-labels';
@@ -70,6 +71,10 @@ export function useFanLabels(options: FanLabelOptions = {}): FanLabelController 
     // Before the first read lands, this state is `{}` — saving it would erase
     // the file it is about to be filled from.
     if (!hydrated) return;
+
+    // Published as well as saved: the recorder runs outside React and needs the
+    // sensor choice to pair a frame with the temperature its owner picked.
+    setActiveFanLabels(labels);
 
     const timer = setTimeout(() => {
       void backendRef.current.save(labels).catch((error: unknown) => {

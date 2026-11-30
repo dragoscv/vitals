@@ -5,7 +5,9 @@ import { initI18n } from '@vitals/i18n';
 
 import { App } from './App';
 import { registerDashboardStrings } from './features/dashboard';
+import { fanRecords, startFanRecording } from './features/performance/fanHistory';
 import { installGlobalErrorLogging, reportToLog } from './lib/logToFile';
+import { subscribeToMetrics } from './lib/metrics';
 import { suppressNativeContextMenu } from './lib/nativeMenu';
 import { registerShellStrings } from './shell/strings';
 import './styles.css';
@@ -42,6 +44,22 @@ async function bootstrap(): Promise<void> {
   registerShellStrings();
   registerDashboardStrings();
   suppressNativeContextMenu();
+
+  // The fan measurement starts with the app, not with a page. Its whole point
+  // is to say what the fans do on a machine that is being used, and a
+  // measurement that only ran while the Thermals tab was open would be a
+  // measurement of the Thermals tab.
+  //
+  // Imported by module path rather than through the feature's barrel for the
+  // same reason as the strings above: a barrel pulls every panel in with it.
+  startFanRecording();
+  void subscribeToMetrics({
+    onSnapshot: (frame) => {
+      fanRecords.push(frame);
+    },
+  }).catch((error: unknown) => {
+    reportToLog('warn', error, 'performance');
+  });
 
   mountedRoot = createRoot(container);
   mountedRoot.render(

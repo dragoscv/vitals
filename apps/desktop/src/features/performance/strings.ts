@@ -172,6 +172,11 @@ const en = {
     fanSensorHint: 'Each fan follows one temperature. Pick the one it should answer to.',
     fanSensorLabel: 'Temperature {{fan}} follows',
     fanSensorNone: 'Nothing yet',
+    fanMeasured: 'Measured so far',
+    fanMeasuredHint:
+      'Nothing here changes the fans. It is what they have done while Vitals was running, which is what any proposal has to be built from.',
+    fanMeasuredChanges: '{{rate}} speed changes per hour',
+    fanMeasuredSpan: '{{hours}} h watched',
     limits: 'Limits',
     gaps: 'What cannot be measured',
     gapsHint:
@@ -369,6 +374,11 @@ const ro = {
     fanSensorHint: 'Fiecare ventilator urmărește o temperatură. Alege-o pe cea după care să se ia.',
     fanSensorLabel: 'Temperatura după care se ia {{fan}}',
     fanSensorNone: 'Încă niciuna',
+    fanMeasured: 'Măsurat până acum',
+    fanMeasuredHint:
+      'Nimic aici nu schimbă ventilatoarele. Este ce au făcut ele cât a rulat Vitals, iar orice propunere trebuie construită din asta.',
+    fanMeasuredChanges: '{{rate}} schimbări de viteză pe oră',
+    fanMeasuredSpan: '{{hours}} h urmărite',
     limits: 'Limite',
     gaps: 'Ce nu poate fi măsurat',
     gapsHint:

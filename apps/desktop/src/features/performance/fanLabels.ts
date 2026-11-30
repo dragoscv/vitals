@@ -108,3 +108,22 @@ export function fanSensorFor(labels: FanLabelMap, header: string): string | null
 export function isFanRenamed(labels: FanLabelMap, header: string): boolean {
   return (labels[header]?.name ?? '') !== '';
 }
+
+/**
+ * The mapping in force, readable from outside React.
+ *
+ * The recorder folds frames in at boot, where no component exists to ask, and
+ * a frame has to be paired with the sensor the person chose *now* rather than
+ * with a copy taken when the page first opened. The hook publishes here on
+ * every change; the recorder reads it per frame. A module holder rather than
+ * context because the reader is not a component.
+ */
+let active: FanLabelMap = {};
+
+export function setActiveFanLabels(next: FanLabelMap): void {
+  active = next;
+}
+
+export function activeFanLabels(): FanLabelMap {
+  return active;
+}
