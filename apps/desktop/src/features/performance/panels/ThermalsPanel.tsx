@@ -22,11 +22,24 @@
  * approaching the end genuinely means approaching the limit.
  */
 
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SystemMetrics } from '@vitals/protocol';
-import { EmptyState, Meter, formatCount, formatTemperature, useStickyRows } from '@vitals/ui';
+import {
+  Button,
+  EmptyState,
+  Input,
+  Meter,
+  Select,
+  formatCount,
+  formatTemperature,
+  useStickyRows,
+} from '@vitals/ui';
 import { StatList } from '../StatList';
+
+import { fanLabelFor, fanSensorFor, isFanRenamed } from '../fanLabels';
+import { useFanLabels } from '../useFanLabels';
 
 import { PERFORMANCE_NS } from '../strings';
 
@@ -34,6 +47,12 @@ import { PERFORMANCE_NS } from '../strings';
 const CRITICAL_C = 90;
 /** Warm, but within design tolerance for every consumer part. */
 const WARM_C = 75;
+
+/**
+ * Radix refuses an empty string as an item value, so "follows nothing yet" is
+ * its own option rather than a blank one.
+ */
+const NO_SENSOR = 'none';
 
 export interface Reading {
   readonly key: string;
@@ -60,6 +79,25 @@ export function ThermalsPanel({
     readingKey,
   );
   const fans = useStickyRows(collectFans(system), fanKey);
+  const { labels, hydrated, rename, setSensor, reset } = useFanLabels();
+  const sensorOptions = [
+    { value: NO_SENSOR, label: t('thermals.fanSensorNone') },
+    ...readings.map(({ row }) => ({ value: row.key, label: row.label })),
+  ];
+  // Typed text is held here rather than pushed into the store on every
+  // keystroke: the store debounces its write, and a name that arrives one
+  // letter at a time would otherwise be saved as six different names.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  const commit = (header: string): void => {
+    const draft = drafts[header];
+    if (draft !== undefined) rename(header, draft);
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[header];
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-4" data-category="thermals">
@@ -101,7 +139,7 @@ export function ThermalsPanel({
             columns={3}
             stats={fans.map(({ key, row: fan, present }) => ({
               key,
-              label: fan.label,
+              label: fanLabelFor(labels, fan.label),
               value: !present
                 ? null
                 : fan.rpm !== null
@@ -109,6 +147,79 @@ export function ThermalsPanel({
                   : `${fan.percent}%`,
             }))}
           />
+        </div>
+      )}
+
+      {/* Naming comes before any profile, and does not wait for one: until a
+          header has a name, a curve that says "System 4 Pump" is a sentence
+          nobody can check against their own machine. */}
+      {fans.length > 0 && hydrated && (
+        <div>
+          <p className="mb-1 text-2xs text-[var(--color-fg-muted)]">{t('thermals.fanNames')}</p>
+          <p className="mb-2 text-2xs text-[var(--color-fg-subtle)]">
+            {t('thermals.fanNamesHint')}
+          </p>
+          {readings.length > 0 && (
+            <p className="mb-2 text-2xs text-[var(--color-fg-subtle)]">
+              {t('thermals.fanSensorHint')}
+            </p>
+          )}
+          <div className="flex flex-col gap-2">
+            {fans.map(({ key, row: fan }) => {
+              const named = isFanRenamed(labels, fan.label);
+              return (
+                <div key={key} className="flex items-center gap-2">
+                  <span className="w-36 shrink-0 truncate text-xs text-[var(--color-fg-muted)]">
+                    {fan.label}
+                  </span>
+                  <Input
+                    className="flex-1"
+                    ariaLabel={t('thermals.fanNameLabel', { fan: fan.label })}
+                    placeholder={t('thermals.fanNamePlaceholder')}
+                    value={drafts[fan.label] ?? labels[fan.label]?.name ?? ''}
+                    maxLength={40}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setDrafts((current) => ({ ...current, [fan.label]: value }));
+                    }}
+                    onBlur={() => {
+                      commit(fan.label);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
+                  {/* Which temperature this fan answers to. Chosen by hand
+                      because the link is physical: nothing in the frame says
+                      the top radiator is the one in front of the CPU. */}
+                  {readings.length > 0 && (
+                    <Select
+                      className="w-44 shrink-0"
+                      ariaLabel={t('thermals.fanSensorLabel', { fan: fan.label })}
+                      value={fanSensorFor(labels, fan.label) ?? NO_SENSOR}
+                      onValueChange={(value) => {
+                        setSensor(fan.label, value === NO_SENSOR ? null : value);
+                      }}
+                      options={sensorOptions}
+                    />
+                  )}
+                  {/* Only offered once there is something to undo, so the
+                      common row is one control rather than two. */}
+                  {named && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        reset(fan.label);
+                      }}
+                    >
+                      {t('thermals.fanNameReset')}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

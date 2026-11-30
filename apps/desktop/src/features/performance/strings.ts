@@ -163,6 +163,15 @@ const en = {
     diskTemp: '{{name}}',
     batteryTemp: 'Battery',
     fanSpeed: 'Fan speed',
+    fanNames: 'What you call them',
+    fanNamesHint:
+      'The board names the socket, not what is plugged into it. Give each header a name you recognise, and clear the field to go back to the board\u2019s own.',
+    fanNameLabel: 'Name for {{fan}}',
+    fanNamePlaceholder: 'Top radiator, rear exhaust\u2026',
+    fanNameReset: 'Reset',
+    fanSensorHint: 'Each fan follows one temperature. Pick the one it should answer to.',
+    fanSensorLabel: 'Temperature {{fan}} follows',
+    fanSensorNone: 'Nothing yet',
     limits: 'Limits',
     gaps: 'What cannot be measured',
     gapsHint:
@@ -351,6 +360,15 @@ const ro = {
     diskTemp: '{{name}}',
     batteryTemp: 'Baterie',
     fanSpeed: 'Turație ventilator',
+    fanNames: 'Cum le spui tu',
+    fanNamesHint:
+      'Placa de bază numește socketul, nu ce este conectat la el. Dă fiecărui header un nume pe care îl recunoști, iar golirea câmpului readuce numele plăcii.',
+    fanNameLabel: 'Nume pentru {{fan}}',
+    fanNamePlaceholder: 'Radiator sus, evacuare spate…',
+    fanNameReset: 'Resetează',
+    fanSensorHint: 'Fiecare ventilator urmărește o temperatură. Alege-o pe cea după care să se ia.',
+    fanSensorLabel: 'Temperatura după care se ia {{fan}}',
+    fanSensorNone: 'Încă niciuna',
     limits: 'Limite',
     gaps: 'Ce nu poate fi măsurat',
     gapsHint:

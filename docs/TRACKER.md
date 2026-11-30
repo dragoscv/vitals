@@ -9831,3 +9831,20 @@ widget window as two events, because that window owns the menu and the store
 owns the registry, and the settings screen is usually closed when someone
 right-clicks an overlay. Every item agreed on 2026-11-29 is now delivered; what
 remains in this programme is the fan work, which is its own slice.
+
+S29-02 landed: a fan header can now carry the name its owner uses, and the
+temperature it should answer to. The pair is stored under one key of the
+shared settings file, keyed by the header name rather than by position, so a
+header that moved does not inherit the old label, and a header that vanishes
+keeps its name. Clearing the name field restores what the board reported and
+leaves the chosen sensor in place, because those are two separate decisions.
+
+Verification log, 2026-11-30:
+
+- pnpm --filter @vitals/desktop exec tsc --noEmit -p tsconfig.json -> clean
+- pnpm exec eslint <five touched files> -> clean
+- pnpm --filter @vitals/desktop exec vitest run -> 175 files, 1862 tests passed
+- scripts/check-drift.ps1 -> 0 failure(s), 0 warning(s)
+- Mutation: the hydration guard in useFanLabels was removed and the test that
+  pins it failed on expect(saved).toEqual([]), which is the erase-the-file
+  bug it exists for; the guard was then restored.
