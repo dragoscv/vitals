@@ -96,6 +96,41 @@ export function GpuWidget({ system, locale }: DetailWidgetProps): React.JSX.Elem
   );
 }
 
+/**
+ * Every fan header the board's monitoring chip counts, by name.
+ *
+ * One row per header, and the name is the chip's own — `Fan 1`, `SYS_FAN2` —
+ * because that is the only name that exists before the user gives it one. The
+ * point of listing all of them rather than one aggregate is that the aggregate
+ * cannot answer the question a fan problem starts with: which header is it?
+ *
+ * Nothing here writes to the hardware, and nothing here guesses. A header the
+ * chip does not count is absent rather than zero, and a machine that reports no
+ * headers at all says so in words instead of drawing an empty list — which is
+ * also the honest picture of a machine where the sensor service is not
+ * installed, since that service is what reaches the chip.
+ */
+export function FansWidget({ system, locale }: DetailWidgetProps): React.JSX.Element {
+  const { t } = useTranslation(DASHBOARD_NS);
+
+  if (system.fans.length === 0) return <Unavailable />;
+
+  return (
+    <ul className="flex flex-col gap-2">
+      {system.fans.map((fan) => (
+        <li key={fan.name} className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate text-2xs text-[var(--color-fg-muted)]">{fan.name}</span>
+          <span className="font-mono text-sm leading-none font-semibold tabular-nums">
+            {/* A header the chip reports as stopped is a real reading of zero,
+                which is why it is printed as a number rather than as a dash. */}
+            {`${formatCount(fan.rpm, locale)} ${t('widget.fans.rpm')}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ThermalsWidget({ system, locale }: DetailWidgetProps): React.JSX.Element {
   const { t } = useTranslation(DASHBOARD_NS);
 

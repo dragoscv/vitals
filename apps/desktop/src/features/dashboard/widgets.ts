@@ -33,6 +33,7 @@ export const widgetIds = [
   'network',
   'gpu',
   'thermals',
+  'fans',
   'battery',
   'topCpu',
   'topMemory',
@@ -114,6 +115,17 @@ export const widgetCatalogue: readonly WidgetDefinition[] = [
     id: 'thermals',
     titleKey: 'widget.thermals.title',
     descriptionKey: 'widget.thermals.description',
+    requires: 'thermal',
+    defaultSize: 'half',
+    essential: false,
+  },
+  {
+    id: 'fans',
+    titleKey: 'widget.fans.title',
+    descriptionKey: 'widget.fans.description',
+    // The board's fan headers are counted by the same monitoring chip the
+    // temperatures come from, so a machine without thermals has no headers to
+    // list either. Gating it the same way is what keeps the picker honest.
     requires: 'thermal',
     defaultSize: 'half',
     essential: false,

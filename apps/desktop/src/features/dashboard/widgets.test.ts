@@ -104,6 +104,9 @@ describe('isAvailable', () => {
       ['gpu', 'hasGpu'],
       ['battery', 'hasBattery'],
       ['thermals', 'hasThermal'],
+      // The fan headers come from the same chip as the temperatures, so this one
+      // is gated by the same bit rather than a capability of its own.
+      ['fans', 'hasThermal'],
     ];
 
     for (const [id, capability] of cases) {

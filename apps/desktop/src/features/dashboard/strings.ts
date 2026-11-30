@@ -46,6 +46,12 @@ const en = {
     network: { title: 'Network', description: 'Upload and download across all adapters.' },
     gpu: { title: 'GPU', description: 'Utilisation and video memory per adapter.' },
     thermals: { title: 'Thermals', description: 'Temperatures your hardware reports.' },
+    fans: {
+      title: 'Fans',
+      description: 'Every fan header the board reports, by name.',
+      // The unit, not a label: it is printed beside the number.
+      rpm: 'RPM',
+    },
     battery: { title: 'Battery', description: 'Charge, wear, and time remaining.' },
     topCpu: { title: 'Top by CPU', description: 'Which applications are using the processor.' },
     topMemory: { title: 'Top by memory', description: 'Which applications are using RAM.' },
@@ -319,6 +325,11 @@ const ro = {
     network: { title: 'Rețea', description: 'Trafic trimis și primit pe toate adaptoarele.' },
     gpu: { title: 'Placă video', description: 'Utilizare și memorie video pentru fiecare placă.' },
     thermals: { title: 'Temperaturi', description: 'Temperaturile raportate de hardware.' },
+    fans: {
+      title: 'Ventilatoare',
+      description: 'Fiecare header de ventilator raportat de placă, cu numele lui.',
+      rpm: 'RPM',
+    },
     battery: { title: 'Baterie', description: 'Nivel, uzură și timp rămas.' },
     topCpu: { title: 'Top procesor', description: 'Ce aplicații folosesc procesorul.' },
     topMemory: { title: 'Top memorie', description: 'Ce aplicații folosesc memoria.' },

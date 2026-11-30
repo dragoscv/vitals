@@ -60,6 +60,7 @@ import {
   StorageWidget,
   SystemWidget,
   ThermalsWidget,
+  FansWidget,
   TopCpuWidget,
   TopMemoryWidget,
 } from './widgets/DetailWidgets';
@@ -445,6 +446,8 @@ function WidgetBody({
       return <GpuWidget {...detail} />;
     case 'thermals':
       return <ThermalsWidget {...detail} />;
+    case 'fans':
+      return <FansWidget {...detail} />;
     case 'battery':
       return <BatteryWidget {...detail} />;
     case 'topCpu':
