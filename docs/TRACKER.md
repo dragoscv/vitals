@@ -9824,3 +9824,10 @@ accepted before anything is written (S29-03).
 The benchmarks run on this machine as it is being used, deliberately: the
 owner asked for exactly that, because a curve tuned on an idle machine is
 tuned for a machine nobody is using.
+
+The last item of the agreed list landed too: a right-click menu on the panel,
+with hide, lock, duplicate and open in Vitals. Hide and duplicate leave the
+widget window as two events, because that window owns the menu and the store
+owns the registry, and the settings screen is usually closed when someone
+right-clicks an overlay. Every item agreed on 2026-11-29 is now delivered; what
+remains in this programme is the fan work, which is its own slice.
