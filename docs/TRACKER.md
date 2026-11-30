@@ -9848,3 +9848,37 @@ Verification log, 2026-11-30:
 - Mutation: the hydration guard in useFanLabels was removed and the test that
   pins it failed on expect(saved).toEqual([]), which is the erase-the-file
   bug it exists for; the guard was then restored.
+
+S29-04 landed: what each fan actually does, measured rather than assumed. The
+owner asked for benchmarks that run on this machine as it is being used, and
+both of his complaints — the speed changing too often, and a higher speed not
+meaning a cooler part — are about behaviour over time, which no single frame
+can answer. So every header now accumulates eleven counters: the range it
+works in, the band of temperatures it was seen at, and how often it moves. A
+counter is a few hundred bytes however long the machine runs, where a series
+would be hundreds of thousands of points sitting in a settings file.
+
+It starts with the app rather than with a page, because a measurement that
+only ran while the Thermals tab was open would be a measurement of the
+Thermals tab. Three things it refuses to count, each because counting them
+would be a lie: a gap longer than five seconds is the app not watching, not
+the fan changing its mind; a difference inside a deadband — the larger of
+20 RPM and two per cent — is tachometer jitter; and a header the frame does
+not carry is skipped, because "we cannot see this fan" is not "this fan has
+stopped", which is the one error that would make a fan tool dangerous.
+
+Nothing here writes to the hardware. The counters are what a curve proposal
+will have to argue from, which is why the measurement has to be running well
+before the first profile exists.
+
+Verification log, 2026-11-30 (S29-04):
+
+- pnpm --filter @vitals/desktop exec vitest run -> 177 files, 1889 tests passed
+- pnpm --filter @vitals/desktop exec tsc --noEmit -p tsconfig.json -> clean
+- pnpm exec eslint <touched files> -> clean
+- scripts/check-drift.ps1 -> 0 failure(s), 0 warning(s)
+- Mutation: each of the three counting rules was removed in turn and the test
+  named for it failed — the gap rule (the app not watching), the deadband (the
+  wobble) and the finite-rpm guard (the header without a reading) — after which
+  each was restored. A fourth test round-trips the counters through JSON, which
+  is the path a restart takes.
