@@ -9882,3 +9882,33 @@ Verification log, 2026-11-30 (S29-04):
   wobble) and the finite-rpm guard (the header without a reading) — after which
   each was restored. A fourth test round-trips the counters through JSON, which
   is the path a restart takes.
+
+### The iOS app is live as 1.6.0, carrying the widget revision, so the 4.4 rejection is resolved (2026-11-30)
+
+The widget Guideline 4.4 rejection of 2026-11-23 is fully resolved, and it is
+resolved the durable way: the app shipped a version whose widgets actually have
+the features the finding asked for, rather than being argued into approval.
+
+**Measured on the App Store Connect API, not read from a log.** The iPhone app
+6827931747 now carries version **1.6.0** in `appStoreState READY_FOR_SALE`
+(`releaseType AFTER_APPROVAL`), and its attached build is **505** in
+`processingState VALID` - the widget revision this repository wrote and uploaded.
+It is the same version object the rejected 1.3.0 was (id `30bf891a`, created
+2026-11-18), re-versioned to 1.6.0 and released; the two earlier iOS versions are
+also live. So the row S23-16 was blocked on is resolved for the iPhone, and the
+Home Screen / Lock Screen widget of S24-10 is live.
+
+**What each open row now says.** S23-16 stays `blocked` on the Mac half alone
+(owner decision D6: no Mac App Store submission until Apple answers the
+4.3 / 4.2.6 questions); its iPhone leg is done. S24-10 stays `blocked` on the one
+item no machine here can produce - a reading from a Mac that has a battery.
+
+#### Verification log
+
+- `node ~/.copilot/bin/apple-asc.mjs GET
+'/v1/apps/6827931747/appStoreVersions?filter[platform]=IOS&limit=50'` ->
+  `1.6.0 READY_FOR_SALE`, `1.2.0 READY_FOR_SALE`, `1.1.1 READY_FOR_SALE`.
+- `.../appStoreVersions/30bf891a-7c00-47e5-8794-64afa41efbfa?fields[appStoreVersions]=versionString,appStoreState,createdDate,releaseType`
+  -> `{"versionString":"1.6.0","appStoreState":"READY_FOR_SALE","releaseType":"AFTER_APPROVAL","createdDate":"2026-11-18T12:21:57-08:00"}`.
+- `.../appStoreVersions/30bf891a-.../build` ->
+  `{"version":"505","processingState":"VALID","uploadedDate":"2026-11-28T21:58:28-08:00"}`.
