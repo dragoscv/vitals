@@ -465,6 +465,55 @@ function asConnectionId(value: unknown): string | null {
 }
 
 /**
+ * The version an exported arrangement carries.
+ *
+ * Written so a future build can tell how a file was written. Nothing reads it
+ * for behaviour yet, and that is deliberate: `parseWidgets` is already lenient,
+ * so an old file keeps working, and a version check that refuses would turn a
+ * compatible file into a lost one.
+ */
+export const WIDGET_EXPORT_VERSION = 1;
+
+/**
+ * The arrangement, as a file or a clipboard's worth of text.
+ *
+ * Pretty-printed on purpose: this is a document a person may open, edit and
+ * hand to someone else, and a single line of JSON is one nobody can read.
+ */
+export function exportWidgets(registry: WidgetRegistry): string {
+  return `${JSON.stringify({ version: WIDGET_EXPORT_VERSION, widgets: registry }, null, 2)}\n`;
+}
+
+/**
+ * An arrangement read back from text, or `null` when there is not one there.
+ *
+ * Accepts both what `exportWidgets` writes and a bare array, because a user who
+ * copied the list out of their own settings file has exported an arrangement by
+ * any reasonable reading, and being told their file is the wrong shape would be
+ * pedantry rather than safety.
+ *
+ * `null` for text that yields no widgets at all, including valid JSON that is
+ * empty. That is the one case worth refusing: importing it would silently wipe
+ * the arrangement the user already had, and a wipe is not a recoverable mistake.
+ * A file that parses into an empty list is far likelier to be the wrong file
+ * than an instruction to delete everything.
+ */
+export function importWidgets(text: string): WidgetRegistry | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+
+  const payload = Array.isArray(parsed) ? parsed : (asRecord(parsed)?.['widgets'] ?? null);
+  if (payload === null) return null;
+
+  const widgets = parseWidgets(payload);
+  return widgets.length === 0 ? null : widgets;
+}
+
+/**
  * Reads a persisted registry, keeping every widget that can be drawn.
  *
  * Lenient about the things a person would not expect to lose a widget over —

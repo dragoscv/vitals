@@ -5,6 +5,8 @@ import {
   applyAppearanceToKind,
   defaultPosition,
   duplicateWidget,
+  exportWidgets,
+  importWidgets,
   MAX_WIDGETS,
   metricsFor,
   parseWidgets,
@@ -357,5 +359,35 @@ describe('applyAppearanceToKind', () => {
     // its kind must not cause a write.
     const registry = parseWidgets([{ id: 'a', kind: 'cpu' }]);
     expect(applyAppearanceToKind(registry, 'a')).toBe(registry);
+  });
+});
+
+describe('exporting and importing the arrangement', () => {
+  const original = () =>
+    parseWidgets([
+      { id: 'a', kind: 'cpu', title: 'Work', size: 'large', metrics: ['cpu', 'memory'] },
+      { id: 'b', kind: 'disk', x: 640, y: 300 },
+    ]);
+
+  it('round-trips: what was exported comes back the same', () => {
+    const registry = original();
+    // Value equality of the whole list, so a field the export forgot to carry
+    // fails here rather than silently disappearing on someone's second machine.
+    expect(importWidgets(exportWidgets(registry))).toEqual(registry);
+  });
+
+  it('accepts a bare list as well as the envelope', () => {
+    // Someone who copied the array out of their own settings file has exported
+    // an arrangement by any reasonable reading.
+    expect(importWidgets(JSON.stringify(original()))).toEqual(original());
+  });
+
+  it('refuses text that is not an arrangement, and a file that holds no panels', () => {
+    expect(importWidgets('not json at all')).toBeNull();
+    expect(importWidgets('{"widgets": [{"kind": "nonsense"}]}')).toBeNull();
+    // The one worth refusing deliberately: importing this would wipe the
+    // arrangement the user already had, and a wipe is not recoverable.
+    expect(importWidgets('{"version": 1, "widgets": []}')).toBeNull();
+    expect(importWidgets('{"version": 1}')).toBeNull();
   });
 });

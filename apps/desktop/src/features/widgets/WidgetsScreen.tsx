@@ -230,7 +230,82 @@ export function WidgetsScreen({
         onAdd={machines.add}
         onRemove={machines.remove}
       />
+
+      {/* Last on the screen on purpose: this is what someone reaches for after
+          they have an arrangement they like, not while building one. */}
+      <BackupPanel controller={controller} />
     </section>
+  );
+}
+
+/**
+ * The arrangement as text, so it can be kept or moved to another machine.
+ *
+ * Text rather than a file dialog. A file is the nicer gesture, and the native
+ * save/open pair is the obvious next step, but this works with no host at all —
+ * including the browser preview — and it is the whole feature: the text can be
+ * pasted into a file, a message or a note, and read back from any of them.
+ */
+function BackupPanel({ controller }: { readonly controller: WidgetController }): React.JSX.Element {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const [refused, setRefused] = useState(false);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('widgets.backupLabel')}</CardTitle>
+      </CardHeader>
+      <CardBody className="flex flex-col gap-3">
+        <p className="text-xs text-[var(--color-fg-muted)]">{t('widgets.backupHint')}</p>
+        <label className="flex flex-col gap-1">
+          <span className="sr-only">{t('widgets.backupLabel')}</span>
+          <textarea
+            rows={6}
+            value={text}
+            spellCheck={false}
+            // The value is the user's own arrangement; a refusal is about what
+            // they pasted, so it is announced the same way a bad field is.
+            {...(refused && { 'aria-invalid': true })}
+            onChange={(event) => {
+              setText(event.target.value);
+              setRefused(false);
+            }}
+            className={cn(
+              'resize-y rounded-[var(--radius-control)] border border-[var(--color-border)]',
+              'bg-[var(--color-bg-inset)] p-2 font-mono text-2xs',
+              'focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:outline-none',
+            )}
+          />
+        </label>
+        {refused && (
+          <p role="alert" className="text-2xs text-[var(--color-danger-text)]">
+            {t('widgets.importFailed')}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!controller.hydrated}
+            onClick={() => {
+              setText(controller.exportAll());
+              setRefused(false);
+            }}
+          >
+            {t('widgets.export')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!controller.hydrated || text.trim() === ''}
+            onClick={() => setRefused(!controller.importAll(text))}
+          >
+            {t('widgets.import')}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 

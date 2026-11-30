@@ -27,6 +27,8 @@ import {
   addWidget,
   applyAppearanceToKind,
   CASCADE_STEP,
+  exportWidgets,
+  importWidgets,
   duplicateWidget,
   geometryFor,
   newWidgetId,
@@ -74,6 +76,15 @@ export interface WidgetController {
   duplicate: (id: string) => void;
   /** Gives every other panel of this kind this one's size, look and flags. */
   applyToKind: (id: string) => void;
+  /** The arrangement as text a person can keep, or hand to another machine. */
+  exportAll: () => string;
+  /**
+   * Replaces the whole arrangement from text.
+   *
+   * Answers whether the text was usable, so the caller can say the load failed
+   * instead of appearing to succeed while the list stays exactly as it was.
+   */
+  importAll: (text: string) => boolean;
   reset: () => void;
 }
 
@@ -101,6 +112,10 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
   const backendRef = useRef(backend);
   const bridgeRef = useRef(bridge);
   const screensRef = useRef(screens);
+  // The list as of the last render, for the one caller that needs to read it
+  // without being a render: exporting.
+  const widgetsRef = useRef<WidgetRegistry>(widgets);
+  widgetsRef.current = widgets;
   useEffect(() => {
     backendRef.current = backend;
     bridgeRef.current = bridge;
@@ -342,9 +357,23 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     setWidgets((current) => applyAppearanceToKind(current, id));
   }, []);
 
+  // Through a ref, not through `setWidgets`: an updater handed to a state
+  // setter is not promised to run before the call returns, so reading the list
+  // that way would export whatever the previous render had. The ref is written
+  // by the render that produced the current list.
+  const exportAll = useCallback((): string => exportWidgets(widgetsRef.current), []);
+
+  const importAll = useCallback((text: string): boolean => {
+    const parsed = importWidgets(text);
+    if (parsed === null) return false;
+    setWidgets(parsed);
+    return true;
+  }, []);
+
   const reset = useCallback(() => {
     setWidgets([]);
   }, []);
+
   // The recovery runs by itself, once, as soon as the stored layout has been
   // read. Left to a button in the settings screen it would only help a user who
   // already suspected a widget was missing, which is exactly the situation this
@@ -366,6 +395,8 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     add,
     duplicate,
     applyToKind,
+    exportAll,
+    importAll,
     remove,
     update,
     bringAllOnScreen,
