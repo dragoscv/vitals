@@ -437,6 +437,8 @@
     "offScreen": "Not on screen",
     "position": "at {{x}}, {{y}}",
     "bringBack": "Show it again",
+    "hideAll": "Hide every panel",
+    "showAll": "Show every panel",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Gaming session",
     "metricsLabel": "Readings",

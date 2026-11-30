@@ -517,6 +517,34 @@ describe('a widget whose screen is gone', () => {
     expect(io.saved).toHaveLength(writes);
   });
 
+  it('hides every window without touching the arrangement, and brings them back', async () => {
+    const io = harness([placed('cpu-1'), placed('disk-1')]);
+    const { result } = mount(io);
+    await waitFor(() => {
+      expect(result.current.open.length).toBe(2);
+    });
+
+    act(() => {
+      result.current.toggleHidden();
+    });
+    await waitFor(() => {
+      expect(io.synced.at(-1)).toEqual([]);
+    });
+
+    // The guarantee: hiding is not deleting. The registry is untouched, so the
+    // arrangement survives, and nothing was written to disk because of it.
+    expect(result.current.widgets.map((widget) => widget.id)).toEqual(['cpu-1', 'disk-1']);
+    const writes = io.saved.length;
+
+    act(() => {
+      result.current.toggleHidden();
+    });
+    await waitFor(() => {
+      expect(io.synced.at(-1)?.map((spec) => spec.id)).toEqual(['cpu-1', 'disk-1']);
+    });
+    expect(io.saved).toHaveLength(writes);
+  });
+
   it('leaves a widget that is already on a screen exactly where it is', async () => {
     const io = harness([{ ...placed('cpu-1'), x: 40, y: 40 }]);
     const { result } = mount({ ...io, screens: screenSource(LAPTOP) });

@@ -191,6 +191,18 @@ export function WidgetsScreen({
         >
           {t('widgets.bringBack')}
         </Button>
+        {/* The panic button: a panel over a full-screen game needs one gesture,
+            not a walk through the list turning each one off. */}
+        {controller.widgets.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!controller.hydrated}
+            onClick={() => controller.toggleHidden()}
+          >
+            {controller.hidden ? t('widgets.showAll') : t('widgets.hideAll')}
+          </Button>
+        )}
       </div>
 
       {controller.hydrated && controller.widgets.length === 0 ? (

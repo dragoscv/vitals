@@ -85,6 +85,15 @@ export interface WidgetController {
    * instead of appearing to succeed while the list stays exactly as it was.
    */
   importAll: (text: string) => boolean;
+  /** Whether every panel is currently hidden rather than closed. */
+  hidden: boolean;
+  /**
+   * Hides every panel or brings them all back, without deleting anything.
+   *
+   * Hiding pushes an empty window list and leaves the registry untouched, so
+   * showing them again is the same effect running with the real list.
+   */
+  toggleHidden: () => void;
   reset: () => void;
 }
 
@@ -104,7 +113,11 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
 
   const [widgets, setWidgets] = useState<WidgetRegistry>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState<readonly string[]>([]);
+  // Not persisted, and deliberately: this is the panic button — a panel over a
+  // full-screen game, or a shared screen — and a state that survived a restart
+  // would leave someone wondering where their overlay went.
 
   // Both defaults allocate (or are module constants), and a caller may pass a
   // fresh object literal, so neither can be a dependency. The refs are stable
@@ -162,7 +175,11 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
   useEffect(() => {
     if (!hydrated) return;
 
-    const specs = widgets.map(toWindowSpec);
+    // Hidden is a push of an empty list rather than a flag the host has to
+    // learn: the registry stays exactly as it is, so showing them again is this
+    // effect running with the real list. That is also why hiding cannot lose an
+    // arrangement — nothing about the widgets is written, only what is on screen.
+    const specs = hidden ? [] : widgets.map(toWindowSpec);
 
     // A burst of edits — a drag reporting a position per frame — collapses to
     // one push, because each run of this effect cancels the previous timer.
@@ -194,7 +211,7 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     return () => {
       clearTimeout(timer);
     };
-  }, [widgets, hydrated, bridgeRef]);
+  }, [widgets, hidden, hydrated, bridgeRef]);
 
   // The window host is the authority on where a window is: it is the side that
   // sees the drag. Applying its report here keeps the stored position the one
@@ -357,6 +374,8 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     setWidgets((current) => applyAppearanceToKind(current, id));
   }, []);
 
+  const toggleHidden = useCallback(() => setHidden((current) => !current), []);
+
   // Through a ref, not through `setWidgets`: an updater handed to a state
   // setter is not promised to run before the call returns, so reading the list
   // that way would export whatever the previous render had. The ref is written
@@ -397,6 +416,8 @@ export function useWidgets(options: WidgetStoreOptions = {}): WidgetController {
     applyToKind,
     exportAll,
     importAll,
+    hidden,
+    toggleHidden,
     remove,
     update,
     bringAllOnScreen,

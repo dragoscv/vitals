@@ -441,6 +441,8 @@
     "offScreen": "Nu este pe ecran",
     "position": "la {{x}}, {{y}}",
     "bringBack": "Arată-l din nou",
+    "hideAll": "Ascunde toate panourile",
+    "showAll": "Arată toate panourile",
     "nameLabel": "Nume",
     "namePlaceholder": "ex. Sesiune de joc",
     "metricsLabel": "Citiri",
