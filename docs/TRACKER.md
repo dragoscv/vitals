@@ -9784,7 +9784,7 @@ copy of the mangled one kept in `.copilot-tmp/`. What is worth copying: verify a
 data file immediately after writing it and roll back from `HEAD` if a gate
 disagrees, rather than committing and finding out later.
 
-## T28 — the fleet-stop button, and a detection that can see every active chat (2026-11-30)
+## S28 — the fleet-stop button, and a detection that can see every active chat (2026-11-30)
 
 -01. The owner asked for a way to halt every agent on this machine before a machine restart, and for that to be a button on the AI agents page. What is recorded here is the reasoning behind the design; the state is in the CSV row.
 
@@ -9794,6 +9794,33 @@ defect was in who counts as active. `ask -To any` reported reachable: 8 while 22
 
 the enumeration must come from the client, not from agentq. The transcript store `<APPDATA>/Code - Insiders/User/workspaceStorage/<ws>/GitHub.copilot-chat/transcripts/<chatId>.jsonl` is written on every turn of every chat, is per chat rather than per window, and needs no cooperation from the agent. Its mtime is the honest liveness signal. The agentq registry then supplies the detail agentq alone knows - the repo, the client, the model, the last verb - and the two are joined by whatever keys they share. The count shown by the button comes from that union; the per-agent targeting in the more-options modal comes from it too.
 
-are covered by construction and that is stated rather than assumed: a subagent runs inside its parent chat's session and passes through the same pre-tool hook, so a message that reaches the parent reaches it, and any agentq verb a subagent runs shows the notice. The verification for T28-01 has to demonstrate this with a probe rather than assert it.
+are covered by construction and that is stated rather than assumed: a subagent runs inside its parent chat's session and passes through the same pre-tool hook, so a message that reaches the parent reaches it, and any agentq verb a subagent runs shows the notice. The verification for S28-01 has to demonstrate this with a probe rather than assert it.
 
 honest limit is recorded here so it is not rediscovered later. Reaching a chat that is not otherwise calling agentq, the instant the button is pressed, needs a hook - the pre-tool hook already fires for every chat and every subagent - and hooks are the trust surface, so that change needs an owner ticket. Until it is granted, delivery rides the chat's next agentq call, which every lane holder makes, and the toast therefore reports progress from the lane ledger (which lanes freed) rather than from a read receipt.
+
+## S29 - the fan programme, and why it is ordered the way it is
+
+Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
+Center, does not believe they are set for the best temperatures, and does not
+want to hear the speed changing often. He wants several profiles, proposed by
+an assistant and saved, and he named his own headers: CPU Fan is the top case
+fan where the AIO tubes run, System 4 Pump is the fan or pump over the
+processor, CPU OPT carries the rest of the case fans.
+
+What already exists here, checked rather than assumed: `FanMetrics` (header
+name and rpm) is in every frame, so reading needs no new sampler;
+`Capability::FanControl` already exists with its not-supported reason;
+`vitals-sensors.exe` runs as SYSTEM with its PawnIO modules embedded
+(ADR-0034) and already names headers the way the chip labels them.
+
+The order is forced by safety, not by size. On this machine the header named
+System 4 Pump drives the CPU pump: a wrong curve there is not a noisy fan, it
+is a machine that throttles or stops, and no test can undo it. So the
+programme is: list every header read-only (S29-01, delivered), then let the
+user name each one and map it to a sensor by hand (S29-02), then profiles
+applied by hand, then automation, then an assistant proposal that has to be
+accepted before anything is written (S29-03).
+
+The benchmarks run on this machine as it is being used, deliberately: the
+owner asked for exactly that, because a curve tuned on an idle machine is
+tuned for a machine nobody is using.
