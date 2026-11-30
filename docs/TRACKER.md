@@ -9763,3 +9763,37 @@ had already been shifted.
 
 Left from the agreed list: skins and appearance, and a right-click menu on the
 overlay itself. Those two are the whole remainder.
+
+A panel can now be painted in one colour, from the same chart tokens the
+readings use: no new colour enters the app and every one of them is a pair the
+contrast check already covers in both themes. The default stays "each reading
+keeps its own colour", which is information rather than an unset setting.
+
+Two things remain from the agreed list, and they are the whole remainder: fonts
+and spacing inside a panel, and a right-click menu on the overlay itself. The
+menu is the larger of the two - it is a native menu in Rust with its own event,
+plus the capability that lets a widget window show one.
+
+A note for whoever edits the CSV: one write of mine left every `S` in the file
+turned into a `T` and every `D` into an `E`, which the tracker gate caught as 649
+problems and which blocks every agent's commit while it is there. The same script
+run again wrote the same row correctly, so the cause was not the read-replace-write
+pattern itself - most likely another writer touching the file in the same second,
+with several agents active in this clone. The file was restored from `HEAD` and a
+copy of the mangled one kept in `.copilot-tmp/`. What is worth copying: verify a
+data file immediately after writing it and roll back from `HEAD` if a gate
+disagrees, rather than committing and finding out later.
+
+## T28 — the fleet-stop button, and a detection that can see every active chat (2026-11-30)
+
+-01. The owner asked for a way to halt every agent on this machine before a machine restart, and for that to be a button on the AI agents page. What is recorded here is the reasoning behind the design; the state is in the CSV row.
+
+transport already existed. `agentq ask -To any` writes one durable message that every registered session prints on its next non-read-only agentq call, and lanes are held by sessions that call agentq, so the holders were always reachable. Nothing new was needed to send the stop.
+
+defect was in who counts as active. `ask -To any` reported reachable: 8 while 22 chats were demonstrably working: 22 transcript files under five VS Code windows had been written in the previous five minutes, and again in the previous fifteen. The gap is structural, not a bug in one function. `Get-LiveAgents` reads `~/.codai/coord/agents/<session>.json`, which is written only when a chat calls agentq, is keyed by `term-<AgentHostPid>` (one record per editor window, so several chats of one window collapse into one), and counts as live for thirty minutes. A chat that works without calling agentq, or that is simply between calls for longer than the window, is invisible.
+
+the enumeration must come from the client, not from agentq. The transcript store `<APPDATA>/Code - Insiders/User/workspaceStorage/<ws>/GitHub.copilot-chat/transcripts/<chatId>.jsonl` is written on every turn of every chat, is per chat rather than per window, and needs no cooperation from the agent. Its mtime is the honest liveness signal. The agentq registry then supplies the detail agentq alone knows - the repo, the client, the model, the last verb - and the two are joined by whatever keys they share. The count shown by the button comes from that union; the per-agent targeting in the more-options modal comes from it too.
+
+are covered by construction and that is stated rather than assumed: a subagent runs inside its parent chat's session and passes through the same pre-tool hook, so a message that reaches the parent reaches it, and any agentq verb a subagent runs shows the notice. The verification for T28-01 has to demonstrate this with a probe rather than assert it.
+
+honest limit is recorded here so it is not rediscovered later. Reaching a chat that is not otherwise calling agentq, the instant the button is pressed, needs a hook - the pre-tool hook already fires for every chat and every subagent - and hooks are the trust surface, so that change needs an owner ticket. Until it is granted, delivery rides the chat's next agentq call, which every lane holder makes, and the toast therefore reports progress from the lane ledger (which lanes freed) rather than from a read receipt.
