@@ -9901,6 +9901,65 @@ Verification log, 2026-11-30 (S29-04):
   each was restored. A fourth test round-trips the counters through JSON, which
   is the path a restart takes.
 
+**S29-03, first half: profiles, floors and a consent — the write is not built yet.**
+
+A profile is a named curve per header, stored beside the names and the counters,
+and normalised in both directions: sorted, one point per temperature, clamped to
+0-100, and never falling as the part heats up. A curve that asks for _less_
+cooling as the part gets hotter is a mistake, and taking the running maximum is
+kinder than refusing it, because the person meant "at most this much".
+
+Three refusals make it safe to hold. The floors are applied at the point of
+_use_ rather than when a curve is saved, so a hand-edited settings file or an
+imported profile cannot smuggle a forbidden number past them. A header the owner
+marks as a pump is held at 40 per cent whatever its own curve says, and the mark
+is a decision the person made rather than a name guessed from a string — which
+matters here, because on this machine `System 4 Pump` drives the processor's
+pump. And a curve whose temperature is unknown resolves to nothing at all: a fan
+fed a zero would go to its maximum and a fan fed a guess would go somewhere
+nobody chose, so "we cannot see the temperature" produces no write rather than a
+wrong one.
+
+The proposal is argued, not invented. It is built from the S29-04 counters, and
+its shape is deliberately the inverse of a responsive curve: the more often a
+header was measured moving under the board's own control, the _fewer_ steps its
+curve gets, which is what "I do not want to hear it changing" asks for. Every
+curve carries the numbers it was argued from, in the user's own language, so a
+proposal nobody can check cannot be accepted blindly.
+
+Accepting is bound to the numbers. The consent records a digest of the curves,
+so editing a profile after accepting it invalidates the consent and the person
+has to look again; renaming it does not, because a name is never written to the
+hardware. Acceptances, imports and later applications go to a capped journal
+carrying the digest they were taken against, so "what did this do, and against
+which consent" has an answer after the fact.
+
+**What is deliberately not built, and why.** The write. `apps/helper` — the
+elevated binary `vitals_ipc::Command::SetFanDuty` exists for — is still a
+`bail!` stub with no pipe server and no dispatcher, the sensors service is
+read-only by design and its pipe is outbound-only, and no Super-I/O PWM register
+table exists anywhere in the tree. Building a writer before those means guessing
+at a register map whose wrong values cannot be told from right ones until
+something overheats, on a header that drives a pump. ADR 0054 records the four
+prerequisites and their order. The page reflects it: the apply control exists,
+is disabled, and says why, which is this project's rule for a capability it
+cannot yet reach.
+
+#### Verification log, 2026-11-30 (S29-03, first half)
+
+- `pnpm --filter @vitals/desktop exec tsc --noEmit -p tsconfig.json` -> clean
+- `pnpm --filter @vitals/desktop exec eslint src/features/performance` -> clean
+- `pnpm --filter @vitals/desktop exec vitest run src/features/performance` ->
+  11 files, 157 tests passed
+- `scripts/check-drift.ps1` -> 0 failure(s), 0 warning(s)
+- Mutation, with a positive control first: removing the floor clamp, the ceiling
+  clamp, the running maximum, the unknown-temperature guard, the digest binding
+  or the pump floor each turned exactly its own test red. The first version of
+  that script passed every mutation because the test path was wrong and vitest
+  exited 1 with "No test files found", which reads exactly like a caught
+  mutation; the script now asserts that vitest ran and that the named test
+  failed, and restores the source by bytes with a sha256 check.
+
 ### The iOS app is live as 1.6.0, carrying the widget revision, so the 4.4 rejection is resolved (2026-11-30)
 
 The widget Guideline 4.4 rejection of 2026-11-23 is fully resolved, and it is

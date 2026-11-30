@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import type { SystemMetrics } from '@vitals/protocol';
 import {
   Button,
+  Checkbox,
   EmptyState,
   Input,
   Meter,
@@ -38,10 +39,11 @@ import {
 } from '@vitals/ui';
 import { StatList } from '../StatList';
 
-import { fanLabelFor, fanSensorFor, isFanRenamed } from '../fanLabels';
+import { fanKindFor, fanLabelFor, fanSensorFor, isFanRenamed } from '../fanLabels';
 import { getFanRecords, summariseFan, subscribeFanRecords, type FanSummary } from '../fanHistory';
 import { useFanLabels } from '../useFanLabels';
 import { SENSOR_BATTERY, SENSOR_CPU, diskSensorId, gpuSensorId } from '../sensorIds';
+import { FanProfilesPanel } from './FanProfilesPanel';
 
 import { PERFORMANCE_NS } from '../strings';
 
@@ -81,7 +83,7 @@ export function ThermalsPanel({
     readingKey,
   );
   const fans = useStickyRows(collectFans(system), fanKey);
-  const { labels, hydrated, rename, setSensor, reset } = useFanLabels();
+  const { labels, hydrated, rename, setSensor, setKind, reset } = useFanLabels();
   const records = useSyncExternalStore(subscribeFanRecords, getFanRecords);
   const sensorOptions = [
     { value: NO_SENSOR, label: t('thermals.fanSensorNone') },
@@ -209,6 +211,18 @@ export function ThermalsPanel({
                       if (event.key === 'Enter') event.currentTarget.blur();
                     }}
                   />
+                  {/* Marking a header as a pump is the one decision that
+                      changes the safety rules, so it sits beside the name
+                      rather than in a settings tab: it belongs to the header,
+                      not to the app. */}
+                  <Checkbox
+                    label={t('thermals.fans.pumpShort')}
+                    title={t('thermals.fans.pumpHint')}
+                    checked={fanKindFor(labels, fan.label) === 'pump'}
+                    onCheckedChange={(checked) => {
+                      setKind(fan.label, checked === true ? 'pump' : 'fan');
+                    }}
+                  />
                   {/* Which temperature this fan answers to. Chosen by hand
                       because the link is physical: nothing in the frame says
                       the top radiator is the one in front of the CPU. */}
@@ -263,6 +277,10 @@ export function ThermalsPanel({
           </div>
         </div>
       )}
+
+      {/* Profiles, consents and the journal. Rendered even with no measurements
+          so the page explains what a profile is before it can propose one. */}
+      {hydrated && <FanProfilesPanel system={system} labels={labels} locale={locale} />}
 
       <Gaps
         cpuMeasured={system.cpu.temperature !== null}

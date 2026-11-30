@@ -12,7 +12,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reportToLog } from '@/lib/logToFile';
 import { createKeyedBackend, type KeyedBackend } from '@/settings/persistence';
 
-import { parseFanLabels, renameFan, setFanSensor, type FanLabelMap } from './fanLabels';
+import {
+  parseFanLabels,
+  renameFan,
+  setFanKind,
+  setFanSensor,
+  type FanLabelMap,
+  type HeaderKind,
+} from './fanLabels';
 import { setActiveFanLabels } from './fanLabels';
 
 /** One key of the shared settings file, alongside `widgets` and `app`. */
@@ -26,6 +33,8 @@ export interface FanLabelController {
   readonly hydrated: boolean;
   readonly rename: (header: string, name: string) => void;
   readonly setSensor: (header: string, sensor: string | null) => void;
+  /** Marks a header as a pump, or back to an ordinary fan. */
+  readonly setKind: (header: string, kind: HeaderKind) => void;
   /** Puts the header's own name back. */
   readonly reset: (header: string) => void;
 }
@@ -95,9 +104,13 @@ export function useFanLabels(options: FanLabelOptions = {}): FanLabelController 
     setLabels((current) => setFanSensor(current, header, sensor));
   }, []);
 
+  const setKind = useCallback((header: string, kind: HeaderKind) => {
+    setLabels((current) => setFanKind(current, header, kind));
+  }, []);
+
   const reset = useCallback((header: string) => {
     setLabels((current) => renameFan(current, header, ''));
   }, []);
 
-  return { labels, hydrated, rename, setSensor, reset };
+  return { labels, hydrated, rename, setSensor, setKind, reset };
 }

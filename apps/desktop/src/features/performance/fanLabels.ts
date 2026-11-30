@@ -19,12 +19,32 @@
  * profile speaks about, and that is all it does until a profile is applied.
  */
 
+/**
+ * What is physically plugged into a header.
+ *
+ * The distinction exists because the consequences differ: a case fan that is
+ * told to stop is quiet, and the pump on an AIO that is told to stop is a
+ * processor that throttles or shuts down. Nothing in the frame says which is
+ * which — the board labels every socket the same way — so the person who built
+ * the machine says so, once, and every safety rule keys on that answer rather
+ * than on a header name guessed from a string.
+ */
+export type HeaderKind = 'fan' | 'pump';
+
 /** One header's entry. Both fields are optional in practice, not in shape. */
 export interface FanLabel {
   /** What the person calls it. Empty means "no custom name yet". */
   readonly name: string;
   /** Reading id this fan answers to, or null while nobody has chosen one. */
   readonly sensor: string | null;
+  /**
+   * Present only when the header is a pump.
+   *
+   * Storing the mark rather than the default keeps the file honest about the
+   * one decision that changes the safety rules, and absent is read as a fan —
+   * the direction that imposes no floor a later version might not lift.
+   */
+  readonly kind?: HeaderKind;
 }
 
 export type FanLabelMap = Readonly<Record<string, FanLabel>>;
@@ -53,9 +73,13 @@ export function parseFanLabels(value: unknown): FanLabelMap {
     const record = raw as Record<string, unknown>;
     const name = typeof record['name'] === 'string' ? clean(record['name']) : '';
     const sensor = typeof record['sensor'] === 'string' ? record['sensor'].trim() : '';
-    if (name === '' && sensor === '') continue;
+    // Only `pump` is stored: absence is a fan, and writing the default into
+    // every entry would inflate the file with a value nobody chose.
+    const kind = record['kind'] === 'pump' ? ('pump' as const) : undefined;
+    if (name === '' && sensor === '' && kind === undefined) continue;
 
-    labels[header] = { name, sensor: sensor === '' ? null : sensor };
+    const chosen = sensor === '' ? null : sensor;
+    labels[header] = kind === undefined ? { name, sensor: chosen } : { name, sensor: chosen, kind };
   }
 
   return labels;
@@ -68,22 +92,40 @@ export function parseFanLabels(value: unknown): FanLabelMap {
  * leave six `{"name":""}` records in the settings file, and a file that grows
  * with blanks is one nobody can read to answer "what did I rename?".
  */
-function withFan(labels: FanLabelMap, header: string, name: string, sensor: string | null) {
+function withFan(
+  labels: FanLabelMap,
+  header: string,
+  name: string,
+  sensor: string | null,
+  kind: HeaderKind,
+) {
   const next: Record<string, FanLabel> = { ...labels };
   const trimmed = clean(name);
   const chosen = sensor === null || sensor.trim() === '' ? null : sensor.trim();
 
-  if (trimmed === '' && chosen === null) {
+  // A header marked as a pump is kept even with no name and no sensor: the
+  // mark alone is the safety decision, and dropping it would silently lift the
+  // floor the next time the same header came back.
+  if (trimmed === '' && chosen === null && kind === 'fan') {
     delete next[header];
   } else {
-    next[header] = { name: trimmed, sensor: chosen };
+    // A fan's entry carries no `kind` key, so a file with no pumps in it is
+    // byte-for-byte what the previous version wrote.
+    next[header] =
+      kind === 'fan' ? { name: trimmed, sensor: chosen } : { name: trimmed, sensor: chosen, kind };
   }
 
   return next;
 }
 
 export function renameFan(labels: FanLabelMap, header: string, name: string): FanLabelMap {
-  return withFan(labels, header, name, labels[header]?.sensor ?? null);
+  return withFan(
+    labels,
+    header,
+    name,
+    labels[header]?.sensor ?? null,
+    labels[header]?.kind ?? 'fan',
+  );
 }
 
 export function setFanSensor(
@@ -91,7 +133,32 @@ export function setFanSensor(
   header: string,
   sensor: string | null,
 ): FanLabelMap {
-  return withFan(labels, header, labels[header]?.name ?? '', sensor);
+  return withFan(labels, header, labels[header]?.name ?? '', sensor, labels[header]?.kind ?? 'fan');
+}
+
+/** Marks a header as a pump, or puts it back to a fan. */
+export function setFanKind(labels: FanLabelMap, header: string, kind: HeaderKind): FanLabelMap {
+  return withFan(labels, header, labels[header]?.name ?? '', labels[header]?.sensor ?? null, kind);
+}
+
+/** Fan unless the person said otherwise. */
+export function fanKindFor(labels: FanLabelMap, header: string): HeaderKind {
+  return labels[header]?.kind ?? 'fan';
+}
+
+/**
+ * Every header marked as a pump.
+ *
+ * Returned as a set so the safety rules can ask once per header rather than
+ * scanning the map on every applied value, and so a rule cannot accidentally
+ * read a stale copy.
+ */
+export function pumpHeaders(labels: FanLabelMap): ReadonlySet<string> {
+  const pumps = new Set<string>();
+  for (const [header, label] of Object.entries(labels)) {
+    if (label.kind === 'pump') pumps.add(header);
+  }
+  return pumps;
 }
 
 /** The name to show: what the person typed, or the header as the board spells it. */

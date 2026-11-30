@@ -61,6 +61,7 @@ D-numbers refer to the decision table in [`../TRACKER.md`](../TRACKER.md).
 | [0051](0051-tracking-reads-the-tracker-index.md)                     | Tracking draws agentq's tracker index, read-only                                              | S26-32         |
 | [0052](0052-tracking-claims-a-task-through-the-task-store.md)        | The Tracking page claims a task, and writes only the store                                    | S26-37         |
 | [0053](0053-nsis-per-user-default.md)                                | NSIS `currentUser` by default, into `Programs\Vitals` (supersedes the scope of 0025 and 0038) | S26-60         |
+| [0054](0054-fan-control-write-path.md)                               | Fans are named, measured and proposed today; a write comes last and stays off                 | S29-03         |
 
 ## Writing a new one
 
