@@ -9807,10 +9807,12 @@ Verification log, 2026-11-30:
 - cargo clippy -p vitals-agents -p vitals-core -p vitals-desktop --all-targets -- -D warnings -> clean
 - pnpm --filter @vitals/desktop exec tsc --noEmit -> clean
 - pnpm --filter @vitals/desktop exec eslint src/features/agents -> clean
-- pnpm --filter @vitals/desktop exec vitest run src/features/agents -> 14 files, 88 tests passed
+- pnpm --filter @vitals/desktop exec vitest run src/features/agents -> 15 files, 91 tests passed
 - pwsh -NoProfile -File scripts/check-drift.ps1 -> drift: 0 failure(s), 0 warning(s) - checked 16 ts_rs files, 154 invokes, 154 commands, 2 locales, 3 shipped icon binaries, 979 installer-template lines
 - two mutations of the history reader, each killed by exactly the test that names it: removing rows.reverse() fails the newest-first test, and replacing the tolerant parse with an expect() panics the torn-line test. Both files restored byte-exact (compared by sha256) before the commit.
 - cargo run -p vitals-agents --example prove_fleet -> working chats carry repo=Some("brivio"|"watch-faces"|"codai"); the run also showed why the count is measured rather than predicted: 1580-1586 of the ~1587 catalogued transcripts had not grown at all.
+
+The control itself is now tested rather than only compiled. Writing that test found a defect the locale-parity gate cannot see: `fleet.moreOptions`, the menu item that opens the picker, was used by the button and defined in NEITHER locale, so it rendered the raw key in the running app. The parity test compares the two locales with each other and both were equally missing it; only asking the file which keys it uses, and then the bundle for each of them, finds this class. The history section is also always rendered now, with a sentence for the empty case, so an owner who has never pressed the button learns the feature exists instead of seeing nothing.
 
 What the probe still has to show, and is therefore recorded as open rather than claimed: that pressing the button dereferences every held lane, and that a stop reaches a subagent because it shares the parent's session.
 
