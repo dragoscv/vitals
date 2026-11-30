@@ -48,6 +48,36 @@ this server` — the CLI embeds no web assets, only the desktop does. The notes
   was reachable only from a development or build-time path; nothing Vitals ships
   contained them.
 
+## [1.7.0] — 2026-11-30
+
+### Added
+
+- Fan headers can be named, and each one told which temperature it follows, so a
+  curve speaks about `System 4 Pump` rather than `Fan 6`. The pair is stored by
+  header name, because the order the board reports headers in is the driver's
+  business and a header that moved must not inherit the label of the one that
+  used to be there.
+- The Thermals page measures what each fan actually does while the machine is
+  being used: the range it works in, the band of temperatures it was seen at and
+  how often it moves — counters rather than a series, so the file stays a few
+  hundred bytes however long the machine runs. Three things it refuses to count:
+  a gap longer than five seconds is the app not watching, a difference inside a
+  deadband is tachometer jitter, and a header the frame does not carry is
+  skipped rather than recorded as stopped.
+- Fan profiles: a named curve per header, proposed from those measurements,
+  shown with the numbers it was argued from, and accepted before anything could
+  be applied. A header marked as a pump is held at a floor whatever its curve
+  says, a header whose temperature is unknown decides nothing rather than
+  guessing, and changing a profile after accepting it invalidates the consent.
+  Profiles export and import as text. Applying is not yet wired to the hardware,
+  and the page says so rather than offering a control that throws.
+- A stop-the-fleet button on the AI agents page, over a count of the chats that
+  are actually working rather than only the ones agentq happens to know about.
+- Overlay panels: several readings in one panel, a name and a colour per panel,
+  one panel's look applied to every panel of its kind, magnetic alignment
+  between panels, hide and show, export and import of the arrangement, and a
+  right-click menu on the panel itself.
+
 ## [1.6.0] — 2026-11-28
 
 The first release to carry the changes below. A 1.5.1 tag was cut on

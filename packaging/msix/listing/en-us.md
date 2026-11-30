@@ -57,13 +57,12 @@ Free and open source (MIT). Available in English and Romanian.
 
 ## What's new in this version (≤ 1500 characters)
 
-What's new in 1.6.0
+What's new in 1.7.0
 
-• Widgets can leave the main window: pin one as a small window that stays on top of what you are working in, as a ring or a card, and it remembers where you left it
-• A widget can show a reading from another machine on your network, and that window gets no access to anything else
-• The thermal widget shows the fastest fan and the power the processor package is drawing, when the machine reports them; a machine that measures neither shows a dash, never a zero
-• Widgets follow the colour you chose, and every word they show exists in English as well as Romanian
-• The widget panel was too transparent to read against a bright desktop, and a ring with no percentage to fill drew nothing; both are fixed
+• A panel can now carry several readings at once, so one card can show the processor and the memory together instead of each reading needing a panel of its own
+• Every panel can be named, painted in one colour, moved to another screen, hidden and shown again, and one panel's look can be given to every other panel of its kind in a single step
+• Panels line up with each other as you drag them, so an arrangement stops drifting a few pixels at a time, and the whole arrangement can be exported as text and loaded back
+• Right-click a panel for hide, lock, duplicate and open in Vitals
 • Every Vitals tool now shows the Vitals mark and its own version, so Windows no longer offers a nameless program with a blank icon
 
 Also new since 1.4: when the readings stop arriving — a stalled sample, a machine that went to sleep, a PC that stopped answering — the window says how long ago the last one was and asks for the current numbers instead of waiting for a change that may never come; a refusal reads as a sentence in your own language, with the technical wording kept under Details; a reading the computer never took is a dash, not a zero; a screen that fails to load offers a plain sentence and a way to try again; and the AI agents page signs in to your own Codwen account, with a key from an earlier version moved across by itself.

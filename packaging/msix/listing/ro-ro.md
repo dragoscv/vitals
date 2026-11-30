@@ -57,13 +57,12 @@ Gratuit și open source (MIT). Disponibil în română și engleză.
 
 ## Ce e nou în această versiune (≤ 1500 caractere)
 
-Ce e nou în 1.6.0
+Ce e nou în 1.7.0
 
-• Widgeturile pot ieşi din fereastra principală: fixează unul ca fereastră mică, deasupra a ceea ce lucrezi, ca inel sau card, şi ţine minte unde l-ai lăsat
-• Un widget poate arăta o citire de pe alt calculator din reţea, iar fereastra lui nu primeşte acces la nimic altceva
-• Widgetul de temperatură arată ventilatorul cel mai rapid şi puterea consumată de pachetul de procesor, atunci când calculatorul le raportează; un calculator care nu măsoară niciuna arată o liniuţă, niciodată un zero
-• Widgeturile preiau culoarea aleasă, iar fiecare cuvânt afişat există în engleză şi în română
-• Panoul widgetului era prea transparent ca să fie citit peste un desktop luminos, iar un inel fără procent de umplut nu desena nimic; ambele sunt reparate
+• Un panou poate purta acum mai multe citiri deodată, aşa că un card poate arăta procesorul şi memoria împreună, în loc ca fiecare citire să ceară un panou al ei
+• Fiecare panou poate primi un nume şi o culoare, poate fi mutat pe alt ecran, ascuns şi arătat din nou, iar aspectul unui panou poate fi dat tuturor panourilor de acelaşi tip într-un singur pas
+• Panourile se aliniază între ele când le tragi, aşa că aranjarea nu mai alunecă câţiva pixeli o dată, iar toată aranjarea poate fi exportată ca text şi încărcată la loc
+• Click dreapta pe un panou pentru ascundere, blocare, duplicare şi deschidere în Vitals
 • Fiecare unealtă Vitals arată acum marca Vitals şi versiunea, aşa că Windows nu îţi mai propune un program fără nume şi fără pictogramă
 
 De asemenea, din 1.4: când citirile nu mai vin — un calculator care a adormit, un PC care nu mai răspunde — fereastra îți spune de cât timp nu a primit nimic și cere valorile actuale, în loc să aștepte o schimbare care poate să nu vină; un refuz se citește ca o propoziție în limba ta; o citire pe care calculatorul nu a făcut-o apare ca o liniuță, nu ca un zero; un ecran care nu se încarcă îți dă o propoziție simplă și o cale de a reîncerca; iar pagina Agenți AI se conectează la contul tău Codwen, cu o cheie din versiunea anterioară mutată singură.

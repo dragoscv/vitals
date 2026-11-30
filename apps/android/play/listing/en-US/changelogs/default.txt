@@ -1,4 +1,5 @@
-Vitals 1.6.0
-• This release is for the Windows app the phone talks to: widgets can be pinned as small windows that stay on top, and one can show a reading from another machine on your network
-• The thermal widget now shows the fastest fan and the power the processor package is drawing
-• Nothing changes on the phone this release; a reading the PC does not measure still arrives as a dash, never as a zero
+Vitals 1.7.0
+• Settings has an Accounts tab (your Codwen account and Vatra, each with when it was last used and its own disconnect) and a Prerequisites tab
+• The Health page no longer asks for an account and a password
+• On the PC it pairs with: fan headers can be named, and the Thermals page shows what each fan has actually been doing
+• A reading the PC does not measure still arrives as a dash, never as a zero

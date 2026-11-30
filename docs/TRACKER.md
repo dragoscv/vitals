@@ -9960,6 +9960,21 @@ cannot yet reach.
   mutation; the script now asserts that vitest ran and that the named test
   failed, and restores the source by bytes with a sha256 check.
 
+### Release 1.7.0 is prepared, and the tag is deliberately not pushed (2026-11-30)
+
+The version lives in six manifests and is named by four "what's new" surfaces
+plus five pieces of prose; every one of them moved to 1.7.0, and
+`scripts/release-doctor.mjs` reports them OK. The tag is the one stale surface
+left, on purpose: pushing `v1.7.0` starts the release workflow, whose `publish`
+job waits for the owner's approval in the `release` environment, and both live
+store surfaces need the owner signed in. A tag pushed by an agent would either
+publish without that approval or fail at the environment gate, so the decision
+to cut 1.7.0 stays with the person who can answer for it.
+
+The Store what's-new block deliberately does not mention the fan work: the
+sensors service is not in the MSIX, and the listing's own rule is that every
+sentence it carries exists in the build being shipped.
+
 ### The iOS app is live as 1.6.0, carrying the widget revision, so the 4.4 rejection is resolved (2026-11-30)
 
 The widget Guideline 4.4 rejection of 2026-11-23 is fully resolved, and it is
