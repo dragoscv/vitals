@@ -255,6 +255,12 @@ pub fn history(limit: usize) -> Vec<FleetStopRecord> {
     let Some(root) = agentq::default_root() else {
         return Vec::new();
     };
+    history_from(&root, limit)
+}
+
+/// Reads the recorded stops from one root. Split out of [history] so a test
+/// can read a temp directory rather than the machine's own history.
+fn history_from(root: &Path, limit: usize) -> Vec<FleetStopRecord> {
     let Ok(text) = fs::read_to_string(root.join("fleet-stop-history.jsonl")) else {
         return Vec::new();
     };
@@ -663,6 +669,68 @@ mod tests {
             parse_ask("asked 01JABC to any (queued)"),
             (Some("01JABC".to_owned()), 0)
         );
+    }
+
+    /// A record of the shape `stop` writes, so a file round trip is exercised.
+    fn record(at: &str, reached: u32, before: u32) -> FleetStopRecord {
+        FleetStopRecord {
+            at: at.to_owned(),
+            scope: "repo".to_owned(),
+            target: Some("codai".to_owned()),
+            reason: "restart".to_owned(),
+            reached,
+            active_before: before,
+        }
+    }
+
+    #[test]
+    fn the_history_reads_newest_first_and_honours_the_limit() {
+        let tmp = Tmp::new("history-order");
+        for at in [
+            "2026-11-30T10:00:00Z",
+            "2026-11-30T11:00:00Z",
+            "2026-11-30T12:00:00Z",
+        ] {
+            append_history(&tmp.0, &record(at, 3, 5)).unwrap();
+        }
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].at, "2026-11-30T12:00:00Z", "newest first");
+        assert_eq!(rows[2].at, "2026-11-30T10:00:00Z");
+        // The count a press captured has to survive the file: reached out of
+        // how many were measured working is the whole content of the row.
+        assert_eq!((rows[0].reached, rows[0].active_before), (3, 5));
+        assert_eq!(rows[0].target.as_deref(), Some("codai"));
+
+        let capped = history_from(&tmp.0, 2);
+        assert_eq!(capped.len(), 2, "the limit is a cap, not a hint");
+        assert_eq!(capped[0].at, "2026-11-30T12:00:00Z");
+    }
+
+    #[test]
+    fn a_history_line_an_older_build_wrote_is_skipped_and_not_fatal() {
+        let tmp = Tmp::new("history-torn");
+        append_history(&tmp.0, &record("2026-11-30T10:00:00Z", 1, 2)).unwrap();
+        {
+            use std::io::Write as _;
+            let mut file = fs::OpenOptions::new()
+                .append(true)
+                .open(tmp.0.join("fleet-stop-history.jsonl"))
+                .unwrap();
+            writeln!(file, "{{\"half\": \"a line\"").unwrap();
+        }
+        append_history(&tmp.0, &record("2026-11-30T11:00:00Z", 2, 4)).unwrap();
+
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 2, "one torn line, two whole stops");
+        assert_eq!(rows[0].at, "2026-11-30T11:00:00Z");
+        assert_eq!(rows[1].at, "2026-11-30T10:00:00Z");
+    }
+
+    #[test]
+    fn no_history_file_reads_as_no_stops() {
+        let tmp = Tmp::new("history-missing");
+        assert!(history_from(&tmp.0, 10).is_empty());
     }
 }
 
