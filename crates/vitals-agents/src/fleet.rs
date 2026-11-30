@@ -70,12 +70,18 @@ struct RawChat {
     path: Option<PathBuf>,
     size: u64,
     idle_seconds: u64,
+    /// The workspace folder this transcript belongs to, normalised, when
+    /// `workspace.json` named one. It is the only link between a chat and a
+    /// repository: a transcript id is a chat UUID while a registry key is
+    /// `term-<pid>`, so the ids never match and the folder has to.
+    folder: Option<String>,
 }
 
 /// What agentq's registry knows about a session, keyed by its session key.
 struct RegistryRow {
     client: Option<String>,
     repo: Option<String>,
+    cwd: Option<String>,
     last_seen_ms: Option<u64>,
 }
 
@@ -90,6 +96,15 @@ struct RegistryRow {
 pub fn active_chats() -> Vec<FleetChat> {
     let now = now_ms();
     let registry = read_registry_rows();
+    // One workspace folder can hold several chats, and its repo is whatever the
+    // registry says a session with that cwd is doing, so folder -> repo is the
+    // attribution the ids cannot give.
+    let mut by_folder: HashMap<String, String> = HashMap::new();
+    for row in registry.values() {
+        if let (Some(cwd), Some(repo)) = (row.cwd.as_deref(), row.repo.as_deref()) {
+            by_folder.insert(normalize_folder(cwd), repo.to_owned());
+        }
+    }
     let mut out: Vec<FleetChat> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -99,13 +114,18 @@ pub fn active_chats() -> Vec<FleetChat> {
             Some(path) => growth_global(path, raw.size),
             None => (false, 0),
         };
+        let repo = attributed.and_then(|r| r.repo.clone()).or_else(|| {
+            raw.folder
+                .as_deref()
+                .and_then(|f| by_folder.get(f).cloned())
+        });
         seen.insert(raw.id.clone());
         out.push(FleetChat {
             id: raw.id,
             client: attributed
                 .and_then(|r| r.client.clone())
                 .unwrap_or(raw.client),
-            repo: attributed.and_then(|r| r.repo.clone()),
+            repo,
             working,
             idle_seconds: raw.idle_seconds,
             grew_bytes,
@@ -353,6 +373,7 @@ fn read_registry_rows() -> HashMap<String, RegistryRow> {
             RegistryRow {
                 client: agentq::s(&v, "client"),
                 repo: agentq::s(&v, "repo"),
+                cwd: agentq::s(&v, "cwd"),
                 last_seen_ms: agentq::t(&v, "lastSeen"),
             },
         );
@@ -386,6 +407,7 @@ fn collect_store(storage: &Path, client: &str, now: u64, out: &mut Vec<RawChat>)
     };
     for ws in workspaces.flatten() {
         let tdir = ws.path().join("GitHub.copilot-chat").join("transcripts");
+        let folder = folder_of_workspace(&ws.path());
         let Ok(files) = fs::read_dir(&tdir) else {
             continue;
         };
@@ -407,8 +429,58 @@ fn collect_store(storage: &Path, client: &str, now: u64, out: &mut Vec<RawChat>)
                 path: Some(path),
                 size: meta.len(),
                 idle_seconds: now.saturating_sub(mtime) / 1000,
+                folder: folder.clone(),
             });
         }
+    }
+}
+
+/// The workspace folder named by `<ws>\workspace.json`, normalised, or `None`
+/// when the file is missing or names no folder. The file holds a JSON object
+/// whose `folder` is a `file:///` URI; only that field is read, so a change to
+/// the rest of the file cannot break the scan.
+fn folder_of_workspace(ws: &Path) -> Option<String> {
+    let text = fs::read_to_string(ws.join("workspace.json")).ok()?;
+    let after = text.split_once("\"folder\"")?.1;
+    let uri = after.split_once("file:///")?.1;
+    let value = uri.split('"').next()?;
+    Some(normalize_folder(value))
+}
+
+/// A workspace folder reduced to a comparable key: a leading `file:///` scheme
+/// dropped, `%XX` escapes decoded, backslashes turned into slashes, a trailing
+/// slash removed, and case folded. The transcript store writes the folder as a
+/// `file:///` URI (with `%3A` for the drive colon) while the registry writes a
+/// `cwd` as a plain path, so both sides go through here before they are compared.
+fn normalize_folder(raw: &str) -> String {
+    let s = raw.strip_prefix("file:///").unwrap_or(raw);
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (hex_nibble(bytes[i + 1]), hex_nibble(bytes[i + 2]))
+        {
+            out.push(char::from(hi * 16 + lo));
+            i += 3;
+            continue;
+        }
+        out.push(char::from(bytes[i]));
+        i += 1;
+    }
+    out.replace('\\', "/")
+        .trim_end_matches('/')
+        .to_ascii_lowercase()
+}
+
+/// One hex digit of a `%XX` escape, or `None` when the byte is not hex.
+fn hex_nibble(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
     }
 }
 
@@ -538,5 +610,24 @@ mod tests {
             parse_ask("asked 01JABC to any (queued)"),
             (Some("01JABC".to_owned()), 0)
         );
+    }
+}
+
+#[cfg(test)]
+mod folder_tests {
+    use super::normalize_folder;
+
+    #[test]
+    fn a_store_uri_and_a_registry_cwd_normalise_to_the_same_key() {
+        let from_store = normalize_folder("file:///e%3A/gh/vitals");
+        let from_registry = normalize_folder("E:\\gh\\vitals\\");
+        assert_eq!(from_store, "e:/gh/vitals");
+        assert_eq!(from_store, from_registry);
+    }
+
+    #[test]
+    fn case_and_a_trailing_slash_do_not_split_one_workspace_into_two() {
+        assert_eq!(normalize_folder("C:/Users/X/Repo"), "c:/users/x/repo");
+        assert_eq!(normalize_folder("c:/users/x/repo/"), "c:/users/x/repo");
     }
 }
