@@ -1,0 +1,21 @@
+{
+  "$schema": "https://codwen.com/schemas/ledger.schema.json",
+  "version": 1,
+  "ledgers": [
+    {
+      "id": "vitals",
+      "kind": "tracker",
+      "path": "docs/VITALS.ledger.jsonl",
+      "views": [
+        {
+          "format": "csv",
+          "path": "docs/VITALS.csv"
+        },
+        {
+          "format": "md",
+          "path": "docs/VITALS.md"
+        }
+      ]
+    }
+  ]
+}

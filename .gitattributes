@@ -23,3 +23,4 @@
 pnpm-lock.yaml linguist-generated=true -diff
 Cargo.lock linguist-generated=true -diff
 packages/protocol/src/generated/** linguist-generated=true -diff
+*.ledger.jsonl merge=union
