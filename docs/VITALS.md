@@ -451,7 +451,7 @@
 | S29-02 | Fans: name each header and map it to a sensor                                                                                                                        | done   | S29   |       |          | 2026-11-30T14:55:44.113Z |       |
 | S29-03 | Fans: saved profiles, automation, then an AI proposal                                                                                                                | todo   | S29   |       |          | 2026-11-30T14:55:44.115Z |       |
 | S29-04 | Fans: measure what each fan actually does                                                                                                                            | done   | S29   |       |          | 2026-11-30T14:55:44.119Z |       |
-| S29-09 | The reds left on main: a danger label that failed in both themes, a store guard that crashed on a released version, and a pre-flight that could not see a red commit | done   | S29   |       |          | 2026-12-01T11:38:25.854Z |       |
+| S29-09 | The reds left on main: a danger label that failed in both themes, a store guard that crashed on a released version, and a pre-flight that could not see a red commit | done   | S29   |       |          | 2026-12-01T11:38:44.513Z |       |
 
 ## S3
 
