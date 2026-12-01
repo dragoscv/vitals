@@ -182,3 +182,20 @@ jobs:
             -H "Authorization: Bearer $BRIVIO_API_KEY" \
             -H 'Content-Type: application/json' \
             --data @"$RUNNER_TEMP/alert.json"
+
+      # The step above is skipped silently when the channel is not configured,
+      # which makes a red run and a run that mailed the owner look identical.
+      # That is how five consecutive failures went unnoticed until someone read
+      # the run list by hand (2026-12-01). This says it out loud instead, in the
+      # log and in the run summary, and it never changes the job's conclusion.
+      - name: Say so when the alert had no channel
+        if: failure() && (env.BRIVIO_API_KEY == '' || env.STORE_ALERT_TO == '')
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "::warning title=Store guard failed with no alert channel::BRIVIO_API_KEY or STORE_ALERT_TO is not configured, so no mail was sent. Configure both, or watch this workflow."
+          {
+            echo "## The store guard failed"
+            echo
+            echo "The alert channel is **not configured** (BRIVIO_API_KEY / STORE_ALERT_TO), so nobody was mailed."
+          } >> "$GITHUB_STEP_SUMMARY"

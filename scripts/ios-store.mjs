@@ -110,6 +110,19 @@ for (const key of targets) checkLimits(loadListing(RECORDS[key].listing));
 // The states in which App Store Connect still lets us change a version.
 const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'];
 
+// The states that mean a version is neither live nor withdrawn, so it is the
+// record to read while something is in flight: in review, waiting to go live,
+// or still being processed. Named negatively, as "not in flight", because App
+// Store Connect grows middle states: the audit knew only WAITING_FOR_REVIEW
+// and threw on the rest, which is how a release landing reddened the guard
+// (2026-12-01, three states it had never seen).
+const NOT_IN_FLIGHT = [
+  'READY_FOR_SALE',
+  'REPLACED_WITH_NEW_VERSION',
+  'DEVELOPER_REMOVED_FROM_SALE',
+  'REMOVED_FROM_SALE',
+];
+
 // Pick the version to edit. `--version <string>` matches the version string
 // exactly; without it there must be exactly one editable version, and any other
 // count fails naming what was found rather than picking one arbitrarily
@@ -139,8 +152,9 @@ const selectVersion = (data) => {
 };
 
 // Which version the read-only audit reads. Normally the version about to go
-// live — an editable one, else one awaiting review, exactly as the apply path
-// sees it. When nothing is in flight every version is live, and the record
+// live — an editable one, else the newest one that is still in flight in any
+// state, not only the one awaiting review. When nothing is in flight every
+// version is live, and the record
 // Apple is serving is the one to read: on 2026-11-18 the iPhone record was
 // that shape (versions READY_FOR_SALE and no availability) and this guard
 // exists to see it, so the audit reports it instead of exiting — `--check` is
@@ -154,7 +168,7 @@ const auditVersion = (data) => {
     });
   return (
     data.find((v) => EDITABLE.includes(v.attributes.appStoreState)) ??
-    data.find((v) => v.attributes.appStoreState === 'WAITING_FOR_REVIEW') ??
+    data.filter((v) => !NOT_IN_FLIGHT.includes(v.attributes.appStoreState)).sort(newestFirst)[0] ??
     data.filter((v) => v.attributes.appStoreState === 'READY_FOR_SALE').sort(newestFirst)[0]
   );
 };
