@@ -1,5 +1,5 @@
 key,title,status,group,owner,priority,updated,notes
-S29-05,,todo,,,,2026-12-01T11:48:53.264Z,
+S29-05,,todo,,,,2026-12-01T19:36:10.292Z,
 S1-01,Upgrade vitest to 5.0.0,done,S1,,,2026-11-30T14:55:43.681Z,
 S1-02,Upgrade React to 19.3.0,done,S1,,,2026-11-30T14:55:43.683Z,
 S1-03,Upgrade remaining npm deps,done,S1,,,2026-11-30T14:55:43.684Z,
