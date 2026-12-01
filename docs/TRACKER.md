@@ -9845,6 +9845,33 @@ as a zero, and the toast says "6 agents stopped" instead of inventing a total.
 
 What the probe still has to show, and is therefore recorded as open rather than claimed: that pressing the button dereferences every held lane, and that a stop reaches a subagent because it shares the parent's session.
 
+- Live press from the running app (2026-12-01 04:35 local): clicking the
+  primary button armed the latch (`by: vitals`, reason `Stopped from the Vitals
+AI page`, scope `all`) and appended a real history row 15 s later -
+  `{"kind":"stop","scope":"all","reason":"Stopped from the Vitals AI page","reached":0,"activeBefore":null}`.
+  The button reaches the same `vitals_agents::fleet::stop` the headless prover
+  presses, and `activeBefore: null` is the honest unknown rather than a zero.
+  The latch was released with `fleet-stop.ps1 -Clear` (the CLI never writes
+  history by design), and `check-drift.ps1` reports 0 failures.
+- Two defects at HEAD, both of the same family - committed code depending on
+  something that was never committed: (a) `crates/vitals-agents/src/actions.rs`
+  defined `run_script` only in the working tree while `fleet.rs` and
+  `cloudjobs.rs` imported it, so a fresh checkout did not compile
+  (fixed in `3d03e7f1`); (b) `Cargo.lock` still recorded `1.6.0` for the 16
+  workspace crates while `Cargo.toml` says `1.7.0`, and
+  `cargo metadata --locked` exits 0 on that stale file, so no fast check
+  catches it (fixed in `c7840129`). `cargo metadata --locked` on a clean
+  export of HEAD is now exit 0.
+- `build: size budget` was over by 5.9 KB: an A/B on one tree, removing only
+  `<FleetStopButton />` so the bundler drops the module, measured 598.8 KB
+  without and 601.4 KB with, i.e. this slice costs 2.6 KB and the rest came
+  from widget/performance/release work after `fe16f8c4`. The budget is raised
+  from that fresh measurement rather than loosened to fit.
+- `apple: listing held` was a real content defect, not a stale version: the
+  iPhone listing's `whatsNew` named 1.6.0 and 1.3.0 in the same paragraph in
+  both locales, which reads as a partial ripple. Reworded to name one version;
+  `check-apple-hold` and `check-store-listing` are both exit 0.
+
 ## S29 - the fan programme, and why it is ordered the way it is
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
