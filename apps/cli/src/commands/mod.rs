@@ -5,6 +5,7 @@
 pub mod act;
 pub mod alerts;
 pub mod eco;
+pub mod fleet;
 pub mod history;
 pub mod info;
 pub mod mcp;

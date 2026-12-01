@@ -41,6 +41,7 @@ fn help_lists_every_subcommand_the_cli_defines() {
         "history",
         "alerts",
         "widget",
+        "fleet",
     ] {
         assert!(
             help.lines()

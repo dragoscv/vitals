@@ -6,6 +6,7 @@
 
 use comfy_table::{ContentArrangement, Table, presets};
 use vitals_core::MachineSample;
+use vitals_core::agents::{FleetStopKind, FleetStopRecord, FleetStopState};
 use vitals_core::alerts::{Alert, AlertKind, AlertValue, Severity};
 use vitals_core::metrics::SystemMetrics;
 use vitals_core::process::{Process, ProcessState};
@@ -303,6 +304,63 @@ pub fn history(samples: &[MachineSample]) -> String {
     t.to_string()
 }
 
+/// The fleet-stop table `vitals fleet history` prints, newest first.
+///
+/// The two counts in a row are the two facts the record keeps: how far the
+/// broadcast reached, and how many chats were measured working when the stop
+/// was asked for. Either can be genuinely absent, and absence is never a zero
+/// — a stop still being delivered has no count yet, a failed one has none,
+/// and an unmeasured figure is said to be unmeasured.
+pub fn fleet_history(rows: &[FleetStopRecord]) -> String {
+    let mut t = table();
+    t.set_header([
+        "Time",
+        "Action",
+        "Scope",
+        "Target",
+        "Reached",
+        "Active before",
+        "Reason",
+    ]);
+    for row in rows {
+        t.add_row([
+            row.at.clone(),
+            stop_kind(row.kind).to_owned(),
+            row.scope.clone(),
+            row.target.clone().unwrap_or_else(|| DASH.to_owned()),
+            reached(row.state, row.reached),
+            active_before(row.active_before),
+            row.reason.clone(),
+        ]);
+    }
+    t.to_string()
+}
+
+/// The stop or the resume half of a pause.
+const fn stop_kind(kind: FleetStopKind) -> &'static str {
+    match kind {
+        FleetStopKind::Stop => "stop",
+        FleetStopKind::Resume => "resume",
+    }
+}
+
+/// How far the broadcast reached, or why its number is not known. A stop that
+/// is still being delivered or whose broadcast failed has no count at all; a
+/// `sent` stop whose count was never measured is `unknown`, never `0`.
+fn reached(state: FleetStopState, count: Option<u32>) -> String {
+    match state {
+        FleetStopState::Sending => "still being delivered".to_owned(),
+        FleetStopState::Failed => "broadcast failed".to_owned(),
+        FleetStopState::Sent => count.map_or_else(|| "unknown".to_owned(), |n| n.to_string()),
+    }
+}
+
+/// How many chats were working when the stop was asked for, or that the figure
+/// was not measured — a single sample cannot tell, and that is not a zero.
+fn active_before(active_before: Option<u32>) -> String {
+    active_before.map_or_else(|| "not measured".to_owned(), |n| n.to_string())
+}
+
 const fn severity(value: Severity) -> &'static str {
     match value {
         Severity::Info => "info",
@@ -379,6 +437,50 @@ mod tests {
         // An alert list that could not be read is not an empty one.
         assert!(summary_line(&metrics, None).ends_with(&format!("Alerts {DASH}")));
         assert!(summary_line(&metrics, Some(0)).ends_with("Alerts 0"));
+    }
+
+    /// A row each for the states a stop can be in, so the two counts are
+    /// pinned: sending and failed carry no count, an unmeasured one says so,
+    /// and only a measured `sent` row shows a number.
+    fn stop_row(
+        state: FleetStopState,
+        reached: Option<u32>,
+        before: Option<u32>,
+    ) -> FleetStopRecord {
+        FleetStopRecord {
+            at: "2026-12-01T02:35:39.928Z".to_owned(),
+            kind: FleetStopKind::Stop,
+            scope: "all".to_owned(),
+            target: None,
+            reason: "the owner asked".to_owned(),
+            reached,
+            active_before: before,
+            state,
+        }
+    }
+
+    #[test]
+    fn a_fleet_row_never_prints_a_zero_in_place_of_an_unknown_count() {
+        assert_eq!(
+            reached(FleetStopState::Sending, None),
+            "still being delivered"
+        );
+        assert_eq!(reached(FleetStopState::Failed, None), "broadcast failed");
+        // A failed broadcast must not show a count even if one was recorded.
+        assert_eq!(reached(FleetStopState::Failed, Some(4)), "broadcast failed");
+        assert_eq!(reached(FleetStopState::Sent, None), "unknown");
+        assert_eq!(reached(FleetStopState::Sent, Some(6)), "6");
+        // The before-total is a separate fact and dashes/says so on its own.
+        assert_eq!(active_before(None), "not measured");
+        assert_eq!(active_before(Some(3)), "3");
+
+        let table = fleet_history(&[
+            stop_row(FleetStopState::Sending, None, None),
+            stop_row(FleetStopState::Sent, Some(6), Some(3)),
+        ]);
+        assert!(table.contains("still being delivered"), "{table}");
+        assert!(table.contains("not measured"), "{table}");
+        assert!(!table.contains(" broadcast failed "), "{table}");
     }
 
     #[test]

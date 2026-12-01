@@ -216,6 +216,13 @@ enum Commands {
     },
     /// Alerts currently raised, from the same engine the desktop evaluates.
     Alerts,
+    /// Read the fleet-stop history.
+    ///
+    /// The desktop app and the LAN API can already show when the fleet was
+    /// stopped, why, and how far the broadcast reached; this is the same
+    /// history for a script. `fleet history` reads it from this machine, so
+    /// it answers whether or not the app is running.
+    Fleet(commands::fleet::Fleet),
     /// List, open or close widgets on the running app.
     ///
     /// Widgets are windows, so only the app that owns them can do this: the
@@ -274,6 +281,11 @@ fn run() -> Result<()> {
             print_completions(*shell);
             return Ok(());
         }
+        // The fleet history is a file on this machine: it reads the same
+        // whether or not an app is running, so it never attaches to one.
+        Commands::Fleet(args) => {
+            return commands::fleet::run(args, cli.json);
+        }
         _ => {}
     }
 
@@ -317,8 +329,8 @@ fn run() -> Result<()> {
         // Takes the source rather than borrowing it: the MCP server owns it
         // for the life of the session.
         Commands::Mcp => commands::mcp::run(source),
-        // Both return before a source is discovered, above.
-        Commands::Serve { .. } | Commands::Completions { .. } => {
+        // All three return before a source is discovered, above.
+        Commands::Serve { .. } | Commands::Completions { .. } | Commands::Fleet(_) => {
             unreachable!("handled before the source was discovered")
         }
     }
@@ -366,6 +378,28 @@ mod tests {
     #[test]
     fn unknown_subcommand_is_rejected() {
         assert!(Cli::try_parse_from(["vitals", "nonsense"]).is_err());
+    }
+
+    #[test]
+    fn fleet_history_takes_an_optional_limit_and_the_global_json_flag() {
+        let cli = Cli::try_parse_from(["vitals", "fleet", "history"]).unwrap();
+        match cli.command {
+            Commands::Fleet(commands::fleet::Fleet {
+                command: commands::fleet::FleetCommand::History { limit },
+            }) => assert_eq!(limit, None),
+            other => panic!("expected fleet history, got {other:?}"),
+        }
+        let cli =
+            Cli::try_parse_from(["vitals", "fleet", "history", "--limit", "5", "--json"]).unwrap();
+        assert!(cli.json);
+        match cli.command {
+            Commands::Fleet(commands::fleet::Fleet {
+                command: commands::fleet::FleetCommand::History { limit },
+            }) => assert_eq!(limit, Some(5)),
+            other => panic!("expected fleet history, got {other:?}"),
+        }
+        // The verb is required: `fleet` alone names no history to read.
+        assert!(Cli::try_parse_from(["vitals", "fleet"]).is_err());
     }
 
     #[test]

@@ -5944,6 +5944,7 @@ dependencies = [
  "tauri-winres",
  "tokio",
  "ureq",
+ "vitals-agents",
  "vitals-core",
  "vitals-ipc",
  "vitals-macos",

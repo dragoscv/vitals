@@ -15,6 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 vitals-core = { workspace = true }
+vitals-agents = { workspace = true }
 vitals-ipc = { workspace = true }
 vitals-server = { workspace = true }
 vitals-mcp = { workspace = true }
