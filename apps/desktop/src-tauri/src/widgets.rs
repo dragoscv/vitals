@@ -115,6 +115,26 @@ pub struct WidgetSpec {
     /// this kind always showed", which is why the frontend normalises rather
     /// than the host refusing an empty one.
     pub metrics: Option<Vec<String>>,
+    /// The colour every reading in this panel is drawn in, or `None` to let each
+    /// reading keep its own.
+    ///
+    /// Carried, not interpreted, for the same reason as [`Self::title`]: the
+    /// webview decides the colour, and the host only needs the key to exist so
+    /// the boundary carries the same name the frontend's interface declares.
+    /// Serialised as `null` rather than omitted, like the fields above.
+    pub tone: Option<String>,
+    /// Hidden from the screen while kept in the arrangement.
+    ///
+    /// The frontend keeps a hidden panel out of the list it hands the host, so
+    /// this reads as not-hidden on every spec that reaches here; it is declared
+    /// so the boundary carries the key `WidgetInstance` declares, and serialised
+    /// as `null` rather than omitted for the same reason as the fields above.
+    pub hidden: Option<bool>,
+    /// How large the text and spacing inside the panel are drawn.
+    ///
+    /// Carried and not interpreted, for the same reason as [`Self::tone`]: the
+    /// webview draws the panel, and the host only needs the key to exist.
+    pub scale: Option<String>,
     pub size: String,
     pub style: String,
     pub layout: String,
@@ -197,6 +217,9 @@ fn same(a: &WidgetSpec, b: &WidgetSpec) -> bool {
         && a.kind == b.kind
         && a.title == b.title
         && a.metrics == b.metrics
+        && a.tone == b.tone
+        && a.hidden == b.hidden
+        && a.scale == b.scale
         && a.size == b.size
         && a.style == b.style
         && a.layout == b.layout
@@ -775,6 +798,12 @@ fn plan(
                 title: None,
                 // And it shows what its kind shows, for the same reason.
                 metrics: None,
+                // No tone, hidden flag or scale travel on the wire the CLI
+                // uses, so a widget opened from a terminal gets the kind's own
+                // colour, is not hidden, and draws at the normal scale.
+                tone: None,
+                hidden: None,
+                scale: None,
                 size: size.as_str().to_owned(),
                 // The rest of the defaults are the ones `addWidget` in
                 // `model.ts` gives a widget the settings screen creates: an
@@ -1021,6 +1050,9 @@ mod tests {
             kind: "cpu".to_owned(),
             title: None,
             metrics: None,
+            tone: None,
+            hidden: None,
+            scale: None,
             size: "small".to_owned(),
             style: "glass".to_owned(),
             layout: "ring".to_owned(),
@@ -1071,6 +1103,9 @@ mod tests {
             "kind": "cpu",
             "title": null,
             "metrics": null,
+            "tone": null,
+            "hidden": null,
+            "scale": null,
             "size": "small",
             "style": "glass",
             "layout": "ring",
