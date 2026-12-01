@@ -33,6 +33,12 @@ liniștită drept ocupată.
 Acest număr este cel față de care se apasă oprirea: este citit chiar înainte de armarea zăvorului,
 așa că înregistrarea păstrează numărul real de la momentul apăsării.
 
+**O fereastră cu o singură eșantionare încă nu are un răspuns**, iar controlul spune asta în loc să
+arate un zero: cine deschide pagina și apasă imediat ar vedea "0 din 0", ceea ce se citește ca _nu
+lucra nimeni_ când adevărul este _nu s-a comparat încă nimic_. Până când fereastra poate răspunde,
+numărul lipsește (`null` pe LAN, iar în toast și în istoric un număr fără total), iar o linie
+scrisă înainte de această distincție se citește la fel.
+
 ## Ce înregistrează istoricul
 
 Fiecare apăsare adaugă o linie în `fleet-stop-history.jsonl` (cea mai nouă la sfârșit). Fiecare
@@ -42,7 +48,7 @@ linie reține:
 - **domeniul** — toți (`all`), un depozit (`repo`) sau un singur chat (`chat`) — și ținta lui,
 - **de ce** a fost cerută,
 - câți agenți activi au fost **atingși** de difuzare și
-- câte chat-uri **lucrau** la momentul apăsării.
+- câte chat-uri **lucrau** la momentul apăsării (absent când fereastra nu a putut spune).
 
 Ultimele două sunt „câți din câți": `reached` din `activeBefore`. O apăsare este o cerere, nu un
 rezultat — un chat prins la mijlocul unui tur îl va termina înainte să se oprească — așa că istoricul

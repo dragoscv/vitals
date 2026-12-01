@@ -30,6 +30,12 @@ because mtime alone would call a quiet machine busy.
 That count is what the stop is pressed against: it is read just before the latch is armed, so the
 record keeps the number the press was actually made against.
 
+**A window with only one sample has no answer yet**, and the control says so rather than showing a
+zero: opening the page and pressing immediately would otherwise report "0 of 0", which reads as
+_nobody was working_ when the truth is _nothing has been compared yet_. Until the window can answer,
+the count is absent (`null` over the LAN, and a completed count with no total in the toast and
+the history), and a row recorded before this distinction existed is read the same way.
+
 ## What the history records
 
 Every press appends one line to `fleet-stop-history.jsonl` (newest last). Each line records:
@@ -38,7 +44,7 @@ Every press appends one line to `fleet-stop-history.jsonl` (newest last). Each l
 - the **scope** — everyone (`all`), one repository (`repo`), or one chat (`chat`) — and its target,
 - **why** it was asked for,
 - how many live agents the broadcast **reached**, and
-- how many chats were **working** when it was pressed.
+- how many chats were **working** when it was pressed (absent when the window could not tell).
 
 The last two are the "how many out of how many": `reached` out of `activeBefore`. A press is a
 request, not a result — a chat caught mid-turn will finish it before it stops — so the history says
