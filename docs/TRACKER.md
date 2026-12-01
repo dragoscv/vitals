@@ -9351,6 +9351,71 @@ Apple - now waiting on one console action rather than on a build.
 - `scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`;
   `scripts/check-tracker-freshness.ps1` -> `check-tracker-freshness: 0 problem(s)`.
 
+### The reds that were left on main, and the tooling each one exposed (2026-12-01)
+
+Five deliveries the owner ticked in the same round that finished the release,
+every one of them found by chasing that release.
+
+**The danger label.** The a11y job had been red on 58 nodes of a single button,
+and the truth underneath it was one defect with two sides: white on the danger
+red measured 4.06:1 in the light theme, while the dark theme's on-accent black
+measured 4.85:1 on the same red. The two requirements pull in opposite
+directions - a dark red for the white label, a light one for the near-black
+one - and no single value satisfies both, which is why the colour alone could
+not fix it. The owner chose `oklch(0.58 0.22 25)` and the _pairing_ was fixed
+too: the danger surface now carries `--color-fg-on-danger`, white in both
+themes because that surface is dark in both, measuring 4.79:1 for the 11 px
+labels that sit on it. The token is mirrored into Tizen's two copies of the red
+and the missing row is now declared in `brand/contrast-pairs.json`, which had
+never pinned an on-accent label over a danger surface - the reason nothing
+caught this before axe did.
+
+**The store guard.** `Store listing` had failed five consecutive runs on main
+and told nobody: `scripts/ios-store.mjs --check` threw `no editable or in-review
+IOS version` the moment iOS 1.6.0 was released, because its read-only audit
+insisted on a version that exists only while something is in flight. That
+contradicts the script's own contract - "writes nothing, so it is safe to run
+at any point" - and it could never have caught the 2026-11-18 incident it
+exists for, which was exactly a released-only record. It now audits the newest
+released version and fails only when there is no version at all.
+
+**The pre-flight that could not see a red commit.** `release-doctor.mjs` gained
+a check of the CI state of the commit the tag points at (`--tag-ci`):
+fail-open, skipped with a reason under `--offline`, `UNKNOWN` for anything it
+cannot know, and a refusal for exactly one positive finding. It immediately
+found the current tag's commit red - the very state that cost the first release
+run.
+
+**The run summary.** The release `Verify` job now writes the failing test's
+file and full name into the run summary. Finding the one failing test of 2054
+had taken a log download and a DOM dump.
+
+**The ledger view.** @codwen/standard generated a markdown table its own
+consumer's pre-commit refused, so the ledger tool could not commit its own
+write. The generator now emits the padded form prettier produces, which also
+stops `docs/VITALS.md` being reformatted on every write.
+
+#### Verification log, 2026-12-01
+
+- brand arithmetic through `brand/scripts/kit/colour.mjs`: white on
+  `oklch(0.62 0.22 25)` 4.06:1 -> on `oklch(0.58 0.22 25)` 4.79:1, and the
+  dark theme's `oklch(0.15 0.01 260)` on the new red 4.11:1, which is why that
+  token no longer labels it
+- `pnpm --filter @vitals/ui test` -> 21 files, 170 tests passed
+- `npx prettier --check` on the seven changed files -> clean
+- `scripts/check-drift.ps1` -> 0 failure(s), 0 warning(s)
+- `node scripts/release-doctor.mjs --tag-ci --commit 6e3eeb7` -> the run
+  concluded failure, exit 1; with `--offline` -> skipped, exit 0; with no `gh`
+  on PATH -> UNKNOWN, exit 100 (partial, not a failure)
+- `node scripts/release-doctor.test.mjs` -> 13 passed, 0 failed; changing the
+  failure comparison turns exactly the three stale assertions red
+- the store fix, against the real version list (`1.6.0 READY_FOR_SALE, 1.2.0
+READY_FOR_SALE, 1.1.1 READY_FOR_SALE`): the old code throws the CI's own
+  message, the new one audits 1.6.0 - and `Store listing` is success on
+  880f4b40, its first green run in five
+- `node --test` in the standard repository -> 280 tests, 280 pass
+- `scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`
+
 ### S23-16 continued again - the resubmission is scripted, and the last call is Apple's to answer (2026-11-29)
 
 The section above ends "the resubmission itself ... is console work and therefore
