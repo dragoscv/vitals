@@ -10224,6 +10224,11 @@ The tag was then re-pointed at the fixed tree and the run restarted. `Publish`
 still waits for the owner's approval in the release environment, and the two
 Apple listings stay HELD at the versions Apple is reviewing.
 
+Where that run stands: `Plan`, `Verify`, `Build (android)`, all four desktop
+builds and `SBOM` are success, and `Sign + notarise macOS` is waiting for the
+owner's approval in the release environment. No GitHub Release exists yet, so
+nothing is claimed about a published 1.7.0.
+
 #### Verification log, 2026-12-01
 
 - `scripts/release-doctor.mjs` (the tag pre-flight), the old tag -> STALE,
