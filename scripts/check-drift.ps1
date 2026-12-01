@@ -49,6 +49,15 @@
                         lands in %LOCALAPPDATA%\Programs\Vitals rather than in the
                         directory the app keeps its data in, and a Tauri upgrade would
                         otherwise leave it silently stale.
+            13. The danger red, declared in three places that compile independently:
+                        the design tokens (OKLCH, packages/ui/src/styles/theme.css) and
+                        the TV app's two hex copies (apps/tizen). A red that moves in
+                        one and not the others ships a button whose label was measured
+                        against a colour other than the one drawn. The two MOBILE
+                        palettes (Palette.kt, Design.swift) are a DELIBERATE exception,
+                        compared with each other and never with the token. Shipped: the
+                        a11y gate went red on 2026-12-01 when white on the danger
+                        surface measured 4.04:1, below the 4.5:1 an 11px label needs.
 
     Exit code is the number of hard failures. Warnings do not fail the gate.
 
@@ -893,13 +902,159 @@ if (-not (Test-Path -LiteralPath $nsiFile)) {
     }
 }
 
+# ── 13. the danger red, identical across every surface that declares it ─
+
+# The a11y gate went red on 2026-12-01: white on the danger surface measured
+# 4.04:1 where an 11 px label needs 4.5:1 (WCAG 2.2 AA). The fix darkened the
+# red to oklch(0.58 0.22 25) and moved the label onto its own token, because
+# the two candidate label colours pull in opposite directions: at the old 0.62
+# white failed (4.06) while the dark theme's on-accent near-black passed
+# (4.85); at the new 0.58 white passes (4.79) while that near-black fails
+# (4.11). No single red fixes both, so the surface and its label shipped as a
+# pair (commit 1400e934; the ratio is pinned in
+# packages/ui/src/lib/dangerContrast.test.ts).
+#
+# That red is declared in three places that compile independently and cannot
+# see one another: the design tokens, and the TV app's two copies (a CSS custom
+# property and a typed palette). A red that moves in one and not the others
+# ships a red button whose label was measured against a colour other than the
+# one drawn. The tokens are written in OKLCH and the TV in hex, so the token is
+# converted with the same OKLCH -> sRGB arithmetic brand/scripts/kit/colour.mjs
+# uses before the two are compared.
+#
+# The two MOBILE palettes — Android's Palette.kt and iOS's Design.swift — are a
+# DELIBERATE exception and are NOT required to match the token: Android picks a
+# readable foreground per use (Contrast.readable) and iOS uses the colour as
+# TEXT on a dark background, so neither carries this label-on-fill defect, and
+# both keep the previous red (#ee343b). They are still read, and still compared
+# with EACH OTHER ("a metric has one colour on every surface" is the promise
+# those two make to each other); a file that cannot be read is a FAILURE, never
+# a silent skip, because a guard that passes on a missing file guards nothing.
+
+# OKLCH -> #rrggbb, the arithmetic brand/scripts/kit/colour.mjs uses. Kept here
+# rather than imported because the pre-commit hook runs this in PowerShell and
+# must not start node.
+function Get-OklchHex {
+    param([string]$Css)
+    $m = [regex]::Match($Css, 'oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)')
+    if (-not $m.Success) { return $null }
+    $L = [double]$m.Groups[1].Value
+    $C = [double]$m.Groups[2].Value
+    $h = [double]$m.Groups[3].Value * [Math]::PI / 180
+    $a = $C * [Math]::Cos($h)
+    $b = $C * [Math]::Sin($h)
+    $lc = [Math]::Pow($L + 0.3963377774 * $a + 0.2158037573 * $b, 3)
+    $mc = [Math]::Pow($L - 0.1055613458 * $a - 0.0638541728 * $b, 3)
+    $sc = [Math]::Pow($L - 0.0894841775 * $a - 1.291485548 * $b, 3)
+    $r = 4.0767416621 * $lc - 3.3077115913 * $mc + 0.2309699292 * $sc
+    $g = -1.2684380046 * $lc + 2.6097574011 * $mc - 0.3413193965 * $sc
+    $bl = -0.0041960863 * $lc - 0.7034186147 * $mc + 1.707614701 * $sc
+    $hex = -join (@($r, $g, $bl) | ForEach-Object {
+        $clamped = [Math]::Max(0.0, [Math]::Min(1.0, $_))
+        $gamma = if ($clamped -le 0.0031308) { 12.92 * $clamped } else { 1.055 * [Math]::Pow($clamped, 1.0 / 2.4) - 0.055 }
+        '{0:x2}' -f [int][Math]::Round($gamma * 255, [System.MidpointRounding]::AwayFromZero)
+    })
+    return "#$hex"
+}
+
+# A #rrggbb literal, lower-cased, dropping a leading alpha byte if an 8-digit
+# RGB such as Kotlin's Color(0xFFRRGGBB) carries one. $null if not a colour.
+function Get-HexDigits {
+    param([string]$Digits)
+    $d = ($Digits -replace '[^0-9A-Fa-f]', '')
+    if ($d.Length -eq 8) { $d = $d.Substring(2) }
+    if ($d.Length -ne 6) { return $null }
+    return '#' + $d.ToLowerInvariant()
+}
+
+# Read a file that declares the danger red. A missing or unreadable file is a
+# problem, not a pass — it is reported, never skipped.
+function Read-DangerFile {
+    param([string]$Rel)
+    $abs = Join-Path $root ($Rel -replace '/', [IO.Path]::DirectorySeparatorChar)
+    if (-not (Test-Path -LiteralPath $abs)) {
+        $failures.Add("${Rel}: the file that declares the danger red is missing, so it was not compared")
+        return $null
+    }
+    try { return [IO.File]::ReadAllText($abs) } catch {
+        $failures.Add("${Rel}: the danger red could not be read ($($_.Exception.Message))")
+        return $null
+    }
+}
+
+# Normalize a declared danger value (oklch() or #hex) to #rrggbb, naming the
+# file in any failure. Returns $null when nothing usable could be read.
+function Get-DangerHex {
+    param([string]$Label, [string]$Value)
+    $trim = "$Value".Trim()
+    if (-not $trim) {
+        $failures.Add("${Label}: no danger colour could be read, so it was not compared")
+        return $null
+    }
+    $hex = if ($trim -match '^oklch\(') { Get-OklchHex $trim } else { Get-HexDigits $trim }
+    if (-not $hex) {
+        $failures.Add("${Label}: '$trim' is not an oklch() or #rrggbb colour this check can convert")
+        return $null
+    }
+    return $hex
+}
+
+$dangerTokenRel = 'packages/ui/src/styles/theme.css'
+$dangerSurfaces = 0
+
+# The token: the source of truth, and the only value written in OKLCH.
+$uiHex = $null
+$dangerThemeText = Read-DangerFile $dangerTokenRel
+if ($dangerThemeText) {
+    $dangerSurfaces++
+    $uiHex = Get-DangerHex "$dangerTokenRel --color-status-danger" ([regex]::Match($dangerThemeText, '--color-status-danger:\s*([^;]+);').Groups[1].Value)
+}
+
+# The TV's two copies, which must equal the token.
+foreach ($tv in @(
+        @{ Rel = 'apps/tizen/src/styles.css'; Pattern = '--danger:\s*([^;]+);'; Label = '--danger' },
+        @{ Rel = 'apps/tizen/src/ui/theme.ts'; Pattern = "danger:\s*'([^']+)'"; Label = 'danger' }
+    )) {
+    $tvText = Read-DangerFile $tv.Rel
+    if (-not $tvText) { continue }
+    $dangerSurfaces++
+    $tvHex = Get-DangerHex "$($tv.Rel) $($tv.Label)" ([regex]::Match($tvText, $tv.Pattern).Groups[1].Value)
+    if ($tvHex -and $uiHex -and $tvHex -ne $uiHex) {
+        $failures.Add("$($tv.Rel): $($tv.Label) is $tvHex but ${dangerTokenRel} says $uiHex — one moved without the other")
+    }
+}
+
+# The two mobile palettes: a deliberate exception, compared with EACH OTHER.
+$ktRel = 'apps/android/shared-ui/src/main/kotlin/app/vitals/ui/Palette.kt'
+$swiftRel = 'apps/ios/Vitals/Design.swift'
+$ktHex = $null
+$ktText = Read-DangerFile $ktRel
+if ($ktText) {
+    $dangerSurfaces++
+    $ktHex = Get-DangerHex "$ktRel Danger" ([regex]::Match($ktText, 'val Danger = Color\(0x([0-9A-Fa-f]{6,8})\)').Groups[1].Value)
+}
+$swiftHex = $null
+$swiftText = Read-DangerFile $swiftRel
+if ($swiftText) {
+    $dangerSurfaces++
+    $swiftHex = Get-DangerHex "$swiftRel danger" ([regex]::Match($swiftText, 'danger\s*=\s*Color\(hex:\s*0x([0-9A-Fa-f]+)\)').Groups[1].Value)
+}
+if ($ktHex -and $swiftHex -and $ktHex -ne $swiftHex) {
+    $failures.Add("the two mobile palettes disagree: Palette.kt is $ktHex but Design.swift is $swiftHex — a metric has one colour on every surface")
+}
+if ($ktHex -and $swiftHex -and $uiHex -and $ktHex -ne $uiHex) {
+    # Recorded, not a failure: the mobile red is read as text, not as a labelled
+    # fill (see the note at the top of this check).
+    Write-Host "note  the mobile danger red ($ktHex, Palette.kt + Design.swift) is deliberately different from the token $uiHex" -ForegroundColor DarkGray
+}
+
 # ── Report ─────────────────────────────────────────────────────────────
 
 foreach ($w in $warnings) { Write-Host "warn  $w" -ForegroundColor Yellow }
 foreach ($f in $failures) { Write-Host "FAIL  $f" -ForegroundColor Red }
 
 Write-Host ''
-Write-Host ("drift: {0} failure(s), {1} warning(s) — checked {2} ts_rs files, {3} invokes, {4} commands, {5} locales, {6} shipped icon binaries, {7} installer-template lines" -f
-    $failures.Count, $warnings.Count, $tsFiles.Count, $invoked.Count, $registered.Count, $locales.Count, $iconBinaries.Count, $templateLines)
+Write-Host ("drift: {0} failure(s), {1} warning(s) — checked {2} ts_rs files, {3} invokes, {4} commands, {5} locales, {6} shipped icon binaries, {7} installer-template lines, {8} danger-red copies" -f
+    $failures.Count, $warnings.Count, $tsFiles.Count, $invoked.Count, $registered.Count, $locales.Count, $iconBinaries.Count, $templateLines, $dangerSurfaces)
 
 exit $failures.Count
