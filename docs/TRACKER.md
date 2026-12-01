@@ -9879,6 +9879,45 @@ AI page`, scope `all`) and appended a real history row 15 s later -
   files, so only an export proves that nothing committed depends on something
   that was never committed - which is exactly what defect (a) above was.
 
+- The six ideas pressed on 2026-12-01, each delivered with its own proof:
+
+  - **A stop is recorded as it is sent.** `fleet::stop` writes the history row
+    BEFORE the broadcast and `complete_history` fills in the reach when agentq
+    answers; the page shows "Sending…" and claims no count until it does.
+    Measured on the real path - `.copilot-tmp/prove-row-before-broadcast.ps1`
+    runs `press_fleet` as a child and polls the real file:
+    `t+15.4s state=sending reached=null` then `t+22.5s state=sent reached=36`
+    for the SAME row. Seven seconds of broadcast during which the press was
+    already visible, where before the row arrived only after it (~15 s measured).
+  - **The cloud saving is named, as a bound.** `cloudjobs::prices` carries the
+    list price of the five machine types in use (source, date and exclusions in
+    the module doc); `suspend_charging` returns `CloudCost { min, max }`. The
+    CLI's `-Status -Json` reports a workspace's state but NOT its machine type,
+    so an exact figure cannot be measured: the toast says "$0.78–$2.64 per
+    hour at list prices" instead of quoting an invoice, and collapses to one
+    figure the day the type is reported. The one-line change that would do it was
+    requested from the owner of `agentq-cloud.ps1` (`agentq ask -To repo:agentq`,
+    reached 2 live agents).
+  - **The CLI can read the history**: `vitals fleet history [--limit N] [--json]`,
+    verified against this machine's real file - the three recorded rows, the
+    app's own press among them, newest first, with a row still sending printing
+    no count.
+  - **The picker over environments and repositories** already existed in
+    `FleetStopButton`; it now has tests, including that a row still sending
+    claims no reach and a resume claims no stop count.
+  - **A warning when a stop would cut work in flight**: with lanes held and the
+    latch not armed the page prints "N build lane(s) held - a stop lands at the
+    next checkpoint of each holder", and nothing when nothing is in flight.
+  - **The upstream report**: `docs/audit/2026-12-01-subagent-fleet-stop-context.md`
+    records the measurement (a PreToolUse `additionalContext` is emitted but not
+    delivered in this build) with a minimal repro and a suggested issue.
+
+- Gates after the six: `cargo test -p vitals-agents -p vitals-server -p vitals-cli`
+  16 suites, 0 failures (117 passed in `vitals-agents`, 92 in the largest
+  other); `cargo clippy --all-targets -- -D warnings` clean over four crates;
+  vitest 106 passed in 16 files for the agents feature; `tsc` and eslint clean;
+  regenerated protocol bindings committed.
+
 ## S29 - the fan programme, and why it is ordered the way it is
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
