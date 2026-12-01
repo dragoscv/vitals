@@ -51,12 +51,13 @@ fn main() {
     println!("--- history (newest first)");
     for row in fleet::history(5) {
         println!(
-            "{}  {:?}  scope={} target={} reached={} of {}  reason={}",
+            "{}  {:?} {:?}  scope={} target={} reached={} of {}  reason={}",
             row.at,
             row.kind,
+            row.state,
             row.scope,
             row.target.as_deref().unwrap_or("-"),
-            row.reached,
+            shown(row.reached),
             shown(row.active_before),
             row.reason
         );

@@ -452,8 +452,9 @@ fn fleet_view() -> FleetView {
                 scope: "all".into(),
                 target: None,
                 reason: "machine restart".into(),
-                reached: 8,
+                reached: Some(8),
                 active_before: Some(22),
+                state: vitals_core::agents::FleetStopState::Sent,
             },
             FleetStopRecord {
                 at: "2026-11-30T19:40:00Z".into(),
@@ -461,8 +462,9 @@ fn fleet_view() -> FleetView {
                 scope: "repo".into(),
                 target: Some("vitals".into()),
                 reason: "update".into(),
-                reached: 3,
+                reached: Some(3),
                 active_before: Some(5),
+                state: vitals_core::agents::FleetStopState::Sent,
             },
         ],
     }

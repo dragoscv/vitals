@@ -30,6 +30,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use vitals_core::agents::CloudCost;
+
 use crate::actions::{bin_in, run_script};
 
 /// The shell the agentq scripts are run with, as everywhere else in the crate.
@@ -138,11 +140,63 @@ pub fn suspend(ws: &str) -> bool {
     run_script(&script, SHELL, &args, SUSPEND_TIMEOUT).is_ok_and(|outcome| outcome.ok)
 }
 
+/// The list price of an hour of the machine types this machine's cloud build
+/// workspaces use, and what those prices do not include.
+pub mod prices {
+    /// The machine types in use on 2026-12-01, with the USD list price of one
+    /// hour of each.
+    ///
+    /// Source: `codai`'s `apps/jobs/src/jobs/devcloud-cost-watch.ts`
+    /// (`BAKED_PRICES`, the Cloud Billing Catalog USD list fetched 2026-10-19
+    /// and refreshed live daily by that job), applied through that job's own
+    /// `vmHourly()` (`vcpu * core_price + ramGb * ram_price`), with the RAM per
+    /// type read from `gcloud compute machine-types describe` on 2026-12-01 and
+    /// the types themselves from `gcloud compute instances list` the same day.
+    ///
+    /// What the numbers leave out, all of which the real bill includes: the
+    /// Windows Server licence (0.046 USD per vCPU-hour, which makes the Windows
+    /// `ws-vitals-win` 1.5130 USD per hour), attached disks, and suspended-VM
+    /// RAM (0.000256164 USD per GB-hour). They are a list-price snapshot, not an
+    /// invoice, which is why every message built from them says "at list
+    /// prices".
+    const HOURLY_USD: [(&str, f64); 5] = [
+        ("c4d-standard-16", 0.777),
+        ("c4d-standard-32", 1.554),
+        ("c4d-highcpu-32", 1.3191),
+        ("c4d-highcpu-64", 2.6381),
+        ("c4-standard-16", 0.9567),
+    ];
+
+    /// The cheapest and the dearest hour in the table, in USD.
+    ///
+    /// This bounds a cost the app cannot pin down: the CLI it reads reports a
+    /// workspace's state but not its machine type, so an exact figure per
+    /// workspace is unavailable and a bound is the honest answer. The two ends
+    /// collapse into one number the day the type is reported.
+    #[must_use]
+    pub fn bounds_usd() -> (f64, f64) {
+        HOURLY_USD.iter().fold(
+            (f64::INFINITY, f64::NEG_INFINITY),
+            |(lo, hi), (_, price)| (lo.min(*price), hi.max(*price)),
+        )
+    }
+
+    /// The machine types the table covers, cheapest-priced first as written.
+    #[must_use]
+    pub fn known_types() -> Vec<&'static str> {
+        HOURLY_USD.iter().map(|(name, _)| *name).collect()
+    }
+}
+
 /// Suspends every workspace that is still charging, and reports how many were
-/// suspended. A workspace whose suspend fails is not counted, so the number is
-/// what was actually stopped, not what was attempted.
+/// suspended and what they were costing. A workspace whose suspend fails is not
+/// counted, so the number is what was actually stopped, not what was attempted.
+///
+/// The cost is a range rather than one figure for the reason [`prices`] gives,
+/// and `None` when nothing was suspended - which is not the same as "nothing
+/// was billing": see [`list`] on why an empty answer is a measurement.
 #[must_use]
-pub fn suspend_charging() -> u32 {
+pub fn suspend_charging() -> (u32, Option<CloudCost>) {
     let jobs = list();
     let mut stopped = 0_u32;
     for job in &jobs {
@@ -150,7 +204,18 @@ pub fn suspend_charging() -> u32 {
             stopped += 1;
         }
     }
-    stopped
+    if stopped == 0 {
+        return (0, None);
+    }
+    let (min, max) = prices::bounds_usd();
+    let count = f64::from(stopped);
+    (
+        stopped,
+        Some(CloudCost {
+            min_usd_per_hour: min * count,
+            max_usd_per_hour: max * count,
+        }),
+    )
 }
 
 /// Whether one workspace is still costing money.
@@ -196,6 +261,19 @@ fn ws_ok(ws: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The price table is a snapshot of a file in another repository, so pin
+    /// what the message depends on: the bound a toast prints. A price that
+    /// drifts silently makes every "no longer billing" figure wrong, and the
+    /// bound is the only number this app is willing to state.
+    #[test]
+    fn the_price_table_bounds_an_hour_of_a_workspace() {
+        let (min, max) = prices::bounds_usd();
+        assert!((min - 0.777).abs() < 1e-9, "cheapest hour moved: {min}");
+        assert!((max - 2.6381).abs() < 1e-9, "dearest hour moved: {max}");
+        assert_eq!(prices::known_types().len(), 5, "the machine types in use");
+        assert!(min < max, "two ends, because the type is not reported");
+    }
 
     /// The exact document `agentq cloud -Status -Json` printed on 2026-12-01
     /// (captured live). Embedded rather than synthesised: it is the real

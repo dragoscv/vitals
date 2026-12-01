@@ -33,7 +33,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use vitals_core::agents::{
-    FleetChat, FleetStopKind, FleetStopRecord, FleetStopResult, FleetStopStatus,
+    FleetChat, FleetStopKind, FleetStopRecord, FleetStopResult, FleetStopState, FleetStopStatus,
 };
 
 use crate::actions::run_script;
@@ -181,39 +181,60 @@ pub fn stop(
     // for, read before the latch arms so the history keeps the number the press
     // was actually made against.
     let active_before = working_count();
+    // One clock reading for the latch, the row and the completion, so the row
+    // can be completed by its own `at` and nothing has to be passed between the
+    // two calls.
+    let at = iso_from_ms(now_ms());
 
     if let Some(root) = agentq::default_root() {
-        let at = iso_from_ms(now_ms());
         if let Err(e) = write_latch(&root, true, reason, &at) {
             tracing::warn!(error = %e, "fleet-stop latch could not be written");
         }
-    }
-
-    let message = format!("[STOP FLEET] {reason}. {STOP_DIRECTIVE}");
-    let (message_id, reached) = broadcast(scope, target, &message);
-
-    // Cloud workspaces are a separate machine from the chats: suspending one is
-    // what stops it billing after this machine is rebooted, and it is only ever
-    // done when the caller asked, because it interrupts whoever is using it.
-    let cloud_stopped = if include_cloud {
-        cloudjobs::suspend_charging()
-    } else {
-        0
-    };
-
-    if let Some(root) = agentq::default_root() {
+        // The row is written BEFORE the broadcast. The press is the event, and
+        // telling a whole fleet takes seconds: writing the row afterwards left
+        // the history looking empty for about fifteen seconds after a stop was
+        // pressed (measured 2026-12-01). `state: sending` is what is true here,
+        // and `complete_history` fills in the reach when agentq answers.
         let record = FleetStopRecord {
-            at: iso_from_ms(now_ms()),
+            at: at.clone(),
             kind: FleetStopKind::Stop,
             scope: scope.to_owned(),
             target: target.map(str::to_owned),
             reason: reason.to_owned(),
-            reached,
+            reached: None,
+            state: FleetStopState::Sending,
             active_before,
         };
         if let Err(e) = append_history(&root, &record) {
             tracing::warn!(error = %e, "fleet-stop history could not be appended");
         }
+    }
+
+    let message = format!("[STOP FLEET] {reason}. {STOP_DIRECTIVE}");
+    let (message_id, reached) = broadcast(scope, target, &message);
+    // No message id means agentq never answered, so no message went out. The
+    // stop still took effect: the latch was written first and the hooks act on
+    // it. That is why a failed row says the message was not delivered rather
+    // than that the stop failed.
+    let state = if message_id.is_some() {
+        FleetStopState::Sent
+    } else {
+        FleetStopState::Failed
+    };
+
+    // Cloud workspaces are a separate machine from the chats: suspending one is
+    // what stops it billing after this machine is rebooted, and it is only ever
+    // done when the caller asked, because it interrupts whoever is using it.
+    let (cloud_stopped, cloud_cost) = if include_cloud {
+        cloudjobs::suspend_charging()
+    } else {
+        (0, None)
+    };
+
+    if let Some(root) = agentq::default_root()
+        && let Err(e) = complete_history(&root, &at, reached, state)
+    {
+        tracing::warn!(error = %e, "the fleet-stop row could not be completed");
     }
 
     FleetStopResult {
@@ -222,6 +243,7 @@ pub fn stop(
         reached,
         scope: scope.to_owned(),
         cloud_stopped,
+        cloud_cost,
     }
 }
 
@@ -296,7 +318,8 @@ pub fn clear(reason: &str) -> bool {
             scope: "all".to_owned(),
             target: None,
             reason: reason.to_owned(),
-            reached: 0,
+            reached: Some(0),
+            state: FleetStopState::Sent,
             active_before: working,
         };
         if let Err(e) = append_history(&root, &record) {
@@ -318,6 +341,51 @@ fn append_history(root: &Path, record: &FleetStopRecord) -> std::io::Result<()> 
         .open(root.join("fleet-stop-history.jsonl"))?;
     let body = serde_json::to_string(record).unwrap_or_default();
     writeln!(file, "{body}")
+}
+
+/// Completes the row a stop appended, once its broadcast has answered: sets the
+/// reach and the state on the newest row still marked [`FleetStopState::Sending`]
+/// whose `at` matches, and leaves every other line byte for byte as it was.
+///
+/// Written to a `.tmp` and renamed, so a reader never sees half a document -
+/// the discipline the latch uses too, and why `history_from` reads one file
+/// name and ignores the temporary one.
+///
+/// A row that is not there any more is not an error: the stop itself already
+/// happened, and the history records it rather than governing it.
+fn complete_history(
+    root: &Path,
+    at: &str,
+    reached: u32,
+    state: FleetStopState,
+) -> std::io::Result<()> {
+    let path = root.join("fleet-stop-history.jsonl");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return Ok(());
+    };
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let mut completed = false;
+    for line in lines.iter_mut().rev() {
+        let Ok(mut record) = serde_json::from_str::<FleetStopRecord>(line) else {
+            continue;
+        };
+        if record.at != at || record.state != FleetStopState::Sending {
+            continue;
+        }
+        record.reached = Some(reached);
+        record.state = state;
+        *line = serde_json::to_string(&record).unwrap_or_else(|_| line.clone());
+        completed = true;
+        break;
+    }
+    if !completed {
+        return Ok(());
+    }
+    let mut body = lines.join("\n");
+    body.push('\n');
+    let tmp = path.with_extension("jsonl.tmp");
+    fs::write(&tmp, body)?;
+    fs::rename(&tmp, &path)
 }
 
 /// The recorded stops, newest first, capped at `limit`. A missing file or a
@@ -751,7 +819,8 @@ mod tests {
             scope: "repo".to_owned(),
             target: Some("codai".to_owned()),
             reason: "restart".to_owned(),
-            reached,
+            reached: Some(reached),
+            state: FleetStopState::Sent,
             active_before: Some(before),
         }
     }
@@ -772,7 +841,7 @@ mod tests {
         assert_eq!(rows[2].at, "2026-11-30T10:00:00Z");
         // The count a press captured has to survive the file: reached out of
         // how many were measured working is the whole content of the row.
-        assert_eq!((rows[0].reached, rows[0].active_before), (3, Some(5)));
+        assert_eq!((rows[0].reached, rows[0].active_before), (Some(3), Some(5)));
         assert_eq!(rows[0].target.as_deref(), Some("codai"));
 
         let capped = history_from(&tmp.0, 2);
@@ -801,6 +870,97 @@ mod tests {
     }
 
     #[test]
+    fn a_stop_is_recorded_before_its_broadcast_and_completed_after_it() {
+        let tmp = Tmp::new("history-sending");
+        // What `stop` appends before it broadcasts: no reach yet, because the
+        // message is still on its way to a fleet that takes seconds to tell.
+        let mut row = record("2026-12-01T09:00:00Z", 0, 4);
+        row.reached = None;
+        row.state = FleetStopState::Sending;
+        append_history(&tmp.0, &row).unwrap();
+        assert_eq!(history_from(&tmp.0, 1)[0].state, FleetStopState::Sending);
+        assert_eq!(history_from(&tmp.0, 1)[0].reached, None);
+
+        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 1, "completing a row does not add one");
+        assert_eq!(rows[0].reached, Some(9));
+        assert_eq!(rows[0].state, FleetStopState::Sent);
+        assert_eq!(
+            rows[0].at, "2026-12-01T09:00:00Z",
+            "the row keeps its place"
+        );
+    }
+
+    #[test]
+    fn completing_a_row_leaves_one_that_already_answered_alone() {
+        // Two rows share an `at`. The completion must take the one still
+        // sending, never the finished one: a recorded reach that changes under
+        // a reader is worse than a row that stays in flight.
+        let tmp = Tmp::new("history-complete-guard");
+        let mut sending = record("2026-12-01T09:00:00Z", 0, 4);
+        sending.reached = None;
+        sending.state = FleetStopState::Sending;
+        append_history(&tmp.0, &sending).unwrap();
+        append_history(&tmp.0, &record("2026-12-01T09:00:00Z", 1, 4)).unwrap();
+
+        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].reached, Some(9), "the sending row was completed");
+        assert_eq!(rows[0].reached, Some(1), "the finished row was left alone");
+    }
+
+    #[test]
+    fn a_torn_line_survives_a_completion_byte_for_byte() {
+        let tmp = Tmp::new("history-complete-torn");
+        let finished = "{\"at\":\"2026-12-01T08:00:00Z\",\"kind\":\"stop\",\"scope\":\"all\",\"target\":null,\"reason\":\"r\",\"reached\":2,\"state\":\"sent\"}";
+        let torn = "{\"half\": \"a line\"";
+        let mut sending = record("2026-12-01T09:00:00Z", 0, 4);
+        sending.reached = None;
+        sending.state = FleetStopState::Sending;
+        let sending_line = serde_json::to_string(&sending).unwrap();
+        fs::write(
+            tmp.0.join("fleet-stop-history.jsonl"),
+            format!("{finished}\n{torn}\n{sending_line}\n"),
+        )
+        .unwrap();
+
+        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 5, FleetStopState::Sent).unwrap();
+        let text = fs::read_to_string(tmp.0.join("fleet-stop-history.jsonl")).unwrap();
+        assert!(
+            text.contains(finished),
+            "the whole row before it is untouched"
+        );
+        assert!(
+            text.contains(torn),
+            "the torn line is left exactly as it was"
+        );
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 2, "two whole rows, the torn line skipped");
+        assert_eq!(
+            rows[0].reached,
+            Some(5),
+            "the newest row is the completed one"
+        );
+    }
+
+    #[test]
+    fn completing_a_row_that_is_gone_is_not_an_error() {
+        // The stop already happened; the history records it rather than
+        // governing it, so a row nobody can find is not a failure.
+        let tmp = Tmp::new("history-complete-missing");
+        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        append_history(&tmp.0, &record("2026-11-30T10:00:00Z", 1, 2)).unwrap();
+        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        assert_eq!(
+            history_from(&tmp.0, 10)[0].reached,
+            Some(1),
+            "a row that does not match is not touched"
+        );
+    }
+
+    #[test]
     fn no_history_file_reads_as_no_stops() {
         let tmp = Tmp::new("history-missing");
         assert!(history_from(&tmp.0, 10).is_empty());
@@ -821,7 +981,7 @@ mod tests {
             FleetStopKind::Stop,
             "an absent kind is a stop"
         );
-        assert_eq!((rows[0].reached, rows[0].active_before), (2, Some(3)));
+        assert_eq!((rows[0].reached, rows[0].active_before), (Some(2), Some(3)));
     }
 
     #[test]

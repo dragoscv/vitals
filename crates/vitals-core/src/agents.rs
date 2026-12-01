@@ -1111,6 +1111,34 @@ pub struct FleetStopResult {
     /// there was nothing left to suspend - the app never claims a number it
     /// did not measure.
     pub cloud_stopped: u32,
+    /// What those suspended workspaces were costing per hour, at list prices,
+    /// or `None` when none was suspended. A range, because `agentq cloud
+    /// -Status -Json` does not report each workspace's machine type: see
+    /// [`CloudCost`].
+    pub cloud_cost: Option<CloudCost>,
+}
+
+/// What a suspended cloud workspace was costing, in USD per hour.
+///
+/// A range rather than one number, because the CLI the app reads does not say
+/// which machine type a workspace runs: the two ends are the cheapest and the
+/// dearest type this machine's workspaces use, times how many were suspended.
+/// When the type is known for every suspended workspace the two ends are equal
+/// and a caller may print a single figure. Prices are list prices and exclude
+/// the Windows Server licence, disk and suspended-RAM charges; the table and
+/// its source live in `vitals_agents::cloudjobs::prices`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudCost {
+    /// The cheapest hourly cost the suspended workspaces can have had.
+    pub min_usd_per_hour: f64,
+    /// The dearest hourly cost the suspended workspaces can have had.
+    pub max_usd_per_hour: f64,
 }
 
 /// Which half of a pause a recorded row is: the stop that armed the latch, or
@@ -1130,6 +1158,28 @@ pub enum FleetStopKind {
     Stop,
     /// The latch was cleared: the fleet may start work again.
     Resume,
+}
+
+/// How far a stop got. The row is written when the press happens and completed
+/// when agentq answers, so a history read during the broadcast says what is
+/// true at that moment instead of leaving the press invisible.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum FleetStopState {
+    /// Written before the broadcast: the press happened, the message is on its
+    /// way, and the reach is not known yet.
+    Sending,
+    /// agentq answered the broadcast. What it reached is in `reached`.
+    #[default]
+    Sent,
+    /// The broadcast could not be delivered: the latch is still armed, so the
+    /// stop took effect through the hooks, but no message went out.
+    Failed,
 }
 
 /// One recorded press of the fleet-stop control, for the history list.
@@ -1153,13 +1203,21 @@ pub struct FleetStopRecord {
     pub target: Option<String>,
     /// Why it was asked for.
     pub reason: String,
-    /// How many live agents agentq said the broadcast reached.
-    pub reached: u32,
+    /// How many live agents agentq said the broadcast reached. `None` while
+    /// the state is [`FleetStopState::Sending`]: the number does not exist yet,
+    /// which is neither a zero nor an unmeasured reading.
+    #[serde(default)]
+    pub reached: Option<u32>,
     /// How many chats were measured working when the stop was asked for. Absent when the
     /// window had only one sample, which is not a zero, and absent in a row an older
     /// build wrote.
     #[serde(default)]
     pub active_before: Option<u32>,
+    /// How far the stop got. Absent in a row an older build wrote, which was
+    /// written after its broadcast had already answered, so it reads as
+    /// [`FleetStopState::Sent`].
+    #[serde(default)]
+    pub state: FleetStopState,
 }
 
 #[cfg(test)]
