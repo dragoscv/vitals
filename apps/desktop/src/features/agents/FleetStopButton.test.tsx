@@ -4,7 +4,7 @@
  * many out of how many), and the menu that opens it is labelled.
  */
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n, initI18n } from '@vitals/i18n';
@@ -25,6 +25,16 @@ import type { FleetSource } from './useFleet';
 vi.mock('../../shell/host', () => ({ hasTauriHost: () => true }));
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(() => Promise.resolve({ signedIn: false, hosts: [], error: null })),
+}));
+
+/**
+ * A toast is how a stop reports the part only the answer carries (the cloud
+ * workspaces and what they cost), so the message is asserted on rather than
+ * scraped out of the DOM - the same way `ExportButton.test.tsx` does it.
+ */
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({
+  toast: { success: toastSuccess, error: vi.fn(), loading: vi.fn() },
 }));
 
 beforeAll(async () => {
@@ -92,6 +102,7 @@ function sourceOf(
         reached: 2,
         scope: 'all',
         cloudStopped: 0,
+        cloudCost: null,
       });
     },
     clear: () => Promise.resolve(true),
@@ -227,5 +238,142 @@ describe('the fleet-stop control', () => {
     const section = within(dialog).getByRole('region', { name: 'Recent stops' });
     expect(within(section).getByText('Nothing has been stopped yet.')).toBeTruthy();
     expect(within(section).queryAllByRole('listitem').length).toBe(0);
+  });
+
+  it('says a stop is still being delivered instead of claiming a reach', async () => {
+    // `stop` writes the row before it broadcasts - that is what stops the
+    // history looking empty for the seconds a fleet takes to tell. A row read
+    // in that window has no reach, and printing the reach it does not have as
+    // a zero would be the exact lie the rule against invented numbers forbids.
+    const inFlight: readonly FleetStopRecord[] = [
+      {
+        at: new Date(NOW - 2_000).toISOString(),
+        kind: 'stop',
+        scope: 'all',
+        target: null,
+        reason: 'just pressed',
+        reached: null,
+        activeBefore: 5,
+        state: 'sending',
+      },
+    ];
+    renderButton(sourceOf(CHATS, inFlight));
+    const dialog = await openModal();
+
+    const section = within(dialog).getByRole('region', { name: 'Recent stops' });
+    const row = within(section).getAllByRole('listitem')[0]!;
+    expect(within(row).getByText('Sending…')).toBeTruthy();
+    expect(row.textContent).not.toContain('stopped');
+  });
+
+  it('says the message never went rather than that the fleet stopped', async () => {
+    // The latch is armed before the broadcast, so a stop whose message could
+    // not be delivered still took effect through the hooks. The row has to say
+    // what actually failed: the delivery, not the stop.
+    const undelivered: readonly FleetStopRecord[] = [
+      {
+        at: new Date(NOW - 5_000).toISOString(),
+        kind: 'stop',
+        scope: 'all',
+        target: null,
+        reason: 'agentq could not be run',
+        reached: null,
+        activeBefore: 2,
+        state: 'failed',
+      },
+    ];
+    renderButton(sourceOf(CHATS, undelivered));
+    const dialog = await openModal();
+
+    const section = within(dialog).getByRole('region', { name: 'Recent stops' });
+    const row = within(section).getAllByRole('listitem')[0]!;
+    expect(within(row).getByText('Message not delivered')).toBeTruthy();
+    expect(row.textContent).not.toContain('stopped');
+  });
+
+  it('names what the suspended cloud workspaces were costing, as a bound', async () => {
+    useNavVisibility.setState({ codwen: true });
+    toastSuccess.mockClear();
+    const source: FleetSource = {
+      ...sourceOf(CHATS, HISTORY),
+      stop: () =>
+        Promise.resolve({
+          armed: true,
+          messageId: 'm1',
+          reached: 1,
+          scope: 'all',
+          cloudStopped: 2,
+          // The CLI does not report a workspace's machine type, so the app
+          // bounds the saving with the cheapest and the dearest type in use
+          // rather than inventing a single figure.
+          cloudCost: { minUsdPerHour: 1.554, maxUsdPerHour: 5.2762 },
+        }),
+    };
+    renderButton(source);
+    const trigger = await screen.findByRole('button', { name: 'More stop options' });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Also stop cloud jobs/ }));
+
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith(
+        '2 cloud workspace(s) suspended — $1.55–$5.28 per hour at list prices.',
+        expect.anything(),
+      );
+    });
+    useNavVisibility.setState({ codwen: false });
+  });
+
+  it('falls back to the count when the answer carries no cost at all', async () => {
+    useNavVisibility.setState({ codwen: true });
+    toastSuccess.mockClear();
+    const source: FleetSource = {
+      ...sourceOf(CHATS, HISTORY),
+      stop: () =>
+        Promise.resolve({
+          armed: true,
+          messageId: 'm1',
+          reached: 1,
+          scope: 'all',
+          cloudStopped: 1,
+          cloudCost: null,
+        }),
+    };
+    renderButton(source);
+    const trigger = await screen.findByRole('button', { name: 'More stop options' });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Also stop cloud jobs/ }));
+
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith(
+        '1 cloud workspace(s) suspended — they no longer bill.',
+        expect.anything(),
+      );
+    });
+    useNavVisibility.setState({ codwen: false });
+  });
+
+  it('warns that a stop lands at a checkpoint only while lanes are held', async () => {
+    renderButton(sourceOf(CHATS, HISTORY));
+    expect(await screen.findByText(/build lane\(s\) held/)).toBeTruthy();
+
+    // With nothing in flight there is no checkpoint to warn about, and a
+    // permanent warning is one nobody reads.
+    cleanup();
+    const idle: FleetSource = {
+      ...sourceOf(CHATS, HISTORY),
+      status: () =>
+        Promise.resolve({
+          armed: false,
+          armedAt: null,
+          reason: '',
+          lanesHeld: 0,
+          activeChats: 2,
+        }),
+    };
+    renderButton(idle);
+    await screen.findByRole('button', { name: 'Stop the fleet' });
+    expect(screen.queryByText(/build lane\(s\) held/)).toBeNull();
   });
 });

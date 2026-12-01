@@ -4,6 +4,7 @@ import {
   SECONDS_PER_CHAT_DRAIN,
   countWorking,
   drainEtaSeconds,
+  formatCostUsd,
   groupByEnvironment,
   groupByRepo,
   planStop,
@@ -24,6 +25,16 @@ function chat(over: Partial<FleetChat> = {}): FleetChat {
 }
 
 describe('fleet model', () => {
+  it('formatCostUsd prints a bound when the two ends differ and one figure when they agree', () => {
+    // A range while the machine type is unknown, one number once it is known -
+    // never an average, which would be a figure nobody measured.
+    expect(formatCostUsd({ minUsdPerHour: 1.554, maxUsdPerHour: 5.2762 })).toBe('$1.55–$5.28');
+    expect(formatCostUsd({ minUsdPerHour: 4.662, maxUsdPerHour: 4.662 })).toBe('$4.66');
+    // Nothing suspended, or an answer that carried no cost: no string at all,
+    // so the caller can fall back rather than print an empty one.
+    expect(formatCostUsd(null)).toBe('');
+  });
+
   it('countWorking counts only the chats that are working', () => {
     const chats = [
       chat({ id: 'a', working: true }),

@@ -35,11 +35,14 @@ import {
 import { useNavVisibility } from '../../shell/navigation';
 import {
   drainEtaSeconds,
+  formatCostUsd,
   groupByEnvironment,
   groupByRepo,
   planStop,
   stoppedCount,
   type FleetChat,
+  type FleetStopKind,
+  type FleetStopState,
   type StopTarget,
 } from './fleetModel';
 import { formatDuration } from './model';
@@ -54,6 +57,32 @@ const SCOPE_LABEL_KEY: Readonly<Record<string, string>> = {
   repo: 'fleet.history.scopeRepo',
   chat: 'fleet.history.scopeChat',
 };
+
+/**
+ * Which label a recorded row carries. The scope names what was asked for -
+ * except while the broadcast is still out, or when it never went at all: those
+ * two say what is true of the row itself, and no reach is claimed for either
+ * because there is none to claim.
+ */
+function historyBadgeKey(
+  kind: FleetStopKind,
+  scope: string,
+  state: FleetStopState | undefined,
+): string {
+  if (kind === 'resume') return 'fleet.history.resume';
+  if (state === 'sending') return 'fleet.history.sending';
+  if (state === 'failed') return 'fleet.history.failed';
+  return SCOPE_LABEL_KEY[scope] ?? 'fleet.history.scopeChat';
+}
+
+/** A failed delivery is a warning; everything else is a plain record. */
+function historyTone(
+  kind: FleetStopKind,
+  state: FleetStopState | undefined,
+): 'ok' | 'danger' | 'neutral' {
+  if (kind === 'resume') return 'ok';
+  return state === 'failed' ? 'danger' : 'neutral';
+}
 
 /** How long ago a recorded stop happened, in milliseconds, for the shared duration formatter. */
 function stoppedAgo(at: string, now: number): number {
@@ -176,9 +205,17 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
       // The cloud count is a fact only the answer carries: the toast says how
       // many workspaces stopped billing, which is the part a reboot would keep.
       else if (result.cloudStopped > 0) {
-        toast.success(t('fleet.toast.cloud', { n: result.cloudStopped }), {
-          id: TOAST_ID + '-cloud',
-        });
+        // The cost is what the reboot would have kept paying for. It is a bound
+        // rather than a figure when the workspace's machine type is not reported
+        // (see `formatCostUsd`), which is why the wording says "at list prices"
+        // and never quotes an invoice.
+        const cost = formatCostUsd(result.cloudCost);
+        toast.success(
+          cost === ''
+            ? t('fleet.toast.cloud', { n: result.cloudStopped })
+            : t('fleet.toast.cloudCost', { n: result.cloudStopped, cost }),
+          { id: TOAST_ID + '-cloud' },
+        );
       }
     }
     if (!ok) {
@@ -285,6 +322,12 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {!armed && (fleet.status?.lanesHeld ?? 0) > 0 && (
+        <span className="text-2xs text-[var(--color-fg-muted)]">
+          {t('fleet.inFlight', { lanes: fleet.status?.lanesHeld ?? 0 })}
+        </span>
+      )}
 
       {armed && (
         <div className="flex items-center gap-2">
@@ -419,10 +462,8 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                       className="flex items-center justify-between gap-2 text-2xs"
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <Badge tone={record.kind === 'resume' ? 'ok' : 'neutral'}>
-                          {record.kind === 'resume'
-                            ? t('fleet.history.resume')
-                            : t(SCOPE_LABEL_KEY[record.scope] ?? 'fleet.history.scopeChat')}
+                        <Badge tone={historyTone(record.kind, record.state)}>
+                          {t(historyBadgeKey(record.kind, record.scope, record.state))}
                         </Badge>
                         <span className="truncate">
                           {record.target ?? t('fleet.dialog.unknownRepo')}
@@ -430,13 +471,18 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                       </span>
                       <span className="shrink-0 text-[var(--color-fg-muted)]">
                         {record.kind === 'stop' &&
-                          (record.activeBefore === null
-                            ? t('fleet.history.countUnknown', { reached: record.reached })
+                          record.state !== 'sending' &&
+                          record.state !== 'failed' &&
+                          (record.activeBefore === null || record.reached === null
+                            ? t('fleet.history.countUnknown', { reached: record.reached ?? 0 })
                             : t('fleet.history.count', {
                                 reached: record.reached,
                                 total: record.activeBefore,
                               }))}
-                        {record.kind === 'stop' && ' · '}
+                        {record.kind === 'stop' &&
+                          record.state !== 'sending' &&
+                          record.state !== 'failed' &&
+                          ' · '}
                         {t('fleet.history.ago', {
                           ago: formatDuration(stoppedAgo(record.at, now)),
                         })}

@@ -22,6 +22,12 @@ export interface FleetChat {
   readonly grewBytes: number;
 }
 
+/** What a suspended cloud workspace was costing per hour, at list prices. */
+export interface CloudCost {
+  readonly minUsdPerHour: number;
+  readonly maxUsdPerHour: number;
+}
+
 /** The answer to `fleet_stop`: whether the fleet latch is now armed. */
 export interface FleetStopResult {
   readonly armed: boolean;
@@ -30,6 +36,8 @@ export interface FleetStopResult {
   readonly scope: string;
   /** Cloud build workspaces suspended because they were still billing. Zero when not asked for. */
   readonly cloudStopped: number;
+  /** What those suspended workspaces were costing, or null when none was suspended. */
+  readonly cloudCost: CloudCost | null;
 }
 
 /** The answer to `fleet_stop_status`: the armed latch and what it is holding. */
@@ -46,15 +54,40 @@ export interface FleetStopStatus {
 /** Which half of a pause a row is: the stop that armed the latch, or the resume that cleared it. */
 export type FleetStopKind = 'stop' | 'resume';
 
+/**
+ * How far a stop got. The row is written when the press happens and completed
+ * when agentq answers, so a row read during the broadcast says `sending`
+ * instead of leaving the press invisible for the seconds the fleet took.
+ */
+export type FleetStopState = 'sending' | 'sent' | 'failed';
+
 export interface FleetStopRecord {
   readonly at: string;
   readonly kind: FleetStopKind;
   readonly scope: string;
   readonly target: string | null;
   readonly reason: string;
-  readonly reached: number;
+  /** Null while the state is `sending`: the reach does not exist yet, which is not a zero. */
+  readonly reached: number | null;
   /** Null when the window could not tell at that moment. */
   readonly activeBefore: number | null;
+  /** Absent in a row an older build wrote, which was written after its broadcast and is finished. */
+  readonly state?: FleetStopState;
+}
+
+/**
+ * A cost the app bounds rather than measures, as a string a message can carry.
+ *
+ * One number when the two ends agree (every suspended workspace's machine type
+ * was known) and a range otherwise, because `agentq cloud -Status -Json` does
+ * not report the type: the app says what it can support, it does not average a
+ * guess. Empty for null, so a caller can test the result rather than the input.
+ */
+export function formatCostUsd(cost: CloudCost | null): string {
+  if (cost === null) return '';
+  const min = cost.minUsdPerHour.toFixed(2);
+  const max = cost.maxUsdPerHour.toFixed(2);
+  return min === max ? `$${min}` : `$${min}–$${max}`;
 }
 
 /** What the webview asks `fleet_stop` to do. `target` is the repo or chat id. */
