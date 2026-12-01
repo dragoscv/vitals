@@ -27,6 +27,8 @@ reason: string | null,
  */
 lanesHeld: number, 
 /**
- * Chats measured as working right now.
+ * Chats measured as working right now. `None` until the growth window has two samples: a
+ * window with one sample cannot tell "nobody is working" from "I cannot tell yet", and this
+ * app never presents the second as the first.
  */
-activeChats: number, };
+activeChats: number | null, };

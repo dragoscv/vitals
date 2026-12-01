@@ -38,7 +38,8 @@ export interface FleetStopStatus {
   readonly armedAt: string | null;
   readonly reason: string | null;
   readonly lanesHeld: number;
-  readonly activeChats: number;
+  /** Null until the growth window can tell: unknown, never a confident zero. */
+  readonly activeChats: number | null;
 }
 
 /** One recorded press of the stop, newest first from `fleet_history`. */
@@ -52,7 +53,8 @@ export interface FleetStopRecord {
   readonly target: string | null;
   readonly reason: string;
   readonly reached: number;
-  readonly activeBefore: number;
+  /** Null when the window could not tell at that moment. */
+  readonly activeBefore: number | null;
 }
 
 /** What the webview asks `fleet_stop` to do. `target` is the repo or chat id. */

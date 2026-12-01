@@ -443,7 +443,7 @@ fn fleet_view() -> FleetView {
             armed_at: Some("2026-12-01T08:12:00Z".into()),
             reason: Some("machine restart".into()),
             lanes_held: 2,
-            active_chats: 4,
+            active_chats: Some(4),
         }),
         history: vec![
             FleetStopRecord {
@@ -453,7 +453,7 @@ fn fleet_view() -> FleetView {
                 target: None,
                 reason: "machine restart".into(),
                 reached: 8,
-                active_before: 22,
+                active_before: Some(22),
             },
             FleetStopRecord {
                 at: "2026-11-30T19:40:00Z".into(),
@@ -462,7 +462,7 @@ fn fleet_view() -> FleetView {
                 target: Some("vitals".into()),
                 reason: "update".into(),
                 reached: 3,
-                active_before: 5,
+                active_before: Some(5),
             },
         ],
     }

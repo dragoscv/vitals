@@ -180,8 +180,7 @@ pub fn stop(
     // The "Y" of "X of Y": how many chats were working when the stop was asked
     // for, read before the latch arms so the history keeps the number the press
     // was actually made against.
-    let active_before =
-        u32::try_from(active_chats().iter().filter(|c| c.working).count()).unwrap_or(u32::MAX);
+    let active_before = working_count();
 
     if let Some(root) = agentq::default_root() {
         let at = iso_from_ms(now_ms());
@@ -226,6 +225,40 @@ pub fn stop(
     }
 }
 
+/// Whether the growth window has a verdict at all: one sample cannot tell a
+/// quiet chat from an unmeasured one, so a count taken then is unknown rather
+/// than zero.
+fn growth_measured() -> bool {
+    let cache = GROWTH.get_or_init(|| Mutex::new(GrowthCache::new()));
+    let Ok(guard) = cache.lock() else {
+        // A poisoned lock means a previous sample panicked; an unknown count is
+        // the honest answer rather than a confident zero.
+        return false;
+    };
+    let now = Instant::now();
+    // A verdict needs a baseline older than the window; anything younger would
+    // only report the baseline itself.
+    guard
+        .values()
+        .any(|(_, at)| now.duration_since(*at) >= GROWTH_WINDOW)
+}
+
+/// The working count, or `None` while the window cannot answer. Split out so a
+/// test can pin the rule without waiting for a real window.
+fn count_or_unknown(measured: bool, working: usize) -> Option<u32> {
+    if !measured {
+        return None;
+    }
+    Some(u32::try_from(working).unwrap_or(u32::MAX))
+}
+
+/// How many chats are working right now, or `None` while that cannot be told.
+#[must_use]
+pub fn working_count() -> Option<u32> {
+    let working = active_chats().iter().filter(|c| c.working).count();
+    count_or_unknown(growth_measured(), working)
+}
+
 /// The latch and what it is holding right now, or `None` on a machine that
 /// keeps no agentq state at all. The distinction is the point: an unmeasured
 /// latch and a measured "not armed" are different facts, and this app never
@@ -235,13 +268,12 @@ pub fn status() -> Option<FleetStopStatus> {
     let root = agentq::default_root()?;
     let (armed, armed_at, reason) = read_latch(&root);
     let lanes_held = count_held_lanes(&status_output());
-    let active = active_chats().iter().filter(|c| c.working).count();
     Some(FleetStopStatus {
         armed,
         armed_at,
         reason,
         lanes_held,
-        active_chats: u32::try_from(active).unwrap_or(u32::MAX),
+        active_chats: working_count(),
     })
 }
 
@@ -257,8 +289,7 @@ pub fn clear(reason: &str) -> bool {
     let at = iso_from_ms(now_ms());
     let wrote = write_latch(&root, false, reason, &at).is_ok();
     if wrote {
-        let working =
-            u32::try_from(active_chats().iter().filter(|c| c.working).count()).unwrap_or(u32::MAX);
+        let working = working_count();
         let record = FleetStopRecord {
             at: iso_from_ms(now_ms()),
             kind: FleetStopKind::Resume,
@@ -721,7 +752,7 @@ mod tests {
             target: Some("codai".to_owned()),
             reason: "restart".to_owned(),
             reached,
-            active_before: before,
+            active_before: Some(before),
         }
     }
 
@@ -741,7 +772,7 @@ mod tests {
         assert_eq!(rows[2].at, "2026-11-30T10:00:00Z");
         // The count a press captured has to survive the file: reached out of
         // how many were measured working is the whole content of the row.
-        assert_eq!((rows[0].reached, rows[0].active_before), (3, 5));
+        assert_eq!((rows[0].reached, rows[0].active_before), (3, Some(5)));
         assert_eq!(rows[0].target.as_deref(), Some("codai"));
 
         let capped = history_from(&tmp.0, 2);
@@ -790,7 +821,32 @@ mod tests {
             FleetStopKind::Stop,
             "an absent kind is a stop"
         );
-        assert_eq!((rows[0].reached, rows[0].active_before), (2, 3));
+        assert_eq!((rows[0].reached, rows[0].active_before), (2, Some(3)));
+    }
+
+    #[test]
+    fn a_count_that_cannot_be_measured_is_absent_and_never_zero() {
+        // The live press ran on a cold window and recorded "reached 6 of 0": a
+        // window with one sample cannot tell a quiet machine from an unmeasured
+        // one, so the count must be absent rather than a confident zero.
+        assert_eq!(count_or_unknown(false, 0), None);
+        assert_eq!(count_or_unknown(false, 7), None);
+        assert_eq!(
+            count_or_unknown(true, 0),
+            Some(0),
+            "a measured zero is a zero"
+        );
+        assert_eq!(count_or_unknown(true, 7), Some(7));
+    }
+
+    #[test]
+    fn a_row_without_a_count_reads_as_unknown() {
+        let tmp = Tmp::new("history-no-count");
+        let row = "{\"at\":\"2026-11-30T10:00:00Z\",\"kind\":\"stop\",\"scope\":\"all\",\"target\":null,\"reason\":\"r\",\"reached\":2}\n";
+        fs::write(tmp.0.join("fleet-stop-history.jsonl"), row).unwrap();
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 1, "a row with no count is still a row");
+        assert_eq!(rows[0].active_before, None);
     }
 
     #[test]

@@ -31,6 +31,8 @@ reason: string,
  */
 reached: number, 
 /**
- * How many chats were measured working when the stop was asked for.
+ * How many chats were measured working when the stop was asked for. Absent when the
+ * window had only one sample, which is not a zero, and absent in a row an older
+ * build wrote.
  */
-activeBefore: number, };
+activeBefore: number | null, };

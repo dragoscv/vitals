@@ -196,6 +196,30 @@ describe('the fleet-stop control', () => {
     expect(rows[0]!.textContent).not.toContain('stopped');
   });
 
+  it('does not invent a total for a stop that could not be measured', async () => {
+    // The live press ran on a cold window and recorded "6 of 0": with no
+    // measured total the row must state the count alone, because "of 0" is a
+    // claim about the machine that was never made.
+    const unmeasured: readonly FleetStopRecord[] = [
+      {
+        at: new Date(NOW - 10_000).toISOString(),
+        kind: 'stop',
+        scope: 'chat',
+        target: 'some-chat',
+        reason: 'live press on a cold window',
+        reached: 6,
+        activeBefore: null,
+      },
+    ];
+    renderButton(sourceOf(CHATS, unmeasured));
+    const dialog = await openModal();
+
+    const section = within(dialog).getByRole('region', { name: 'Recent stops' });
+    const row = within(section).getAllByRole('listitem')[0]!;
+    expect(row.textContent).toContain('6 stopped');
+    expect(row.textContent).not.toContain('of');
+  });
+
   it('says nothing has been stopped rather than showing an empty list', async () => {
     renderButton(sourceOf(CHATS, []));
     const dialog = await openModal();

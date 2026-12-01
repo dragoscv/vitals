@@ -65,7 +65,8 @@ const DRAIN_TIMEOUT_MS = 180_000;
 /** What a stop captured at press time, so progress is measured against it. */
 interface PendingStop {
   readonly ids: readonly string[];
-  readonly total: number;
+  /** Null when this machine could not say how many were working. */
+  readonly total: number | null;
   readonly lanesBefore: number;
   readonly startedAt: number;
 }
@@ -97,34 +98,47 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
   useEffect(() => {
     const pending = pendingRef.current;
     if (pending === null) return;
-    const done = Math.min(stoppedCount(pending.ids, fleet.chats), pending.total);
+    const { total } = pending;
+    // With no measured total there is nothing to drain against: report how many
+    // chats stopped and how many lanes came back, and never print a total this
+    // machine could not measure.
+    const done = Math.min(stoppedCount(pending.ids, fleet.chats), total ?? pending.ids.length);
     const lanesFreed = Math.max(
       0,
       pending.lanesBefore - (fleet.status?.lanesHeld ?? pending.lanesBefore),
     );
-    const remaining = Math.max(0, pending.total - done);
+    const remaining = Math.max(0, (total ?? done) - done);
     const elapsed = now - pending.startedAt;
-    if (done >= pending.total || elapsed > DRAIN_TIMEOUT_MS) {
+    if ((total !== null && done >= total) || elapsed > DRAIN_TIMEOUT_MS) {
       pendingRef.current = null;
-      toast.success(t('fleet.toast.done', { done, total: pending.total, lanes: lanesFreed }), {
-        id: TOAST_ID,
-      });
+      toast.success(
+        total === null
+          ? t('fleet.toast.doneUnknown', { done, lanes: lanesFreed })
+          : t('fleet.toast.done', { done, total, lanes: lanesFreed }),
+        { id: TOAST_ID },
+      );
       return;
     }
     toast.loading(
-      t('fleet.toast.progress', {
-        done,
-        total: pending.total,
-        lanes: lanesFreed,
-        eta: formatDuration(drainEtaSeconds(remaining) * 1000),
-      }),
+      total === null
+        ? t('fleet.toast.progressUnknown', {
+            done,
+            lanes: lanesFreed,
+            eta: formatDuration(drainEtaSeconds(remaining) * 1000),
+          })
+        : t('fleet.toast.progress', {
+            done,
+            total,
+            lanes: lanesFreed,
+            eta: formatDuration(drainEtaSeconds(remaining) * 1000),
+          }),
       { id: TOAST_ID },
     );
   }, [now, fleet.chats, fleet.status, t]);
 
   function beginStop(
     ids: readonly string[],
-    total: number,
+    total: number | null,
     targets: readonly StopTarget[],
     reason: string,
     includeCloud = false,
@@ -136,9 +150,12 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
       lanesBefore: fleet.status?.lanesHeld ?? 0,
       startedAt: now,
     };
-    toast.loading(t('fleet.toast.progress', { done: 0, total, lanes: 0, eta: formatDuration(0) }), {
-      id: TOAST_ID,
-    });
+    toast.loading(
+      total === null
+        ? t('fleet.toast.progressUnknown', { done: 0, lanes: 0, eta: formatDuration(0) })
+        : t('fleet.toast.progress', { done: 0, total, lanes: 0, eta: formatDuration(0) }),
+      { id: TOAST_ID },
+    );
     void runStops(targets, reason, includeCloud);
   }
 
@@ -217,12 +234,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
             loading={fleet.busy}
             loadingLabel={t('fleet.stopping')}
             onClick={() =>
-              beginStop(
-                workingIds,
-                fleet.status?.activeChats ?? workingIds.length,
-                allScope,
-                t('fleet.reason'),
-              )
+              beginStop(workingIds, fleet.status?.activeChats ?? null, allScope, t('fleet.reason'))
             }
           >
             <Power aria-hidden className="size-4" />
@@ -246,7 +258,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                   onSelect={() =>
                     beginStop(
                       workingIds,
-                      fleet.status?.activeChats ?? workingIds.length,
+                      fleet.status?.activeChats ?? null,
                       allScope,
                       t('fleet.reasonCloud'),
                       true,
@@ -418,10 +430,12 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                       </span>
                       <span className="shrink-0 text-[var(--color-fg-muted)]">
                         {record.kind === 'stop' &&
-                          t('fleet.history.count', {
-                            reached: record.reached,
-                            total: record.activeBefore,
-                          })}
+                          (record.activeBefore === null
+                            ? t('fleet.history.countUnknown', { reached: record.reached })
+                            : t('fleet.history.count', {
+                                reached: record.reached,
+                                total: record.activeBefore,
+                              }))}
                         {record.kind === 'stop' && ' · '}
                         {t('fleet.history.ago', {
                           ago: formatDuration(stoppedAgo(record.at, now)),

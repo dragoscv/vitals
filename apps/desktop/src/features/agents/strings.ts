@@ -404,9 +404,11 @@ const en = {
       empty: 'No agent is working right now.',
     },
     toast: {
+      progressUnknown: '{{done}} agents stopped so far · {{lanes}} build lanes freed',
       progress:
         '{{done}} of {{total}} agents stopped · {{lanes}} build lanes freed · about {{eta}} left',
       done: '{{done}} of {{total}} agents stopped · {{lanes}} build lanes freed',
+      doneUnknown: '{{done}} agents stopped · {{lanes}} build lanes freed',
       failed: 'Could not stop the fleet.',
       resumed: 'Fleet resumed — agents may start work again.',
       cloud: '{{n}} cloud workspace(s) suspended — they no longer bill.',
@@ -418,6 +420,7 @@ const en = {
       scopeChat: 'one chat',
       resume: 'Resumed',
       count: '{{reached}} of {{total}} stopped',
+      countUnknown: '{{reached}} stopped',
       ago: '{{ago}} ago',
       empty: 'Nothing has been stopped yet.',
     },
@@ -886,9 +889,11 @@ const ro = {
       empty: 'Niciun agent nu lucrează acum.',
     },
     toast: {
+      progressUnknown: '{{done}} agenți opriți până acum · {{lanes}} benzi de build eliberate',
       progress:
         '{{done}} din {{total}} agenți opriți · {{lanes}} benzi de build eliberate · aproximativ {{eta}} rămase',
       done: '{{done}} din {{total}} agenți opriți · {{lanes}} benzi de build eliberate',
+      doneUnknown: '{{done}} agenți opriți · {{lanes}} benzi de build eliberate',
       failed: 'Flota nu a putut fi oprită.',
       resumed: 'Flota a fost reluată — agenții pot începe din nou lucrul.',
       cloud: '{{n}} workspace(uri) din cloud suspendate — nu mai consumă bani.',
@@ -900,6 +905,7 @@ const ro = {
       scopeChat: 'un chat',
       resume: 'Reluat',
       count: '{{reached}} din {{total}} oprite',
+      countUnknown: '{{reached}} oprite',
       ago: 'acum {{ago}}',
       empty: 'Nu a fost oprit încă nimic.',
     },

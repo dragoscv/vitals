@@ -98,7 +98,7 @@ mod tests {
             armed_at: Some("2026-12-01T00:00:00Z".to_owned()),
             reason: Some(r"handoff C:\Users\dragos\proj".to_owned()),
             lanes_held: 0,
-            active_chats: 0,
+            active_chats: None,
         });
         assert_eq!(status.reason.as_deref(), Some(r"handoff ~\proj"));
 
@@ -109,7 +109,7 @@ mod tests {
             target: Some(r"C:\Users\dragos\gh\vitals".to_owned()),
             reason: "restart".to_owned(),
             reached: 3,
-            active_before: 5,
+            active_before: Some(5),
         }]);
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].target.as_deref(), Some(r"~\gh\vitals"));

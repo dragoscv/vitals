@@ -1081,8 +1081,10 @@ pub struct FleetStopStatus {
     pub reason: Option<String>,
     /// Queue lanes a holder currently holds, counted from `agentq status`.
     pub lanes_held: u32,
-    /// Chats measured as working right now.
-    pub active_chats: u32,
+    /// Chats measured as working right now. `None` until the growth window has two samples: a
+    /// window with one sample cannot tell "nobody is working" from "I cannot tell yet", and this
+    /// app never presents the second as the first.
+    pub active_chats: Option<u32>,
 }
 
 /// What a fleet-stop broadcast did: the latch is armed, a message went out,
@@ -1153,8 +1155,11 @@ pub struct FleetStopRecord {
     pub reason: String,
     /// How many live agents agentq said the broadcast reached.
     pub reached: u32,
-    /// How many chats were measured working when the stop was asked for.
-    pub active_before: u32,
+    /// How many chats were measured working when the stop was asked for. Absent when the
+    /// window had only one sample, which is not a zero, and absent in a row an older
+    /// build wrote.
+    #[serde(default)]
+    pub active_before: Option<u32>,
 }
 
 #[cfg(test)]
