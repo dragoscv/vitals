@@ -9802,7 +9802,13 @@ The history is deliberately a file, not a counter. `fleet-stop-history.jsonl` ho
 
 Verification log, 2026-11-30:
 
-- cargo test -p vitals-agents -> 105 passed, 0 failed
+- cargo test -p vitals-agents -> 110 passed, 0 failed (5 in the fleet module: latch, growth, lanes, history order, resume pairing)
+- cargo test -p vitals-server -> 187 passed; cargo clippy over core/agents/server/desktop --all-targets -D warnings -> exit 0
+- pnpm --filter @vitals/desktop exec vitest run src/features/agents -> 16 files, 99 tests passed
+- cargo test -p vitals-agents -> 112 passed, 0 failed; pnpm --filter @vitals/desktop exec vitest run src/features/agents -> 16 files, 100 tests passed
+- cargo run -p vitals-agents --example press_fleet -> armed=true reached=6 scope=chat cloud_stopped=0, then cleared=true and both history rows (Stop, then Resume) read back
+- five mutations killed, each by exactly the test that names the guarantee: rows.reverse() removal (history order), the tolerant parse replaced by expect() (a torn line), an unknown cloud state treated as free (a false all-clear), the resume row rendering a stop count it never had, and the cloud flag dropped on the way to the command
+- a live probe of the subagent question, twice, with the fleet stop armed for about a minute each time and the latch cleared immediately after
 - cargo test -p vitals-agents fleet -> 5 passed; folder attribution -> 3 passed
 - cargo clippy -p vitals-agents -p vitals-core -p vitals-desktop --all-targets -- -D warnings -> clean
 - pnpm --filter @vitals/desktop exec tsc --noEmit -> clean
@@ -9813,6 +9819,29 @@ Verification log, 2026-11-30:
 - cargo run -p vitals-agents --example prove_fleet -> working chats carry repo=Some("brivio"|"watch-faces"|"codai"); the run also showed why the count is measured rather than predicted: 1580-1586 of the ~1587 catalogued transcripts had not grown at all.
 
 The control itself is now tested rather than only compiled. Writing that test found a defect the locale-parity gate cannot see: `fleet.moreOptions`, the menu item that opens the picker, was used by the button and defined in NEITHER locale, so it rendered the raw key in the running app. The parity test compares the two locales with each other and both were equally missing it; only asking the file which keys it uses, and then the bundle for each of them, finds this class. The history section is also always rendered now, with a sentence for the empty case, so an owner who has never pressed the button learns the feature exists instead of seeing nothing.
+
+Four slices landed after the history, each because the one before it exposed the next gap. The
+parity test could not see a key both locales were missing, so the page now asks itself which keys it
+uses and demands all of them in both languages. A cleared latch kept announcing itself, because a
+message with no answer is a message agentq prints forever, so the latch now answers its own broadcast
+when it is cleared. A paused fleet had no first-class way back, so the primary action becomes Resumé
+while the latch is armed and the history records both halves of the pause. And the cloud workspaces
+that keep billing after a reboot are now reachable from the same button, behind their own menu item.
+
+Two things are deliberately NOT claimed. The cost of what was saved is not shown in money: a dollar
+figure needs a verified price table and an invented one would be worse than its absence, so the toast
+reports how many workspaces stopped billing and nothing more. And a subagent is still not told
+directly: a live probe run twice showed the tool-path injection is emitted but never delivered to the
+model in this editor build, so the block was reverted rather than left in as decoration. What actually
+protects the owner is that a child cannot outlive its parent's turn, and the parent's turn is blocked
+while the latch is armed.
+
+The live press was worth running for a reason nobody predicted: it recorded "reached 6 of 0". On a
+cold growth window nothing has compared two samples yet, so the working count was a confident zero, and
+"nobody is working" became indistinguishable from "I cannot tell yet" - the exact conflation this repo's
+first principle forbids, in the number the button puts in front of the owner. The count is now absent
+until the window can answer, a row written before that distinction existed reads as unknown rather than
+as a zero, and the toast says "6 agents stopped" instead of inventing a total.
 
 What the probe still has to show, and is therefore recorded as open rather than claimed: that pressing the button dereferences every held lane, and that a stop reaches a subagent because it shares the parent's session.
 
