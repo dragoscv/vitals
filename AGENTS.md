@@ -36,6 +36,7 @@ Both defects found on 2026-09-10 came from a prover, not from a test:
 
 - `prove_store` — writes real frames to SQLite, reads them back, prints sizes.
 - `prove_lan` — samples, serves over a socket, prints what a phone receives.
+- `scripts/prove-tracking.mjs` — parses the live tracker index with the page's own parser and prints what the page would draw (exit 1 on any dropped row or drift).
 
 Add one for any subsystem with an external boundary. Run the existing ones
 after touching the code they cover.
@@ -81,14 +82,16 @@ two seconds; it runs in CI and in the pre-commit hook.
 4. **Generated bindings.** `cargo test -p vitals-core --features ts` regenerates
    `packages/protocol/src/generated`; a dirty tree afterwards means drift.
 
+5. **An Android permission implies a hardware feature.** Requesting ACCESS_WIFI_STATE makes android.hardware.wifi required and CAMERA makes android.hardware.camera required, and Play then hides the app from every device that lacks either — unless the manifest declares that feature android:required=false. android.hardware.camera.any does not cancel the camera one. The implied features exist only in the built APK (no manifest contains them), so scripts/check-android-features.ps1 proves it there and check-drift.ps1 check 9 checks the merged manifest against the same allowlist in two seconds.
+
 Two more that no script can check, so they are on you:
 
-5. **A template or query string that addresses a field by name.** The Home
+6. **A template or query string that addresses a field by name.** The Home
    Assistant package's Jinja paths and the Prometheus dashboards read fields
    by dotted name; rename one in Rust and they silently read nothing forever.
    `crates/vitals-server/tests/home_assistant.rs` resolves every path against
    a real serialised frame — extend it when you add a sensor.
-6. **Documentation that states behaviour.** `docs/api/openapi.yaml` has a
+7. **Documentation that states behaviour.** `docs/api/openapi.yaml` has a
    drift test for its route list, but not for its prose. If you change a
    status code or an ordering, grep the docs.
 

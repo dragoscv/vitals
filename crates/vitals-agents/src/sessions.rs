@@ -799,7 +799,7 @@ fn codex_sessions(home: &Path, now: u64) -> Vec<AgentSession> {
         .collect()
 }
 
-fn dirs(root: &Path) -> Vec<PathBuf> {
+pub(crate) fn dirs(root: &Path) -> Vec<PathBuf> {
     fs::read_dir(root)
         .map(|rd| {
             rd.filter_map(Result::ok)
@@ -809,7 +809,7 @@ fn dirs(root: &Path) -> Vec<PathBuf> {
         })
         .unwrap_or_default()
 }
-fn files(dir: &Path, ext: &str) -> Vec<PathBuf> {
+pub(crate) fn files(dir: &Path, ext: &str) -> Vec<PathBuf> {
     fs::read_dir(dir)
         .map(|rd| {
             rd.filter_map(Result::ok)

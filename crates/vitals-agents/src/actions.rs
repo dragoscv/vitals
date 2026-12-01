@@ -612,6 +612,30 @@ impl Runner<'_> {
     }
 }
 
+/// Runs an agentq script with an explicit argument vector, under the same
+/// deadline and hidden-window rules as [`Runner::run`].
+///
+/// For the one verb that is not an [`AgentqAction`]: the fleet-stop broadcast,
+/// whose message is free text and whose `-To` target varies by scope.
+/// Arguments are still a vector, never a joined string, so a reason containing
+/// quotes or `;` cannot become a second command. Those verbs pass the profile
+/// guards in [`Runner`]; this one does not, so call it only from a path that
+/// has already resolved the script under the user's own profile folder.
+///
+/// # Errors
+/// The shell could not be started, or the script did not finish within
+/// `timeout`.
+pub fn run_script(
+    script: &Path,
+    shell: &str,
+    args: &[String],
+    timeout: Duration,
+) -> Result<Outcome, String> {
+    let mut cmd = Command::new(shell);
+    configure(&mut cmd, script, args);
+    run_with_deadline(cmd, timeout)
+}
+
 fn configure(cmd: &mut Command, script: &Path, args: &[String]) {
     cmd.args([
         "-NoProfile",
