@@ -9918,6 +9918,51 @@ AI page`, scope `all`) and appended a real history row 15 s later -
   vitest 106 passed in 16 files for the agents feature; `tsc` and eslint clean;
   regenerated protocol bindings committed.
 
+- The four ideas pressed in the second round of 2026-12-01:
+
+  - **What a stop saved lives on its row, not only in a toast**:
+    `FleetStopRecord.cloud_cost`, written by the same completion that fills in
+    the reach, printed by `vitals fleet history` as a `Saved` column and on the
+    page's row ("no longer paying $1.55–$5.28 per hour").
+  - **A LAN contract test for the new fields**: the socket test pins
+    `state: "sending"` with `reached: null` (a stop in flight has no count to
+    send) and `cloudCost` both present and null, so the next change to that
+    contract has to be deliberate.
+  - **The machine type on agentq's own row** (agentq `f8f03ca`, pushed): the
+    modified source answers 9 workspaces each carrying `machineType`, measured
+    live on 2026-12-01 (`c4d-standard-16`, `c4d-highcpu-64`,
+    `c4d-standard-32`, `c4d-highcpu-32`). Vitals now prices each suspended
+    workspace by that type, so the bound collapses into one figure the moment the
+    installed copy carries the field.
+  - **The stop reaches the owner's other machines**: `remote-machines.json`
+    under agentq's coordination directory (absent = off, and nothing is
+    contacted), one ssh command per machine that arms that machine's own latch,
+    and one outcome per machine printed - a machine that could not be reached is
+    named, never silently counted as stopped.
+
+- The live measurements of the remote path, in order, every one of which changed
+  the code (`cargo run -p vitals-agents --example press_remote`):
+
+  - `-File %USERPROFILE%/...` fails: the remote account's default shell is
+    PowerShell, which does not expand `%VAR%`.
+  - `-Command "& (...)"` fails: ssh hands the text to that shell, and PowerShell
+    refuses a bare `&` ("The ampersand (&) character is not allowed").
+  - `-EncodedCommand <base64 utf16le>` works: the command is delivered, decoded
+    and executed on the far side.
+  - The far side then said, verbatim: "The term
+    'C:\Users\vladu\.copilot\hooks\fleet-stop.ps1' is not recognized ..." -
+    the second machine has only `session-start.ps1` under `.copilot\hooks`, so
+    it has no fleet-stop hook to arm. **What the remote half still needs: the same
+    hook set installed there** (agentq's own install path). The app prints that
+    sentence as the outcome instead of a success, which is the point of reporting
+    one outcome per machine.
+
+- Gates after the round: `cargo test -p vitals-agents -p vitals-server -p vitals-cli`
+  all green (127 passed in `vitals-agents`); `cargo clippy --all-targets -- -D warnings`
+  clean over five crates; vitest 109 passed in the agents feature; `tsc` clean;
+  protocol bindings regenerated and committed; `check-tracker`, `check-drift`
+  and `check-size` green.
+
 ## S29 - the fan programme, and why it is ordered the way it is
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
