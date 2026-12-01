@@ -727,7 +727,7 @@ pub async fn fleet_stop(
 /// working chats a stop would be telling to finish. Read-only; on the blocking
 /// pool because it runs `agentq status -All` and measures every chat.
 #[tauri::command]
-pub async fn fleet_stop_status() -> Result<vitals_core::agents::FleetStopStatus, String> {
+pub async fn fleet_stop_status() -> Result<Option<vitals_core::agents::FleetStopStatus>, String> {
     tauri::async_runtime::spawn_blocking(vitals_agents::fleet::status)
         .await
         .map_err(|e| e.to_string())

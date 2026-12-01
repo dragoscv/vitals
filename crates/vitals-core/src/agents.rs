@@ -1106,6 +1106,25 @@ pub struct FleetStopResult {
     pub scope: String,
 }
 
+/// Which half of a pause a recorded row is: the stop that armed the latch, or
+/// the resume that cleared it. A history of only the stops would answer "who was
+/// stopped and when" but not "and when was work allowed again", which is the pair
+/// the owner actually wants to see.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum FleetStopKind {
+    /// The latch was armed: the fleet was told to stop.
+    #[default]
+    Stop,
+    /// The latch was cleared: the fleet may start work again.
+    Resume,
+}
+
 /// One recorded press of the fleet-stop control, for the history list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -1117,6 +1136,10 @@ pub struct FleetStopResult {
 pub struct FleetStopRecord {
     /// When the stop was asked for, RFC 3339 UTC.
     pub at: String,
+    /// A stop or a resume. Absent in a row an older build wrote, which was
+    /// always a stop.
+    #[serde(default)]
+    pub kind: FleetStopKind,
     /// The scope that was asked for: `all`, `repo` or `chat`.
     pub scope: String,
     /// The repository or chat the scope named, when it named one.

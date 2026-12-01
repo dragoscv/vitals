@@ -59,7 +59,7 @@ pub fn view() -> FleetView {
     }
     FleetView {
         available: true,
-        status: Some(redact_status(vitals_agents::fleet::status())),
+        status: vitals_agents::fleet::status().map(redact_status),
         history: redact_history(vitals_agents::fleet::history(HISTORY_LIMIT)),
     }
 }
@@ -104,6 +104,7 @@ mod tests {
 
         let history = redact_history(vec![FleetStopRecord {
             at: "2026-12-01T00:00:00Z".to_owned(),
+            kind: vitals_core::agents::FleetStopKind::Stop,
             scope: "repo".to_owned(),
             target: Some(r"C:\Users\dragos\gh\vitals".to_owned()),
             reason: "restart".to_owned(),

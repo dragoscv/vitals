@@ -32,7 +32,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use vitals_core::agents::{FleetChat, FleetStopRecord, FleetStopResult, FleetStopStatus};
+use vitals_core::agents::{
+    FleetChat, FleetStopKind, FleetStopRecord, FleetStopResult, FleetStopStatus,
+};
 
 use crate::actions::run_script;
 use crate::agentq;
@@ -188,6 +190,7 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
     if let Some(root) = agentq::default_root() {
         let record = FleetStopRecord {
             at: iso_from_ms(now_ms()),
+            kind: FleetStopKind::Stop,
             scope: scope.to_owned(),
             target: target.map(str::to_owned),
             reason: reason.to_owned(),
@@ -207,31 +210,53 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
     }
 }
 
-/// The latch and what it is holding right now.
+/// The latch and what it is holding right now, or `None` on a machine that
+/// keeps no agentq state at all. The distinction is the point: an unmeasured
+/// latch and a measured "not armed" are different facts, and this app never
+/// presents the first as the second.
 #[must_use]
-pub fn status() -> FleetStopStatus {
-    let (armed, armed_at, reason) =
-        agentq::default_root().map_or((false, None, None), |root| read_latch(&root));
+pub fn status() -> Option<FleetStopStatus> {
+    let root = agentq::default_root()?;
+    let (armed, armed_at, reason) = read_latch(&root);
     let lanes_held = count_held_lanes(&status_output());
     let active = active_chats().iter().filter(|c| c.working).count();
-    FleetStopStatus {
+    Some(FleetStopStatus {
         armed,
         armed_at,
         reason,
         lanes_held,
         active_chats: u32::try_from(active).unwrap_or(u32::MAX),
-    }
+    })
 }
 
-/// Clears the latch so the fleet may start work again. `true` when the latch
-/// was written; `false` when there is no coordination directory to write to.
+/// Clears the latch so the fleet may start work again, and records the resume
+/// beside the stop it answers. `true` when the latch was written; `false`
+/// when there is no coordination directory to write to.
 #[must_use]
 pub fn clear(reason: &str) -> bool {
     let Some(root) = agentq::default_root() else {
         return false;
     };
+    let reason = reason.trim();
     let at = iso_from_ms(now_ms());
-    write_latch(&root, false, reason.trim(), &at).is_ok()
+    let wrote = write_latch(&root, false, reason, &at).is_ok();
+    if wrote {
+        let working =
+            u32::try_from(active_chats().iter().filter(|c| c.working).count()).unwrap_or(u32::MAX);
+        let record = FleetStopRecord {
+            at: iso_from_ms(now_ms()),
+            kind: FleetStopKind::Resume,
+            scope: "all".to_owned(),
+            target: None,
+            reason: reason.to_owned(),
+            reached: 0,
+            active_before: working,
+        };
+        if let Err(e) = append_history(&root, &record) {
+            tracing::warn!(error = %e, "the fleet-stop resume could not be recorded");
+        }
+    }
+    wrote
 }
 
 // ── the history ────────────────────────────────────────────────────────
@@ -675,6 +700,7 @@ mod tests {
     fn record(at: &str, reached: u32, before: u32) -> FleetStopRecord {
         FleetStopRecord {
             at: at.to_owned(),
+            kind: FleetStopKind::Stop,
             scope: "repo".to_owned(),
             target: Some("codai".to_owned()),
             reason: "restart".to_owned(),
@@ -731,6 +757,46 @@ mod tests {
     fn no_history_file_reads_as_no_stops() {
         let tmp = Tmp::new("history-missing");
         assert!(history_from(&tmp.0, 10).is_empty());
+    }
+
+    #[test]
+    fn a_row_an_older_build_wrote_reads_as_a_stop() {
+        let tmp = Tmp::new("history-legacy");
+        // One line exactly as the first release wrote it: no `kind` field at all. The reader must
+        // treat it as a stop rather than dropping the row, because a history that silently loses
+        // the stops it was built for is worse than a missing label.
+        let legacy = "{\"at\":\"2026-11-30T10:00:00Z\",\"scope\":\"all\",\"target\":null,\"reason\":\"restart\",\"reached\":2,\"activeBefore\":3}\n";
+        fs::write(tmp.0.join("fleet-stop-history.jsonl"), legacy).unwrap();
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0].kind,
+            FleetStopKind::Stop,
+            "an absent kind is a stop"
+        );
+        assert_eq!((rows[0].reached, rows[0].active_before), (2, 3));
+    }
+
+    #[test]
+    fn a_resume_is_recorded_beside_the_stop_it_answers() {
+        let tmp = Tmp::new("history-resume");
+        append_history(&tmp.0, &record("2026-11-30T10:00:00Z", 3, 5)).unwrap();
+        let mut resume = record("2026-11-30T10:05:00Z", 0, 1);
+        resume.kind = FleetStopKind::Resume;
+        resume.scope = "all".to_owned();
+        resume.target = None;
+        append_history(&tmp.0, &resume).unwrap();
+
+        let rows = history_from(&tmp.0, 10);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].kind, FleetStopKind::Resume, "the resume is newest");
+        assert_eq!(rows[0].scope, "all");
+        assert!(rows[0].target.is_none());
+        assert_eq!(
+            rows[1].kind,
+            FleetStopKind::Stop,
+            "the stop it answers is still there"
+        );
     }
 }
 

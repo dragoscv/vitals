@@ -40,8 +40,12 @@ export interface FleetStopStatus {
 }
 
 /** One recorded press of the stop, newest first from `fleet_history`. */
+/** Which half of a pause a row is: the stop that armed the latch, or the resume that cleared it. */
+export type FleetStopKind = 'stop' | 'resume';
+
 export interface FleetStopRecord {
   readonly at: string;
+  readonly kind: FleetStopKind;
   readonly scope: string;
   readonly target: string | null;
   readonly reason: string;

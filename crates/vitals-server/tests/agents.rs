@@ -448,6 +448,7 @@ fn fleet_view() -> FleetView {
         history: vec![
             FleetStopRecord {
                 at: "2026-12-01T08:12:00Z".into(),
+                kind: vitals_core::agents::FleetStopKind::Stop,
                 scope: "all".into(),
                 target: None,
                 reason: "machine restart".into(),
@@ -456,6 +457,7 @@ fn fleet_view() -> FleetView {
             },
             FleetStopRecord {
                 at: "2026-11-30T19:40:00Z".into(),
+                kind: vitals_core::agents::FleetStopKind::Stop,
                 scope: "repo".into(),
                 target: Some("vitals".into()),
                 reason: "update".into(),

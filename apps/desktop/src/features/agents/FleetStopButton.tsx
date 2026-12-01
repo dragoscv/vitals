@@ -154,6 +154,15 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
     return ok;
   }
 
+  /** Clear the latch: the fleet may start work again. Recorded like a stop, so the history shows
+   * both halves of the pause rather than only the half that stopped it. */
+  function resume(): void {
+    void fleet.clear(t('fleet.reasonResume')).then((ok) => {
+      if (ok) toast.success(t('fleet.toast.resumed'), { id: TOAST_ID });
+      else toast.error(t('fleet.toast.failed'), { id: TOAST_ID });
+    });
+  }
+
   function toggle(id: string, on: boolean): void {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -173,23 +182,36 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
   return (
     <>
       <div className="flex items-stretch">
-        <Button
-          variant="danger"
-          size="sm"
-          loading={fleet.busy}
-          loadingLabel={t('fleet.stopping')}
-          onClick={() =>
-            beginStop(
-              workingIds,
-              fleet.status?.activeChats ?? workingIds.length,
-              allScope,
-              t('fleet.reason'),
-            )
-          }
-        >
-          <Power aria-hidden className="size-4" />
-          {t('fleet.stop')}
-        </Button>
+        {armed ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={fleet.busy}
+            loadingLabel={t('fleet.resuming')}
+            onClick={resume}
+          >
+            <RotateCcw aria-hidden className="size-4" />
+            {t('fleet.resume')}
+          </Button>
+        ) : (
+          <Button
+            variant="danger"
+            size="sm"
+            loading={fleet.busy}
+            loadingLabel={t('fleet.stopping')}
+            onClick={() =>
+              beginStop(
+                workingIds,
+                fleet.status?.activeChats ?? workingIds.length,
+                allScope,
+                t('fleet.reason'),
+              )
+            }
+          >
+            <Power aria-hidden className="size-4" />
+            {t('fleet.stop')}
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" aria-label={t('fleet.more')} disabled={fleet.busy}>
@@ -245,16 +267,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
           >
             {t('fleet.armedSince', { ago: armedAgo(fleet.status?.armedAt ?? null, now) })}
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={fleet.busy}
-            onClick={() =>
-              void fleet.clear(t('fleet.reason')).then((ok) => {
-                if (ok) toast.success(t('fleet.cleared'));
-              })
-            }
-          >
+          <Button variant="ghost" size="sm" disabled={fleet.busy} onClick={resume}>
             <RotateCcw aria-hidden className="size-4" />
             {t('fleet.clear')}
           </Button>
@@ -372,23 +385,26 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                 <ul className="flex flex-col gap-1">
                   {fleet.history.map((record, index) => (
                     <li
-                      key={`${record.at}-${record.scope}-${record.target ?? ''}-${String(index)}`}
+                      key={`${record.at}-${record.kind}-${record.scope}-${record.target ?? ''}-${String(index)}`}
                       className="flex items-center justify-between gap-2 text-2xs"
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <Badge tone="neutral">
-                          {t(SCOPE_LABEL_KEY[record.scope] ?? 'fleet.history.scopeChat')}
+                        <Badge tone={record.kind === 'resume' ? 'ok' : 'neutral'}>
+                          {record.kind === 'resume'
+                            ? t('fleet.history.resume')
+                            : t(SCOPE_LABEL_KEY[record.scope] ?? 'fleet.history.scopeChat')}
                         </Badge>
                         <span className="truncate">
                           {record.target ?? t('fleet.dialog.unknownRepo')}
                         </span>
                       </span>
                       <span className="shrink-0 text-[var(--color-fg-muted)]">
-                        {t('fleet.history.count', {
-                          reached: record.reached,
-                          total: record.activeBefore,
-                        })}
-                        {' · '}
+                        {record.kind === 'stop' &&
+                          t('fleet.history.count', {
+                            reached: record.reached,
+                            total: record.activeBefore,
+                          })}
+                        {record.kind === 'stop' && ' · '}
                         {t('fleet.history.ago', {
                           ago: formatDuration(stoppedAgo(record.at, now)),
                         })}

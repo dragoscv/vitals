@@ -50,6 +50,7 @@ const CHATS: readonly FleetChat[] = [
 const HISTORY: readonly FleetStopRecord[] = [
   {
     at: new Date(NOW - 120_000).toISOString(),
+    kind: 'stop',
     scope: 'repo',
     target: 'codai',
     reason: 'restart',
@@ -58,6 +59,7 @@ const HISTORY: readonly FleetStopRecord[] = [
   },
   {
     at: new Date(NOW - 3_600_000).toISOString(),
+    kind: 'stop',
     scope: 'all',
     target: null,
     reason: 'restart',
@@ -140,6 +142,30 @@ describe('the fleet-stop control', () => {
     expect(rows[0]!.textContent).toContain('ago');
     expect(within(rows[1]!).getByText('No repository')).toBeTruthy();
     expect(rows[1]!.textContent).toContain('7 of 7 stopped');
+  });
+
+  it('shows a resume as its own row, without a stop count it never had', async () => {
+    const resume: readonly FleetStopRecord[] = [
+      {
+        at: new Date(NOW - 30_000).toISOString(),
+        kind: 'resume',
+        scope: 'all',
+        target: null,
+        reason: 'resumed from the page',
+        reached: 0,
+        activeBefore: 2,
+      },
+    ];
+    renderButton(sourceOf(CHATS, resume));
+    const dialog = await openModal();
+
+    const section = within(dialog).getByRole('region', { name: 'Recent stops' });
+    const rows = within(section).getAllByRole('listitem');
+    expect(rows.length).toBe(1);
+    expect(within(rows[0]!).getByText('Resumed')).toBeTruthy();
+    // A resume reaches nobody: a "0 of 2 stopped" line would be a number about
+    // the wrong event, so there must be none.
+    expect(rows[0]!.textContent).not.toContain('stopped');
   });
 
   it('says nothing has been stopped rather than showing an empty list', async () => {
