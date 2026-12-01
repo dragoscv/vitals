@@ -48,19 +48,25 @@
 //
 //   node scripts/release-doctor.mjs                     version from the manifests, tag v<version>
 //   node scripts/release-doctor.mjs --version 1.3.1     check a specific release
-//   node scripts/release-doctor.mjs --offline           skip the one network call
-//                                                       (git ls-remote); the tag
-//                                                       push check reads the local
-//                                                       remote-tracking ref instead
+//   node scripts/release-doctor.mjs --offline           skip the network checks
+//                                                       (git ls-remote and the CI
+//                                                       state of the tag's commit);
+//                                                       the tag push check reads
+//                                                       the local remote-tracking ref
 //   node scripts/release-doctor.mjs --tag-tree          only the tag-vs-main tree
 //                                                       check, for the release
 //                                                       workflow's Plan job
+//   node scripts/release-doctor.mjs --tag-ci            only the CI state of the
+//                                                       tag's commit (needs gh, or
+//                                                       a token and the network)
+//   node scripts/release-doctor.mjs --commit <sha>      aim the CI-state check at
+//                                                       <sha> instead of the tag's
 //   node scripts/release-doctor.mjs --winget-token      only the winget fork probe,
 //                                                       which needs one API call
 //
 // It is dependency-free on purpose: Node's standard library, `git` and the
-// repository's own scripts, nothing else. The winget probe uses the
-// standard-library `fetch`, so it adds no dependency either.
+// repository's own scripts, nothing else. The winget probe and the CI-state
+// check use the standard-library `fetch`, so they add no dependency either.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeSync } from 'node:fs';
@@ -79,16 +85,32 @@ function flagValue(name) {
   return prefixed ? prefixed.slice(name.length + 1) : null;
 }
 const offline = argv.includes('--offline');
-// Two focused modes the release workflow's Plan job drives: the tag-vs-main
-// tree check on its own (so the Plan job can fail fast on a stale tag without
-// running, and possibly failing on, every other surface), and the winget fork
-// probe on its own (which needs a token and one network call the ordinary run
-// must not make). Both keep the same table, findings and exit-code contract.
+// The focused modes the release workflow's Plan job drives: the tag-vs-main tree
+// check on its own (so the Plan job can fail fast on a stale tag without running,
+// and possibly failing on, every other surface), the CI state of the tag's commit
+// on its own, and the winget fork probe on its own (which needs a token and one
+// network call the ordinary run must not make). All keep the same table, findings
+// and exit-code contract.
 const onlyTagTree = argv.includes('--tag-tree');
+const onlyTagCi = argv.includes('--tag-ci');
 const onlyWinget = argv.includes('--winget-token');
-const knownFlags = ['--version', '--offline', '--tag-tree', '--winget-token'];
+// --commit aims the CI-state check (#9b) at a specific commit instead of the
+// tag's — an audit aid, and how the check is driven in its test.
+const commitOverride = flagValue('--commit');
+const knownFlags = [
+  '--version',
+  '--offline',
+  '--tag-tree',
+  '--tag-ci',
+  '--commit',
+  '--winget-token',
+];
 const unknownArgs = argv.filter(
-  (a) => a.startsWith('-') && !knownFlags.includes(a) && !a.startsWith('--version='),
+  (a) =>
+    a.startsWith('-') &&
+    !knownFlags.includes(a) &&
+    !a.startsWith('--version=') &&
+    !a.startsWith('--commit='),
 );
 if (unknownArgs.length > 0) {
   // writeSync, not console.error: process.exit() can drop output that has not
@@ -741,6 +763,245 @@ function checkTagTree() {
   );
 }
 
+// 9b. the CI state of the commit the tag points at. Row #9 asks whether the tag
+// is BEHIND main; it says nothing about whether the tree the tag points at has
+// already failed its own gates. On 2026-12-01 the v1.7.0 tag was pushed onto a
+// tree whose gates had already concluded `failure` in CI — `rust: clippy`,
+// `rust: tests`, `apple: listing held`, `ts: format` and `build: size budget`
+// all red (run 46534013893) — and nothing pre-flight warned: the tag's own
+// Verify job went red twenty minutes later and no release was published. This
+// row reads the CI state of the tag's commit so the next tag cannot repeat it.
+//
+// It fails on exactly ONE positive finding: the commit's latest completed run of
+// the gate workflow on the default branch concluded `failure`. Everything it
+// cannot know is UNKNOWN, never a failure — no gh, no token, an API error, a
+// rate limit, no run for the commit, a run still in progress, or only runs of
+// workflows that are not the gates. A run of another workflow (Pages, CodeQL,
+// the store listings) is not evidence about the gates and is not judged, which
+// is why the gate workflow's name is read from its own file rather than
+// hardcoded: a rename must not make this row quietly stop looking. The read
+// needs the network and a credential, so `--offline` skips it with a reason, and
+// `--commit` aims it at a specific commit for an audit.
+const GATE_WORKFLOW_FILE = '.github/workflows/ci.yml';
+
+// The gate workflow's display name, from the file that declares it. `gh run
+// list` names a run's workflow by this string.
+function gateWorkflowName() {
+  if (!exists(GATE_WORKFLOW_FILE)) return null;
+  const m = read(GATE_WORKFLOW_FILE).match(/^name:\s*(.+?)\s*$/m);
+  return m ? m[1].replace(/^["']|["']$/g, '') : null;
+}
+
+// owner/name, from the remote this repository pushes to. The REST fallback needs
+// it, and the answer is in git, so no API call is spent on it.
+function repoSlug() {
+  try {
+    const url = git(['remote', 'get-url', 'origin']).trim();
+    const m = url.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/);
+    return m ? `${m[1]}/${m[2]}` : null;
+  } catch {
+    return null;
+  }
+}
+
+// gh, with a bounded wait and a one-line reason on failure. An absent gh is named
+// as such, so the row can say "no gh on PATH" rather than something generic.
+function ghExec(args) {
+  try {
+    const stdout = execFileSync('gh', args, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 15000,
+    });
+    return { ok: true, stdout };
+  } catch (error) {
+    if (error.code === 'ENOENT') return { ok: false, reason: 'no gh on PATH' };
+    const line = `${error.stderr ?? ''}${error.stdout ?? ''}`
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .slice(-1)[0];
+    return { ok: false, reason: `gh ${args[0]} failed${line ? `: ${line}` : ''}` };
+  }
+}
+
+function ghToken() {
+  const gh = ghExec(['auth', 'token']);
+  return gh.ok && gh.stdout.trim() ? gh.stdout.trim() : null;
+}
+
+function defaultBranchName() {
+  const gh = ghExec(['repo', 'view', '--json', 'defaultBranchRef', '-q', '.defaultBranchRef.name']);
+  return gh.ok && gh.stdout.trim() ? gh.stdout.trim() : 'main';
+}
+
+// `gh run list --commit` first — gh carries its own auth and is what the caller
+// has — and the REST API with the token `gh auth token` prints as the fallback.
+// Both are JSON (`gh run view --log` returns nothing on this machine) and both
+// normalise to one shape.
+function ghCommitRuns(commit) {
+  const gh = ghExec([
+    'run',
+    'list',
+    '--commit',
+    commit,
+    '--limit',
+    '100',
+    '--json',
+    'databaseId,workflowName,status,conclusion,headBranch,createdAt',
+  ]);
+  if (!gh.ok) return gh;
+  try {
+    const runs = JSON.parse(gh.stdout).map((r) => ({
+      workflowName: r.workflowName,
+      status: r.status,
+      conclusion: r.conclusion,
+      headBranch: r.headBranch,
+      createdAt: r.createdAt,
+      databaseId: r.databaseId,
+    }));
+    return { ok: true, runs };
+  } catch {
+    return { ok: false, reason: 'gh run list returned unparseable JSON' };
+  }
+}
+
+async function restCommitRuns(commit, slug, token) {
+  if (!slug) return { ok: false, reason: 'no origin remote to name the repository' };
+  let response;
+  try {
+    response = await fetch(
+      `https://api.github.com/repos/${slug}/actions/runs?head_sha=${commit}&per_page=100`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'vitals-release-doctor',
+        },
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+  } catch (error) {
+    return { ok: false, reason: `GitHub API unreachable (${error.name})` };
+  }
+  if (response.status === 403 || response.status === 429) {
+    return { ok: false, reason: `GitHub rate-limited the request (HTTP ${response.status})` };
+  }
+  if (!response.ok) return { ok: false, reason: `GitHub answered HTTP ${response.status}` };
+  const body = await response.json().catch(() => null);
+  if (!body || !Array.isArray(body.workflow_runs)) {
+    return { ok: false, reason: 'GitHub returned an unexpected body' };
+  }
+  return {
+    ok: true,
+    runs: body.workflow_runs.map((r) => ({
+      workflowName: r.name,
+      status: r.status,
+      conclusion: r.conclusion,
+      headBranch: r.head_branch,
+      createdAt: r.created_at,
+      databaseId: r.id,
+    })),
+  };
+}
+
+// The one decision row #9b makes, kept pure so its test can drive it without a
+// network or a fixture server: given the commit's runs, the gate workflow's name
+// and the default branch, what is the row? Only a completed gate run on the
+// default branch that concluded `failure` is STALE. A gate run that has not
+// finished, no gate run at all, or only runs of other workflows is UNKNOWN —
+// never OK, because an unread or unfinished state is not a passing one.
+export function decideTagCi(runs, gateWorkflow, defaultBranch) {
+  const gate = runs.filter(
+    (r) => r.workflowName === gateWorkflow && r.headBranch === defaultBranch,
+  );
+  if (gate.length === 0) {
+    return {
+      status: 'UNKNOWN',
+      found: `no ${gateWorkflow} run on ${defaultBranch} for this commit`,
+    };
+  }
+  // Newest first: by createdAt, ties broken by the run id (the API does not
+  // promise an order inside one second, so the tie-break makes it deterministic).
+  const newest = [...gate].sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+    return (b.databaseId ?? 0) - (a.databaseId ?? 0);
+  })[0];
+  if (newest.status !== 'completed') {
+    return {
+      status: 'UNKNOWN',
+      found: `${gateWorkflow} run ${newest.databaseId} on ${defaultBranch} is still ${newest.status}`,
+    };
+  }
+  if (newest.conclusion === 'failure') {
+    return {
+      status: 'STALE',
+      found: `${gateWorkflow} run ${newest.databaseId} on ${defaultBranch} concluded failure`,
+    };
+  }
+  return {
+    status: 'OK',
+    found: `${gateWorkflow} run ${newest.databaseId} on ${defaultBranch} concluded ${newest.conclusion}`,
+  };
+}
+
+async function checkTagCi(override) {
+  const label = 'tag CI (the tag commit has no failed gate run)';
+  const ref = override ? override.slice(0, 7) : tag;
+  const expected = `${ref} has no failed gate run on the default branch`;
+  // Offline first: the check then never reaches for the network or for git.
+  if (offline) {
+    skip(label, expected, '--offline, so the CI state of the tag commit was not read');
+    return;
+  }
+  // Resolve to a full 40-character sha: the API's head_sha filter matches on the
+  // full object id and returns nothing for an abbreviated one, which would read
+  // as "no run" on a commit that has one.
+  let commit;
+  try {
+    commit = git(['rev-parse', '--verify', '--quiet', `${override ?? tag}^{commit}`]).trim();
+  } catch {
+    unknown(
+      label,
+      expected,
+      override
+        ? `--commit ${override} is not a commit in this repository`
+        : `no tag ${tag} to read a commit from`,
+    );
+    return;
+  }
+  const short = commit.slice(0, 7);
+  const gateWorkflow = gateWorkflowName();
+  if (!gateWorkflow) {
+    unknown(label, expected, `${short}: no gate workflow name in ${GATE_WORKFLOW_FILE}`);
+    return;
+  }
+  const reasons = [];
+  let runs = null;
+  const viaGh = ghCommitRuns(commit);
+  if (viaGh.ok) runs = viaGh.runs;
+  else reasons.push(viaGh.reason);
+  if (!runs) {
+    const token = ghToken();
+    if (token) {
+      const viaRest = await restCommitRuns(commit, repoSlug(), token);
+      if (viaRest.ok) runs = viaRest.runs;
+      else reasons.push(viaRest.reason);
+    } else {
+      reasons.push('no `gh auth token` for the REST API');
+    }
+  }
+  if (!runs) {
+    unknown(label, expected, `${short}: ${reasons.join('; ')}`);
+    return;
+  }
+  const verdict = decideTagCi(runs, gateWorkflow, defaultBranchName());
+  if (verdict.status === 'STALE') stale(label, expected, `${short}: ${verdict.found}`);
+  else if (verdict.status === 'UNKNOWN') unknown(label, expected, `${short}: ${verdict.found}`);
+  else ok(label, expected, `${short}: ${verdict.found}`);
+}
+
 // 10. the tracker row for the release. This repository's convention is one row
 // per release (S16-12, S19-04, S24-17, S24-24 …), recorded in docs/tracker.csv.
 function checkTracker() {
@@ -896,11 +1157,12 @@ async function checkWingetToken() {
 
 // ── run ────────────────────────────────────────────────────────────────────
 
-if (onlyTagTree || onlyWinget) {
+if (onlyTagTree || onlyTagCi || onlyWinget) {
   // A focused run for the release workflow's Plan job: only the check the step
   // is asking about, so a failure names that one thing and no unrelated surface
   // can stop a tag for a reason the step did not opt into.
   if (onlyTagTree) checkTagTree();
+  if (onlyTagCi) await checkTagCi(commitOverride);
   if (onlyWinget) await checkWingetToken();
 } else {
   checkManifests();
@@ -914,6 +1176,7 @@ if (onlyTagTree || onlyWinget) {
   checkApple('apps/desktop/store/macos-listing.json', 'Apple listing (Mac)');
   checkTag();
   checkTagTree();
+  await checkTagCi();
   checkTracker();
   checkLiveStores();
 }
@@ -947,12 +1210,12 @@ process.stdout.write(
   `\n${summary} - ${partial ? 'PARTIAL check (a live store surface needs a credential)' : 'FULL check'}\n`,
 );
 // A focused run names what it was asked about; the full run counts surfaces.
-const staleReason =
-  onlyTagTree && !onlyWinget
-    ? 'the tag is behind origin/main on a path the gates read'
-    : onlyWinget && !onlyTagTree
-      ? 'the winget token cannot create a ref on the fork'
-      : `${stales} surface(s) name the wrong version`;
+const focusedReason = [
+  [onlyTagTree, 'the tag is behind origin/main on a path the gates read'],
+  [onlyTagCi, 'the tag commit has a failed gate run on the default branch'],
+  [onlyWinget, 'the winget token cannot create a ref on the fork'],
+].find(([on]) => on)?.[1];
+const staleReason = focusedReason ?? `${stales} surface(s) name the wrong version`;
 process.stdout.write(
   stales > 0
     ? `exit ${(partial ? 100 : 0) + stales}: ${staleReason}\n\n`
