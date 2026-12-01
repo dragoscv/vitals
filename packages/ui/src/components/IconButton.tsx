@@ -21,7 +21,7 @@ const iconButton = cva(
         ghost:
           'bg-transparent text-[var(--color-fg-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-fg-default)]',
         danger:
-          'bg-[var(--color-status-danger)] text-[var(--color-fg-on-accent)] hover:brightness-110',
+          'bg-[var(--color-status-danger)] text-[var(--color-fg-on-danger)] hover:brightness-110',
       },
       size: {
         // Toolbar density in a table row genuinely needs 24px, which is below

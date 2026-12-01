@@ -16,7 +16,7 @@ export const Palette = {
   power: '#00C0C2',
   ok: '#1EAB53',
   warn: '#E89D00',
-  danger: '#EE343B',
+  danger: '#DF202E',
   accent: '#52A9FE',
   unknown: '#8A8F98',
 } as const;

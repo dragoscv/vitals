@@ -66,7 +66,7 @@ function CaptionButton({ label, onClick, children, danger = false }: CaptionButt
         'text-[var(--color-fg-muted)]',
         'transition-colors duration-(--duration-instant)',
         danger
-          ? 'hover:bg-[var(--color-status-danger)] hover:text-[var(--color-fg-on-accent)]'
+          ? 'hover:bg-[var(--color-status-danger)] hover:text-[var(--color-fg-on-danger)]'
           : 'hover:bg-[var(--color-bg-inset)] hover:text-[var(--color-fg-default)]',
         // Inset so the ring is not clipped by the window edge, where the
         // default 2px offset would put half of it outside the client area.

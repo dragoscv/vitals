@@ -99,7 +99,10 @@
   /* Semantic status colours, independent of accent. */
   --color-status-ok: oklch(0.65 0.17 150);
   --color-status-warn: oklch(0.75 0.16 75);
-  --color-status-danger: oklch(0.62 0.22 25);
+  /* 0.58, not 0.62: white on this red measures 4.79:1, and the 11 px
+     button labels that sit on it need 4.5:1 (WCAG 2.2 AA). At 0.62 the
+     same white measured 4.04:1 and the a11y gate found it on 58 nodes. */
+  --color-status-danger: oklch(0.58 0.22 25);
   --color-status-info: oklch(0.65 0.16 240);
 }
 
@@ -131,6 +134,12 @@
    * 0.52 clears 4.5:1 on every light surface (4.62 on bg-inset, the worst). */
   --color-fg-subtle: oklch(0.52 0.008 260);
   --color-fg-on-accent: oklch(1 0 0);
+  /* The label on a danger surface. It is white in BOTH themes, unlike
+     --color-fg-on-accent, which turns near black in the dark theme
+     because the dark accent is a light green. The danger red is dark in
+     both themes, so its label cannot follow the accent: measured, white
+     on it is 4.79:1 where the dark theme's on-accent black is 4.11:1. */
+  --color-fg-on-danger: oklch(1 0 0);
 
   /* Status colours as TEXT. The --color-status-* fills are tuned to be seen
    * as a dot, bar or tint; as 11px text on white the warn amber measured

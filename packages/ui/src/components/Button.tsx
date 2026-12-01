@@ -30,7 +30,7 @@ const button = cva(
         // Destructive actions in this app are irreversible — terminating a
         // process loses unsaved work. The variant is visually loud on purpose.
         danger:
-          'bg-[var(--color-status-danger)] text-[var(--color-fg-on-accent)] shadow-[inset_0_1px_0_oklch(1_0_0/0.2)] hover:brightness-110 hover:shadow-[0_0_0_1px_var(--color-status-danger),0_6px_20px_-6px_var(--color-status-danger)]',
+          'bg-[var(--color-status-danger)] text-[var(--color-fg-on-danger)] shadow-[inset_0_1px_0_oklch(1_0_0/0.2)] hover:brightness-110 hover:shadow-[0_0_0_1px_var(--color-status-danger),0_6px_20px_-6px_var(--color-status-danger)]',
       },
       size: {
         sm: 'h-7 px-2.5 text-2xs',
