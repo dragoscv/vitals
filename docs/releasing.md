@@ -311,8 +311,10 @@ node scripts/release-doctor.mjs --version 1.3.1
 
 With no `--version` it reads the version from the manifests and checks the
 `v<version>` tag. Everything it reads comes from the repository — no network
-for the surfaces a release owns, no credential — so it runs in a couple of
-seconds, which is why it is safe to put in a pre-commit hook and in CI.
+for the surfaces a release owns, no credential — with one exception, the row
+that reads the CI state of the tag's commit, which asks GitHub and is skipped
+with a printed reason under `--offline`. Without that row it runs in a couple
+of seconds, which is why it is safe to put in a pre-commit hook and in CI.
 
 What it checks, one row each:
 
@@ -348,6 +350,16 @@ What it checks, one row each:
   `HELD`, with the reason in the row, and never `STALE`;
 - the **tag**: `git tag`/`git ls-remote`/`git rev-parse` — it exists, is
   annotated, and its commit is on `origin`;
+- the **CI state of the tag's commit**, the one row that reaches the network:
+  it asks GitHub for the gate workflow's runs on that commit and reports
+  `STALE` when the newest completed one concluded `failure`, `OK` only for
+  `success`, and `UNKNOWN` for everything else — a run that is still going, or
+  one that concluded `cancelled`, `timed out` or `skipped`, is not a verdict,
+  and neither is no run at all. The `v1.7.0` tag went onto a tree whose gates
+  had already failed five of them and only the release run noticed, twenty
+  minutes later. `--tag-ci` runs the row alone, `--offline` skips it with that
+  reason, and with no `gh` on PATH or no token it reports `UNKNOWN` and leaves
+  the run partial, so a network hiccup can never fail a release;
 - the **tracker row** for the release in `docs/tracker.csv`;
 - the **live store surfaces** (App Store Connect, Google Play) are reported
   `UNKNOWN — needs credentials`, never skipped and never guessed.
