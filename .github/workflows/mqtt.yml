@@ -150,7 +150,9 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: 24
-          cache: pnpm
+      # No setup-node cache here: this job starts the broker with npx and runs cargo, so it
+      # never populates the pnpm store the cache would save, and the save step then failed the
+      # job on a path that does not exist.
 
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # rust-toolchain.toml
         with:
