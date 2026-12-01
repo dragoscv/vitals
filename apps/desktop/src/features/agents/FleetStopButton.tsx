@@ -13,7 +13,16 @@
 
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ChevronDown, Cloud, Power, RotateCcw, Settings, ShieldAlert, Square } from 'lucide-react';
+import {
+  ChevronDown,
+  Cloud,
+  Laptop,
+  Power,
+  RotateCcw,
+  Settings,
+  ShieldAlert,
+  Square,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -43,6 +52,7 @@ import {
   type FleetChat,
   type FleetStopKind,
   type FleetStopState,
+  type MachineOutcome,
   type StopTarget,
 } from './fleetModel';
 import { formatDuration } from './model';
@@ -171,6 +181,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
     targets: readonly StopTarget[],
     reason: string,
     includeCloud = false,
+    includeRemote = false,
   ): void {
     setDialogOpen(false);
     pendingRef.current = {
@@ -185,21 +196,24 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
         : t('fleet.toast.progress', { done: 0, total, lanes: 0, eta: formatDuration(0) }),
       { id: TOAST_ID },
     );
-    void runStops(targets, reason, includeCloud);
+    void runStops(targets, reason, includeCloud, includeRemote);
   }
 
   async function runStops(
     targets: readonly StopTarget[],
     reason: string,
     includeCloud: boolean,
+    includeRemote: boolean,
   ): Promise<boolean> {
     let ok = true;
+    const machines: MachineOutcome[] = [];
     for (const target of targets) {
       const result = await fleet.stop({
         scope: target.scope,
         target: target.target,
         reason,
         includeCloud,
+        includeRemote,
       });
       if (result === null) ok = false;
       // The cloud count is a fact only the answer carries: the toast says how
@@ -217,6 +231,25 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
           { id: TOAST_ID + '-cloud' },
         );
       }
+      // The other machines are separate commands with their own answers: the
+      // ones that could not be reached are named, because a stop that reached
+      // nothing on a second machine must not read like one that reached it.
+      if (result !== null && result.machines.length > 0) {
+        machines.push(...result.machines);
+      }
+    }
+    if (machines.length > 0) {
+      const reached = machines.filter((m) => m.ok).length;
+      const missing = machines.filter((m) => !m.ok);
+      const done =
+        missing.length === 0
+          ? t('fleet.toast.machines', { reached, total: machines.length })
+          : t('fleet.toast.machinesFailed', {
+              reached,
+              total: machines.length,
+              names: missing.map((m) => m.label).join(', '),
+            });
+      toast[missing.length === 0 ? 'success' : 'warning'](done, { id: TOAST_ID + '-machines' });
     }
     if (!ok) {
       pendingRef.current = null;
@@ -315,6 +348,26 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
               </span>
             </Tooltip>
             <DropdownMenuSeparator />
+            <Tooltip content={t('fleet.remoteHint')}>
+              <span>
+                <DropdownMenuItem
+                  disabled={fleet.busy}
+                  onSelect={() =>
+                    beginStop(
+                      workingIds,
+                      fleet.status?.activeChats ?? null,
+                      allScope,
+                      t('fleet.reasonRemote'),
+                      false,
+                      true,
+                    )
+                  }
+                >
+                  <Laptop aria-hidden className="size-4" />
+                  {t('fleet.remoteMachines')}
+                </DropdownMenuItem>
+              </span>
+            </Tooltip>
             <DropdownMenuItem onSelect={() => setDialogOpen(true)}>
               <Settings aria-hidden className="size-4" />
               {t('fleet.moreOptions')}
@@ -486,6 +539,8 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                         {t('fleet.history.ago', {
                           ago: formatDuration(stoppedAgo(record.at, now)),
                         })}
+                        {record.cloudCost != null &&
+                          ` · ${t('fleet.history.saved', { cost: formatCostUsd(record.cloudCost) })}`}
                       </span>
                     </li>
                   ))}

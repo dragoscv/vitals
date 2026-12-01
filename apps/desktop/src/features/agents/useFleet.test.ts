@@ -20,12 +20,13 @@ beforeEach(() => {
 
 describe('the fleet-stop Tauri bridge', () => {
   it('carries the cloud flag into the command, and defaults it to false', async () => {
-    await tauriFleetSource.stop({ scope: 'all', includeCloud: true });
+    await tauriFleetSource.stop({ scope: 'all', includeCloud: true, includeRemote: true });
     expect(invoke).toHaveBeenCalledWith('fleet_stop', {
       scope: 'all',
       target: null,
       reason: '',
       includeCloud: true,
+      includeRemote: true,
     });
 
     invoke.mockClear();
@@ -35,6 +36,9 @@ describe('the fleet-stop Tauri bridge', () => {
       target: 'vitals',
       reason: 'why',
       includeCloud: false,
+      // Separate consents: the cloud and the other machines are asked for one
+      // at a time, and both default to off.
+      includeRemote: false,
     });
   });
 

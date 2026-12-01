@@ -28,6 +28,15 @@ export interface CloudCost {
   readonly maxUsdPerHour: number;
 }
 
+/** What happened on one other machine a stop was sent to. */
+export interface MachineOutcome {
+  readonly label: string;
+  readonly host: string;
+  readonly ok: boolean;
+  /** Why it failed, in ssh's own words, when it did. */
+  readonly why: string | null;
+}
+
 /** The answer to `fleet_stop`: whether the fleet latch is now armed. */
 export interface FleetStopResult {
   readonly armed: boolean;
@@ -38,6 +47,8 @@ export interface FleetStopResult {
   readonly cloudStopped: number;
   /** What those suspended workspaces were costing, or null when none was suspended. */
   readonly cloudCost: CloudCost | null;
+  /** One entry per other machine, empty when the caller did not ask for them. */
+  readonly machines: readonly MachineOutcome[];
 }
 
 /** The answer to `fleet_stop_status`: the armed latch and what it is holding. */
@@ -73,6 +84,12 @@ export interface FleetStopRecord {
   readonly activeBefore: number | null;
   /** Absent in a row an older build wrote, which was written after its broadcast and is finished. */
   readonly state?: FleetStopState;
+  /**
+   * What the cloud workspaces this stop suspended were costing per hour, or
+   * absent when it suspended none. A range while the machine type is unknown,
+   * which is why the row says "at list prices".
+   */
+  readonly cloudCost?: CloudCost | null;
 }
 
 /**
@@ -97,6 +114,8 @@ export interface FleetStopRequest {
   readonly reason?: string;
   /** Also suspend the cloud build workspaces that are still billing (default false). */
   readonly includeCloud?: boolean;
+  /** Also send the stop to the other machines the owner has configured (default false). */
+  readonly includeRemote?: boolean;
 }
 
 /** A scope and target once chosen, before it becomes a request. */

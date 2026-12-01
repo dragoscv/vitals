@@ -33,8 +33,9 @@ vi.mock('@tauri-apps/api/core', () => ({
  * scraped out of the DOM - the same way `ExportButton.test.tsx` does it.
  */
 const toastSuccess = vi.hoisted(() => vi.fn());
+const toastWarning = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({
-  toast: { success: toastSuccess, error: vi.fn(), loading: vi.fn() },
+  toast: { success: toastSuccess, warning: toastWarning, error: vi.fn(), loading: vi.fn() },
 }));
 
 beforeAll(async () => {
@@ -103,6 +104,7 @@ function sourceOf(
         scope: 'all',
         cloudStopped: 0,
         cloudCost: null,
+        machines: [],
       });
     },
     clear: () => Promise.resolve(true),
@@ -266,6 +268,32 @@ describe('the fleet-stop control', () => {
     expect(row.textContent).not.toContain('stopped');
   });
 
+  it('says what a stop is no longer paying, on the row itself', async () => {
+    // The toast is a moment; the row is the record. What the stop saved has to
+    // survive the toast, and it is a range while the workspace machine type is
+    // not reported.
+    const withCost: readonly FleetStopRecord[] = [
+      {
+        at: new Date(NOW - 8_000).toISOString(),
+        kind: 'stop',
+        scope: 'all',
+        target: null,
+        reason: 'stopped with the cloud',
+        reached: 4,
+        activeBefore: 6,
+        state: 'sent',
+        cloudCost: { minUsdPerHour: 1.554, maxUsdPerHour: 5.2762 },
+      },
+    ];
+    renderButton(sourceOf(CHATS, withCost));
+    const dialog = await openModal();
+
+    const section = within(dialog).getByRole('region', { name: 'Recent stops' });
+    const row = within(section).getAllByRole('listitem')[0]!;
+    expect(row.textContent).toContain('no longer paying $1.55–$5.28 per hour');
+    expect(row.textContent).toContain('4 of 6 stopped');
+  });
+
   it('says the message never went rather than that the fleet stopped', async () => {
     // The latch is armed before the broadcast, so a stop whose message could
     // not be delivered still took effect through the hooks. The row has to say
@@ -303,6 +331,7 @@ describe('the fleet-stop control', () => {
           reached: 1,
           scope: 'all',
           cloudStopped: 2,
+          machines: [],
           // The CLI does not report a workspace's machine type, so the app
           // bounds the saving with the cheapest and the dearest type in use
           // rather than inventing a single figure.
@@ -337,6 +366,7 @@ describe('the fleet-stop control', () => {
           scope: 'all',
           cloudStopped: 1,
           cloudCost: null,
+          machines: [],
         }),
     };
     renderButton(source);
@@ -375,5 +405,60 @@ describe('the fleet-stop control', () => {
     renderButton(idle);
     await screen.findByRole('button', { name: 'Stop the fleet' });
     expect(screen.queryByText(/build lane\(s\) held/)).toBeNull();
+  });
+
+  it('asks for the other machines too, and only from that item', async () => {
+    const requests: FleetStopRequest[] = [];
+    renderButton(sourceOf(CHATS, HISTORY, (r) => requests.push(r)));
+
+    const trigger = await screen.findByRole('button', { name: 'More stop options' });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Also stop my other machines/ }));
+
+    await waitFor(() => {
+      expect(requests.length).toBe(1);
+    });
+    expect(requests[0]?.includeRemote).toBe(true);
+    // The cloud and the remote machines are separate consents: asking for one
+    // must not ask for the other.
+    expect(requests[0]?.includeCloud).toBe(false);
+  });
+
+  it('names the machine it could not reach instead of reporting a clean stop', async () => {
+    toastWarning.mockClear();
+    const source: FleetSource = {
+      ...sourceOf(CHATS, HISTORY),
+      stop: () =>
+        Promise.resolve({
+          armed: true,
+          messageId: 'm1',
+          reached: 2,
+          scope: 'all',
+          cloudStopped: 0,
+          cloudCost: null,
+          machines: [
+            { label: 'Vivobook', host: 'vivobook', ok: true, why: null },
+            {
+              label: 'Desk',
+              host: 'desk',
+              ok: false,
+              why: 'Permission denied (publickey).',
+            },
+          ],
+        }),
+    };
+    renderButton(source);
+    const trigger = await screen.findByRole('button', { name: 'More stop options' });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Also stop my other machines/ }));
+
+    await waitFor(() => {
+      expect(toastWarning).toHaveBeenCalledWith(
+        '1 of 2 other machine(s) stopped · could not reach: Desk',
+        expect.anything(),
+      );
+    });
   });
 });

@@ -377,6 +377,9 @@ const en = {
     more: 'More stop options',
     menuLabel: 'Stop…',
     moreOptions: 'Choose agents…',
+    remoteMachines: 'Also stop my other machines',
+    remoteHint:
+      'Sends the same stop over ssh to every machine listed in remote-machines.json. Nothing is contacted while that file is absent, and a machine without the same hooks reports that it could not be armed.',
     cloudJobs: 'Also stop cloud jobs',
     cloudJobsHint: 'Also end the work queued in the cloud, not only on this machine.',
     cloudJobsNeedsAccount: 'Needs the Codwen account',
@@ -390,6 +393,7 @@ const en = {
     reason: 'Stopped from the Vitals AI page',
     reasonResume: 'Resumed from the Vitals AI page',
     reasonCloud: 'Stopped from the Vitals AI page, cloud jobs included',
+    reasonRemote: 'Stopped from the Vitals AI page, other machines included',
     dialog: {
       title: 'Stop selected agents',
       body: 'Choose the agents to stop, by environment or by repository. Every stopped agent is told to finish the step in flight and start nothing new.',
@@ -414,6 +418,9 @@ const en = {
       resumed: 'Fleet resumed — agents may start work again.',
       cloud: '{{n}} cloud workspace(s) suspended — they no longer bill.',
       cloudCost: '{{n}} cloud workspace(s) suspended — {{cost}} per hour at list prices.',
+      machines: '{{reached}} of {{total}} other machine(s) told to stop.',
+      machinesFailed:
+        '{{reached}} of {{total}} other machine(s) stopped · could not reach: {{names}}',
     },
     history: {
       title: 'Recent stops',
@@ -426,6 +433,7 @@ const en = {
       sending: 'Sending…',
       failed: 'Message not delivered',
       ago: '{{ago}} ago',
+      saved: 'no longer paying {{cost}} per hour',
       empty: 'Nothing has been stopped yet.',
     },
   },
@@ -866,6 +874,9 @@ const ro = {
     more: 'Mai multe opțiuni de oprire',
     menuLabel: 'Oprește…',
     moreOptions: 'Alege agenții…',
+    remoteMachines: 'Oprește și celelalte mașini ale mele',
+    remoteHint:
+      'Trimite aceeași oprire prin ssh fiecărei mașini din remote-machines.json. Cât timp fișierul lipsește nu se contactează nimic, iar o mașină fără aceleași hook-uri raportează că nu a putut fi armată.',
     cloudJobs: 'Oprește și joburile din cloud',
     cloudJobsHint: 'Încheie și lucrul pus în coadă în cloud, nu doar pe acest calculator.',
     cloudJobsNeedsAccount: 'Necesită contul Codwen',
@@ -879,6 +890,7 @@ const ro = {
     reason: 'Oprit din pagina de agenți AI din Vitals',
     reasonResume: 'Reluat din pagina de agenți AI din Vitals',
     reasonCloud: 'Oprit din pagina de agenți AI din Vitals, inclusiv joburile din cloud',
+    reasonRemote: 'Oprit din pagina de agenți AI din Vitals, inclusiv alte mașini',
     dialog: {
       title: 'Oprește agenții selectați',
       body: 'Alege agenții de oprit, după mediu sau după repository. Fiecare agent oprit e instruit să termine pasul în curs și să nu înceapă nimic nou.',
@@ -903,6 +915,9 @@ const ro = {
       resumed: 'Flota a fost reluată — agenții pot începe din nou lucrul.',
       cloud: '{{n}} workspace(uri) din cloud suspendate — nu mai consumă bani.',
       cloudCost: '{{n}} workspace(uri) din cloud suspendate — {{cost}} pe oră la preț de listă.',
+      machines: '{{reached}} din {{total}} alte mașini au primit oprirea.',
+      machinesFailed:
+        '{{reached}} din {{total}} alte mașini oprite · nu au putut fi contactate: {{names}}',
     },
     history: {
       title: 'Opriri recente',
@@ -915,6 +930,7 @@ const ro = {
       sending: 'Se trimite…',
       failed: 'Mesajul nu a fost livrat',
       ago: 'acum {{ago}}',
+      saved: 'nu mai plătește {{cost}} pe oră',
       empty: 'Nu a fost oprit încă nimic.',
     },
   },
