@@ -9,6 +9,14 @@ repository.workspace = true
 authors.workspace = true
 description = "Vitals elevated helper service: ETW tracing and privileged operations."
 
+# The library is the part another crate can link: the command-pipe contract,
+# its framing and validation, and the pipe client. The binary is the service
+# host. Nothing privileged lives in the library, so linking it cannot pull a
+# device write into an unprivileged process.
+[lib]
+name = "vitals_helper"
+path = "src/lib.rs"
+
 [[bin]]
 name = "vitals-helper"
 path = "src/main.rs"
@@ -26,6 +34,16 @@ tracing-subscriber = { workspace = true }
 [target.'cfg(windows)'.dependencies]
 vitals-win = { workspace = true }
 windows-service = "0.8.1"
+# The command pipe. `interprocess` rather than raw `CreateNamedPipeW`, for the
+# same reasons the attach pipe chose it (see the root `Cargo.toml`): one API
+# over the Windows named-pipe and the Unix-socket transport, and a named-pipe
+# DACL from an SDDL string. The server is Windows-only anyway, but the pure
+# frame and validation layers must build everywhere, so this is target-scoped.
+interprocess = { workspace = true }
+# `SecurityDescriptor::deserialize` takes a NUL-terminated wide string, so the
+# SDDL is converted through the same crate `vitals-ipc` uses; already in the
+# graph, nothing new is downloaded.
+widestring = "1.2.1"
 
 [lints]
 workspace = true

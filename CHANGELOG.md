@@ -9,6 +9,17 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Fan control gained its foundation without gaining a way to do harm. The
+  privileged helper is no longer a stub: it runs a service entry point, a
+  named pipe, a frame codec with a hard size limit, a protocol that validates
+  before anything is acted on, and a client the app can call. Beside it sits a
+  planner that knows what a fan write _would_ be for the Super-IO families
+  whose encoding is actually known, refuses rather than guesses anywhere else,
+  and can put back the value it found. Nothing writes to a fan yet, on
+  purpose: a wrong register here is not a crash but a fan that stops turning,
+  so the plan is complete and tested while the act stays unbuilt until it can
+  be validated on the board it would run on.
+
 - Fans can be driven by readings from outside the machine. A room thermometer
   reaching Vitals over the network is listed with its age and its source, and a
   reading that has stopped — or a value that was never there — is treated as
