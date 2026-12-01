@@ -79,6 +79,43 @@ export interface MqttSettings {
   readonly url: string;
   /** Empty means the broker is contacted without a username. */
   readonly username: string;
+  /**
+   * The readings to take *from* the broker, which is its own direction and
+   * its own switch. Kept beside the publishing settings because it is the same
+   * broker, not because it is the same job: reading may be on while publishing
+   * is off, and the other way round.
+   */
+  readonly reads: MqttReadsSettings;
+}
+
+/** The units a reading may declare, matching `vitals_mqtt::subscribe::UNITS`. */
+export type ReadingUnit = 'celsius' | 'percent' | 'rpm' | 'ppm';
+
+/** The units in one place, so a select and a validator cannot drift apart. */
+export const readingUnits: readonly ReadingUnit[] = ['celsius', 'percent', 'rpm', 'ppm'];
+
+/**
+ * One reading to take from the broker.
+ *
+ * The wire type of `vitals_mqtt::SensorSubscription`, in camelCase like the
+ * rest of the contract. `path` is a dot path into a JSON payload and an empty
+ * one means the whole payload is the number, which is what a plain-text sensor
+ * publishes.
+ */
+export interface MqttReadingSubscription {
+  readonly id: string;
+  readonly name: string;
+  readonly topic: string;
+  readonly path: string;
+  readonly unit: ReadingUnit;
+  /** Multiplier for devices publishing tenths or milli-units; `null` is 1. */
+  readonly scale: number | null;
+}
+
+export interface MqttReadsSettings {
+  /** The user's switch for reading. Off by default. */
+  readonly enabled: boolean;
+  readonly sensors: readonly MqttReadingSubscription[];
 }
 
 export interface AppSettings {
@@ -225,7 +262,7 @@ export const defaultSettings: AppSettings = {
   driveCleanupSchedules: {},
   // Off, with no address: publishing readings to a broker is something the
   // user asks for, and an empty address is the honest "not set up yet".
-  mqtt: { enabled: false, url: '', username: '' },
+  mqtt: { enabled: false, url: '', username: '', reads: { enabled: false, sensors: [] } },
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -309,6 +346,51 @@ function parseMqtt(value: unknown): MqttSettings {
     url: typeof entry['url'] === 'string' ? entry['url'] : defaultSettings.mqtt.url,
     username:
       typeof entry['username'] === 'string' ? entry['username'] : defaultSettings.mqtt.username,
+    reads: parseMqttReads(entry['reads']),
+  };
+}
+
+/**
+ * Keeps only well-formed reading subscriptions.
+ *
+ * A row is dropped rather than repaired when a field is missing or has the
+ * wrong shape: a half-understood subscription would either subscribe to the
+ * wrong topic or refuse to start the whole reader, and both are worse than one
+ * row that the user can see is gone. The switch itself is only honoured as
+ * `true`.
+ */
+function parseMqttReads(value: unknown): MqttReadsSettings {
+  if (typeof value !== 'object' || value === null) return { enabled: false, sensors: [] };
+  const entry = value as Record<string, unknown>;
+  const sensors = Array.isArray(entry['sensors'])
+    ? entry['sensors'].flatMap((row) => {
+        const sensor = parseMqttReading(row);
+        return sensor === null ? [] : [sensor];
+      })
+    : [];
+  return { enabled: entry['enabled'] === true, sensors };
+}
+
+function parseMqttReading(value: unknown): MqttReadingSubscription | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const entry = value as Record<string, unknown>;
+  const unit = entry['unit'];
+  if (!readingUnits.includes(unit as ReadingUnit)) return null;
+  const text = (key: string): string | null =>
+    typeof entry[key] === 'string' && entry[key].trim() !== '' ? entry[key] : null;
+  const id = text('id');
+  const topic = text('topic');
+  if (id === null || topic === null) return null;
+  const scale = entry['scale'];
+  return {
+    id,
+    name: text('name') ?? id,
+    topic,
+    // An absent key means "read the whole payload", which is a valid choice
+    // and the reason this one is allowed to be empty.
+    path: typeof entry['path'] === 'string' ? entry['path'] : '',
+    unit: unit as ReadingUnit,
+    scale: typeof scale === 'number' && Number.isFinite(scale) && scale !== 0 ? scale : null,
   };
 }
 

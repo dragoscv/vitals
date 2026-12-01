@@ -43,6 +43,28 @@ const en = {
     },
   },
 
+  mqtt: {
+    title: 'Readings from a broker',
+    needBroker:
+      'Set a broker address in Settings first. A room sensor publishes to the same broker this machine can publish to.',
+    enable: 'Read other devices’ readings',
+    empty: 'No reading is configured yet.',
+    name: 'Name',
+    topic: 'Topic',
+    path: 'JSON key',
+    pathHint:
+      'The JSON key inside the message, e.g. temperature or env.temp. Leave it empty when the message is just a number.',
+    add: 'Add',
+    remove: 'Remove',
+    error: 'Could not read from the broker: {{reason}}',
+    problem: {
+      name: 'Give the reading a name.',
+      topic: 'Give it a topic to subscribe to.',
+      filter: 'A topic filter may use + for one level and # only at the end.',
+      duplicate: 'Another reading already has this name.',
+    },
+  },
+
   scenarios: {
     title: 'Scenarios',
     empty: 'No scenarios yet.',
@@ -123,6 +145,28 @@ const ro = {
       rpm: 'RPM',
       ppm: 'ppm',
       unknown: '',
+    },
+  },
+
+  mqtt: {
+    title: 'Citiri de la un broker',
+    needBroker:
+      'Setează întâi o adresă de broker în Setări. Un senzor de cameră publică exact pe brokerul pe care poate publica și această mașină.',
+    enable: 'Citește citirile altor dispozitive',
+    empty: 'Nu e configurată nicio citire.',
+    name: 'Nume',
+    topic: 'Subiect',
+    path: 'Cheie JSON',
+    pathHint:
+      'Cheia din interiorul mesajului, de exemplu temperature sau env.temp. Lasă gol când mesajul este doar un număr.',
+    add: 'Adaugă',
+    remove: 'Scoate',
+    error: 'Nu s-a putut citi de la broker: {{reason}}',
+    problem: {
+      name: 'Dă un nume citirii.',
+      topic: 'Dă un subiect la care să se aboneze.',
+      filter: 'Un filtru de subiect poate folosi + pentru un nivel și # doar la sfârșit.',
+      duplicate: 'Altă citire are deja acest nume.',
     },
   },
 

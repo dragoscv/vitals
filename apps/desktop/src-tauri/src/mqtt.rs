@@ -18,7 +18,8 @@
 
 use parking_lot::Mutex;
 use serde::Serialize;
-use vitals_mqtt::MqttConfig;
+use tauri::Emitter as _;
+use vitals_mqtt::{MqttConfig, ReadsConfig, SensorSubscription, Subscriber};
 use vitals_server::mqtt::MqttHandle;
 
 use crate::commands::CommandError;
@@ -295,4 +296,181 @@ fn refuse(state: &tauri::State<'_, Mqtt>, message: String) -> CommandError {
     // `Refused`, not `Internal`: a bad address is the user's to fix, and the
     // UI must not offer "retry as administrator" for it.
     CommandError::Refused { message }
+}
+
+// ── Reading other devices' readings back ───────────────────────────────
+//
+// The other direction, and its own switch: the same broker this machine
+// publishes to is also where a room sensor publishes, and what arrives is
+// handed to the webview as an event. Nothing here writes to hardware; the
+// app's scenario engine decides what a reading may do, and it can only apply
+// a fan profile the user has already accepted.
+
+/// The event one reading is delivered on.
+///
+/// A name, not a channel per sensor: the frontend publishes into the same
+/// registry it uses for every other external source, so a new transport does
+/// not mean a new shape in the UI.
+pub const READING_EVENT: &str = "mqtt-reading";
+
+/// The running reader and the task that forwards its readings.
+///
+/// Managed by Tauri. Both are dropped — and the connection with them — when
+/// the app exits, so a forgotten `stop_mqtt_reads` cannot leave a socket open.
+#[derive(Debug, Default)]
+pub struct MqttReads {
+    subscriber: Mutex<Option<Subscriber>>,
+    pump: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// The last refusal, so the panel can explain a start that failed before
+    /// it was opened.
+    error: Mutex<Option<String>>,
+}
+
+impl MqttReads {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn running(&self) -> bool {
+        self.subscriber.lock().is_some()
+    }
+
+    /// Stops the reader and its pump. Idempotent.
+    fn stop(&self) {
+        if let Some(subscriber) = self.subscriber.lock().take() {
+            subscriber.shutdown();
+        }
+        if let Some(pump) = self.pump.lock().take() {
+            pump.abort();
+        }
+    }
+}
+
+/// What the Automations panel shows about reading.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MqttReadsStatus {
+    /// Whether the reader is up. Not whether the broker is *reachable*: the
+    /// client connects asynchronously and retries.
+    pub running: bool,
+    /// The last refused start, if any.
+    pub error: Option<String>,
+    /// How many subscriptions the running reader watches.
+    pub sensors: usize,
+}
+
+fn reads_status(state: &MqttReads, sensors: usize) -> MqttReadsStatus {
+    MqttReadsStatus {
+        running: state.running(),
+        error: state.error.lock().clone(),
+        sensors,
+    }
+}
+
+/// Reports whether the reader is running and why the last start was refused.
+#[tauri::command]
+pub async fn get_mqtt_reads_status(
+    state: tauri::State<'_, MqttReads>,
+) -> CommandResult<MqttReadsStatus> {
+    Ok(reads_status(&state, 0))
+}
+
+/// Starts reading the named subscriptions from `url`, or restarts on a
+/// changed list.
+///
+/// Any existing reader is stopped first: the subscription set is what the
+/// reader watches, so "start" with a new list is also how an edit takes
+/// effect, and a second connection on the same broker would only fight the
+/// first.
+///
+/// # Errors
+/// [`CommandError::Refused`] when a subscription cannot be used — the message
+/// names the row, because "invalid" without which one is a report nobody can
+/// act on — and when there is nothing to read. [`CommandError::Internal`]
+/// when the secret store cannot be read.
+#[tauri::command]
+pub async fn start_mqtt_reads(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, MqttReads>,
+    url: String,
+    username: Option<String>,
+    sensors: Vec<SensorSubscription>,
+) -> CommandResult<MqttReadsStatus> {
+    state.stop();
+
+    // The webview never sends the password, exactly as for publishing: it is
+    // read here so a secret cannot reach the settings file by construction.
+    let password = tauri::async_runtime::spawn_blocking(password_read)
+        .await
+        .map_err(|error| CommandError::Internal {
+            message: error.to_string(),
+        })?
+        .map_err(|message| CommandError::Internal { message })?;
+
+    let problems = vitals_mqtt::problems(&sensors);
+    if !problems.is_empty() {
+        let message = problems
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; ");
+        *state.error.lock() = Some(message.clone());
+        return Err(CommandError::Refused { message });
+    }
+
+    let host = crate::host_name();
+    let count = sensors.len();
+    let mut config = MqttConfig {
+        enabled: false,
+        url,
+        username: username.filter(|name| !name.is_empty()),
+        password,
+        reads: ReadsConfig {
+            enabled: true,
+            sensors,
+        },
+        ..MqttConfig::default()
+    };
+    config.prepare(&host);
+    if !config.reads_active() {
+        let message =
+            "there is nothing to read: give a broker address and one usable sensor".to_owned();
+        *state.error.lock() = Some(message.clone());
+        return Err(CommandError::Refused { message });
+    }
+
+    let (sink, mut received) = tokio::sync::mpsc::channel(64);
+    match Subscriber::spawn(&config, sink) {
+        Ok(subscriber) => {
+            *state.subscriber.lock() = Some(subscriber);
+            *state.error.lock() = None;
+            // One task that forwards whatever the reader delivers. It ends by
+            // itself when the reader is dropped, which is what makes `stop`
+            // also stop the forwarding.
+            let handle = tauri::async_runtime::spawn(async move {
+                while let Some(reading) = received.recv().await {
+                    // A webview that has gone is not an error worth stopping
+                    // for: the next reading will find it or not.
+                    let _ = app.emit(READING_EVENT, &reading);
+                }
+            });
+            *state.pump.lock() = Some(handle);
+            tracing::info!(sensors = count, "MQTT reading started");
+        }
+        Err(error) => {
+            let message = error.to_string();
+            *state.error.lock() = Some(message.clone());
+            return Err(CommandError::Refused { message });
+        }
+    }
+    Ok(reads_status(&state, count))
+}
+
+/// Stops reading. Idempotent.
+#[tauri::command]
+pub async fn stop_mqtt_reads(state: tauri::State<'_, MqttReads>) -> CommandResult<MqttReadsStatus> {
+    state.stop();
+    *state.error.lock() = None;
+    Ok(reads_status(&state, 0))
 }

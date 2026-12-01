@@ -24,6 +24,19 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   disabled and says why. The Thermals page also reports, from what it has
   measured, whether more fan speed was buying any temperature at all.
 
+- Vitals can read a room sensor back from an MQTT broker — the same broker it
+  may already publish to — so the readings those fans are driven by no longer
+  need another copy of Vitals on the network. It is its own switch, off by
+  default and independent of publishing, and each reading is named with the
+  topic it comes from and the unit it carries; a reading whose unit cannot be
+  interpreted is refused rather than guessed at. A message that carries no
+  number — a status word, a key that is not there, `NaN` — produces nothing at
+  all rather than a zero, so a sensor that has stopped is never mistaken for a
+  room at 0 °C. It subscribes again on every reconnect, since a broker forgets
+  the subscriptions when the link drops, and it uses its own client id so it
+  can never evict the publisher Home Assistant is watching. A message read here
+  can only ever lead to a fan profile you have already accepted.
+
 - The iPhone widget can be aimed at a machine and led by a reading of its own.
   App Store review rejected 1.3.0 under guideline 4.4 — "there are insufficient
   features or functionality in your widgets" — and the widget was one fixed view

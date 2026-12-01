@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::subscribe::SensorSubscription;
+
 use crate::topics::node_slug;
 
 /// The scheme a broker URL names.
@@ -187,6 +189,35 @@ pub struct MqttConfig {
     pub node: String,
     /// Seconds between publishes.
     pub interval_secs: u64,
+    /// Reading other devices' readings back from the same broker. Its own
+    /// switch, in its own direction: a user may want to read a room sensor
+    /// without publishing this machine, or the other way round.
+    pub reads: ReadsConfig,
+}
+
+/// What Vitals listens for on the broker.
+///
+/// Off by default, like everything else that opens a socket. `enabled` is a
+/// second switch on purpose: a list of subscriptions left in the settings file
+/// must not start a connection on its own, because a subscription is a
+/// standing instruction to read from someone else's device.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ReadsConfig {
+    /// The user's switch for reading. Nothing connects while this is false.
+    pub enabled: bool,
+    /// The topics to read, each with the unit it carries.
+    pub sensors: Vec<SensorSubscription>,
+}
+
+impl ReadsConfig {
+    /// Whether a connection for reading is worth opening: the switch on, a
+    /// broker to talk to, and at least one usable subscription. Any of the
+    /// three missing means the connection would be opened for nothing.
+    #[must_use]
+    pub fn is_active(&self, broker_url: &str) -> bool {
+        self.enabled && !broker_url.trim().is_empty() && crate::subscribe::usable(&self.sensors)
+    }
 }
 
 impl Default for MqttConfig {
@@ -200,6 +231,7 @@ impl Default for MqttConfig {
             topic_prefix: "vitals".to_owned(),
             node: String::new(),
             interval_secs: DEFAULT_INTERVAL_SECS,
+            reads: ReadsConfig::default(),
         }
     }
 }
@@ -251,6 +283,12 @@ impl MqttConfig {
             self.interval_secs
                 .clamp(MIN_INTERVAL_SECS, MAX_INTERVAL_SECS),
         )
+    }
+
+    /// Whether anything should connect to read other devices' readings.
+    #[must_use]
+    pub fn reads_active(&self) -> bool {
+        self.reads.is_active(&self.url)
     }
 
     /// A one-line description safe to log: the address and the node, never
@@ -400,5 +438,63 @@ mod tests {
         assert_eq!(config.discovery_prefix, "homeassistant");
         assert_eq!(config.topic_prefix, "vitals");
         assert_eq!(config.interval_secs, DEFAULT_INTERVAL_SECS);
+        // Reading is the newest field of all, and a file written before it
+        // existed must come back with reading switched OFF rather than with a
+        // connection to a broker the user only ever published to.
+        assert!(!config.reads.enabled);
+        assert!(config.reads.sensors.is_empty());
+        assert!(!config.reads_active());
+    }
+
+    #[test]
+    fn reading_needs_the_switch_a_broker_and_a_usable_subscription() {
+        let room = |topic: &str| crate::subscribe::SensorSubscription {
+            id: "room".to_owned(),
+            topic: topic.to_owned(),
+            unit: "celsius".to_owned(),
+            ..crate::subscribe::SensorSubscription::default()
+        };
+        let with = |enabled: bool, url: &str, sensors: Vec<_>| {
+            let mut config = MqttConfig {
+                url: url.to_owned(),
+                ..MqttConfig::default()
+            };
+            config.reads.enabled = enabled;
+            config.reads.sensors = sensors;
+            config
+        };
+
+        assert!(with(true, "mqtt://broker.local", vec![room("room/temp")]).reads_active());
+        // The switch alone is a half-finished form, not an instruction to guess.
+        assert!(!with(true, "", vec![room("room/temp")]).reads_active());
+        assert!(!with(false, "mqtt://broker.local", vec![room("room/temp")]).reads_active());
+        // A subscription with a unit nothing can interpret would connect and
+        // then deliver nothing, which looks exactly like a dead device.
+        let mut bananas = room("room/temp");
+        bananas.unit = "bananas".to_owned();
+        assert!(!with(true, "mqtt://broker.local", vec![bananas]).reads_active());
+        assert!(!with(true, "mqtt://broker.local", vec![]).reads_active());
+    }
+
+    #[test]
+    fn publishing_and_reading_are_independent_switches() {
+        // The point of two switches: a machine may be read from without being
+        // published, and published without listening to anything.
+        let reading_only = MqttConfig {
+            enabled: false,
+            url: "mqtt://broker.local".to_owned(),
+            reads: ReadsConfig {
+                enabled: true,
+                sensors: vec![crate::subscribe::SensorSubscription {
+                    id: "room".to_owned(),
+                    topic: "room/temp".to_owned(),
+                    unit: "celsius".to_owned(),
+                    ..crate::subscribe::SensorSubscription::default()
+                }],
+            },
+            ..MqttConfig::default()
+        };
+        assert!(!reading_only.is_active());
+        assert!(reading_only.reads_active());
     }
 }

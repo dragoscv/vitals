@@ -156,6 +156,10 @@ pub fn run() {
         .manage(state::AppState::new())
         .manage(server::LanServer::new())
         .manage(mqtt::Mqtt::new())
+        // Reading is its own state: its own switch, its own connection, and
+        // its own lifetime, so turning publishing off cannot stop the room
+        // sensor from being read.
+        .manage(mqtt::MqttReads::new())
         .manage(alerts::Alerts::new())
         .manage(std::sync::Arc::new(channels::Channels::new()))
         .manage(agents::Agents::new())
@@ -434,6 +438,9 @@ fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         mqtt::start_mqtt,
         mqtt::stop_mqtt,
         mqtt::set_mqtt_password,
+        mqtt::get_mqtt_reads_status,
+        mqtt::start_mqtt_reads,
+        mqtt::stop_mqtt_reads,
         users::get_users,
         commands::get_alerts,
         commands::set_alert_prefs,

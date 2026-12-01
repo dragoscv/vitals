@@ -10,9 +10,15 @@
 //! - [`feed`] turns one machine sample into the readings that are published.
 //! - [`publisher`] is the only part that opens a socket, and it consumes the
 //!   other four.
+//! - [`subscribe`] is the opposite direction: readings that **other** devices
+//!   publish, read back so they can drive a fan rule.
 //!
-//! Read-only by design: no `switch`, `button` or `number` entity is ever
-//! announced, so Home Assistant can watch this machine and never act on it.
+//! Read-only by design **towards Home Assistant**: no `switch`, `button` or
+//! `number` entity is ever announced, so nothing on the other end can act on
+//! this machine. The other direction — Vitals reading a room sensor somebody
+//! else publishes — is off by default, named per topic, and cannot reach
+//! hardware on its own: a reading may only ever lead to a fan profile the user
+//! has already accepted. See [`subscribe`].
 //!
 //! # Testing against a broker
 //!
@@ -38,10 +44,16 @@ pub mod discovery;
 pub mod feed;
 pub mod policy;
 pub mod publisher;
+pub mod subscribe;
 pub mod topics;
 
-pub use config::{BrokerUrl, ConfigError, MqttConfig, Scheme, parse_broker_url};
+pub use config::{BrokerUrl, ConfigError, MqttConfig, ReadsConfig, Scheme, parse_broker_url};
 pub use discovery::{DeviceInfo, EntitySpec, discovery_payload};
 pub use feed::{Reading, readings};
 pub use publisher::{PublishError, Publisher};
+pub use subscribe::{
+    SensorSubscription, SubscribeError, Subscriber, SubscriptionProblem, SubscriptionReading,
+    UNITS, extract, filters_for, matches, problems, read_client_id, read_message, usable,
+    valid_filter,
+};
 pub use topics::{Component, object_id};

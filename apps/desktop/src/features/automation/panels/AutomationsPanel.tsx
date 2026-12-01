@@ -22,11 +22,24 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useTranslation } from 'react-i18next';
 
 import type { SystemMetrics } from '@vitals/protocol';
-import { Badge, Button, EmptyState, Input, Select, formatCount } from '@vitals/ui';
+import { Badge, Button, Checkbox, EmptyState, Input, Select, formatCount } from '@vitals/ui';
 
 import { fanLabelFor, type FanLabelMap } from '../../performance/fanLabels';
 import { acceptanceCovers, type Acceptance, type FanProfile } from '../../performance/fanProfile';
 import { useFanProfiles } from '../../performance/useFanProfiles';
+import { useSettings } from '../../../settings/store';
+import {
+  type DraftProblem,
+  draftProblems,
+  emptyDraft,
+  toSubscription,
+  type ReadingDraft,
+} from '../../../settings/mqtt/reads';
+import {
+  type MqttReadingSubscription,
+  type ReadingUnit,
+  readingUnits,
+} from '../../../settings/schema';
 import {
   DEFAULT_MAX_AGE_MS,
   ageMs,
@@ -48,6 +61,7 @@ import {
   subscribeExternalRegistry,
   useExternalSensors,
 } from '../useExternalSensors';
+import { useMqttReadings } from '../useMqttReadings';
 
 /** The sensor this machine measures itself, offered beside the external ones. */
 const SELF_CPU = 'cpu';
@@ -138,8 +152,52 @@ export function AutomationsPanel({
   const { profiles, acceptances } = useFanProfiles();
   const registry = useSyncExternalStore(subscribeExternalRegistry, getExternalRegistry);
 
+  // Reading other devices' readings is kept in step with the settings by the
+  // hook, so the panel only ever writes the settings and reports a refusal.
+  const mqtt = useSettings((state) => state.settings.mqtt);
+  const patch = useSettings((state) => state.patch);
+  const readsError = useMqttReadings().error;
+
   const [draftSensor, setDraftSensor] = useState('');
   const [draftProfile, setDraftProfile] = useState('');
+  const [draft, setDraft] = useState<ReadingDraft>(emptyDraft);
+
+  // The settings are plain JSON the user can edit, so a saved row may be one
+  // this form would refuse. Reporting that is better than silently showing a
+  // sensor that will never report.
+  const readsEnabled = mqtt.reads.enabled;
+  const reads = mqtt.reads.sensors;
+  const draftIssues = draftProblems(draft, reads);
+
+  const setReads = useCallback(
+    (next: { enabled?: boolean; sensors?: readonly MqttReadingSubscription[] }) => {
+      patch({
+        mqtt: {
+          ...mqtt,
+          reads: {
+            enabled: next.enabled ?? mqtt.reads.enabled,
+            sensors: next.sensors ?? mqtt.reads.sensors,
+          },
+        },
+      });
+    },
+    [mqtt, patch],
+  );
+
+  const addReading = useCallback(() => {
+    if (draftProblems(draft, reads).length > 0) return;
+    setReads({ sensors: [...reads, toSubscription(draft, reads)] });
+    setDraft(emptyDraft);
+  }, [draft, reads, setReads]);
+
+  // Spread rather than `error={undefined}`: this app builds with
+  // `exactOptionalPropertyTypes`, where passing an explicit `undefined` to an
+  // optional property is an error.
+  const fieldError = useCallback(
+    (problem: DraftProblem): { error?: string } =>
+      draftIssues.includes(problem) ? { error: tr(`mqtt.problem.${problem}`) } : {},
+    [draftIssues, tr],
+  );
 
   // The readings a scenario may watch: this machine's own package temperature,
   // and every external reading that carries a temperature. A humidity is offered
@@ -182,6 +240,109 @@ export function AutomationsPanel({
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-2xs font-semibold text-[var(--color-fg-muted)]">{t('mqtt.title')}</h3>
+
+        {mqtt.url.trim() === '' ? (
+          // Nothing can be read before there is a broker, and a form that saved
+          // subscriptions into a reader that cannot start would look like a
+          // sensor that simply never reports.
+          <p className="text-2xs text-[var(--color-fg-subtle)]">{t('mqtt.needBroker')}</p>
+        ) : (
+          <>
+            <Checkbox
+              checked={readsEnabled}
+              onCheckedChange={(checked) => setReads({ enabled: checked === true })}
+              label={t('mqtt.enable')}
+            />
+
+            {reads.length === 0 ? (
+              <p className="text-2xs text-[var(--color-fg-subtle)]">{t('mqtt.empty')}</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {reads.map((sensor) => (
+                  <li key={sensor.id} className="flex items-center gap-2 text-2xs">
+                    <span className="min-w-0 flex-1 truncate text-[var(--color-fg-default)]">
+                      {sensor.name}
+                    </span>
+                    <span className="min-w-0 truncate text-[var(--color-fg-subtle)]">
+                      {sensor.path === '' ? sensor.topic : `${sensor.topic} · ${sensor.path}`}
+                    </span>
+                    <Badge tone="neutral">{tr(`sensors.unit.${sensor.unit}`)}</Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setReads({ sensors: reads.filter((row) => row.id !== sensor.id) })
+                      }
+                    >
+                      {t('mqtt.remove')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="flex flex-wrap items-end gap-2">
+              <Input
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                placeholder={t('mqtt.name')}
+                ariaLabel={t('mqtt.name')}
+                {...(draftIssues.includes('duplicate')
+                  ? fieldError('duplicate')
+                  : fieldError('name'))}
+              />
+              <Input
+                value={draft.topic}
+                onChange={(event) => setDraft({ ...draft, topic: event.target.value })}
+                placeholder={t('mqtt.topic')}
+                ariaLabel={t('mqtt.topic')}
+                {...(draftIssues.includes('filter') ? fieldError('filter') : fieldError('topic'))}
+              />
+              <Input
+                value={draft.path}
+                onChange={(event) => setDraft({ ...draft, path: event.target.value })}
+                placeholder={t('mqtt.path')}
+                ariaLabel={t('mqtt.path')}
+              />
+              <Select
+                value={draft.unit}
+                onValueChange={(value) => setDraft({ ...draft, unit: value as ReadingUnit })}
+                options={readingUnits.map((unit) => ({
+                  value: unit,
+                  label: tr(`sensors.unit.${unit}`),
+                }))}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={draftIssues.length > 0}
+                onClick={addReading}
+              >
+                {t('mqtt.add')}
+              </Button>
+            </div>
+
+            <p className="text-2xs text-[var(--color-fg-subtle)]">{t('mqtt.pathHint')}</p>
+
+            {draftIssues.length > 0 && draft.name !== '' && (
+              <p className="text-2xs text-[var(--color-danger)]" role="alert">
+                {draftIssues.map((problem) => tr(`mqtt.problem.${problem}`)).join(' ')}
+              </p>
+            )}
+
+            {readsError !== null && (
+              // The backend's words: a bad address reads the same here as on
+              // the command line, so there is one explanation to learn.
+              <p className="text-2xs text-[var(--color-danger)]" role="alert">
+                {t('mqtt.error', { reason: readsError })}
+              </p>
+            )}
+          </>
         )}
       </section>
 

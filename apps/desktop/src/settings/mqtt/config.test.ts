@@ -13,7 +13,14 @@ import { defaultSettings, parseSettings } from '../schema';
 
 describe('the MQTT settings', () => {
   it('are off, with no broker, out of the box', () => {
-    expect(defaultSettings.mqtt).toEqual({ enabled: false, url: '', username: '' });
+    expect(defaultSettings.mqtt).toEqual({
+      enabled: false,
+      url: '',
+      username: '',
+      // Reading is off as well: it is a second switch in the other direction,
+      // and a machine that publishes must not start listening by default.
+      reads: { enabled: false, sensors: [] },
+    });
     expect(parseSettings({}).mqtt).toEqual(defaultSettings.mqtt);
   });
 
@@ -22,6 +29,19 @@ describe('the MQTT settings', () => {
       enabled: true,
       url: 'mqtt://homeassistant.local:1883',
       username: 'vitals',
+      reads: {
+        enabled: true,
+        sensors: [
+          {
+            id: 'room-temp',
+            name: 'Room temperature',
+            topic: 'zigbee2mqtt/room',
+            path: 'temperature',
+            unit: 'celsius',
+            scale: null,
+          },
+        ],
+      },
     };
     const stored: unknown = JSON.parse(JSON.stringify({ ...defaultSettings, mqtt }));
     expect(parseSettings(stored).mqtt).toEqual(mqtt);
@@ -32,7 +52,12 @@ describe('the MQTT settings', () => {
     const parsed = parseSettings({
       mqtt: { enabled: 'yes', url: 'mqtt://broker.local', username: 7 },
     });
-    expect(parsed.mqtt).toEqual({ enabled: false, url: 'mqtt://broker.local', username: '' });
+    expect(parsed.mqtt).toEqual({
+      enabled: false,
+      url: 'mqtt://broker.local',
+      username: '',
+      reads: { enabled: false, sensors: [] },
+    });
   });
 
   it('drops a password left in the file, because the secret never lives there', () => {
@@ -42,7 +67,12 @@ describe('the MQTT settings', () => {
     const parsed = parseSettings({
       mqtt: { enabled: true, url: 'mqtt://broker.local', username: '', password: 's3cret' },
     });
-    expect(parsed.mqtt).toEqual({ enabled: true, url: 'mqtt://broker.local', username: '' });
+    expect(parsed.mqtt).toEqual({
+      enabled: true,
+      url: 'mqtt://broker.local',
+      username: '',
+      reads: { enabled: false, sensors: [] },
+    });
     expect(parsed.mqtt).not.toHaveProperty('password');
   });
 
