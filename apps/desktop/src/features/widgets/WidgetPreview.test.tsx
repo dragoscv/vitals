@@ -84,6 +84,25 @@ describe('what a widget shows', () => {
     expect(rootOf(roomy.container)).toContain('opacity');
   });
 
+  it('keeps every interior size in em, so the gaps move with the text', () => {
+    // The claim above — that only the base changes — holds only while every
+    // size inside the panel is an `em`. A single `px-3` added later would leave
+    // the text growing and the padding fixed, which is the regression this
+    // pins: it was a sentence in a comment before, and a comment cannot fail.
+    const { container } = show('cpu', EMPTY_WIDGET_INPUT, {});
+    const classes = container.firstElementChild?.className ?? '';
+    const spacing = classes
+      .split(/\s+/)
+      .filter((utility) => /^(gap|p|px|py|m|mx|my)-/.test(utility));
+
+    expect(spacing.length).toBeGreaterThan(0);
+    for (const utility of spacing) {
+      // An arbitrary value must carry `em`; a bare Tailwind step is `rem` and
+      // would not follow the base font size at all.
+      expect(utility).toMatch(/-\[[0-9.]+em\]$/);
+    }
+  });
+
   it('draws every reading in the panel colour when one is chosen, and not otherwise', () => {
     // The property is that the choice REACHES the picture, so it is asserted on
     // the rendered stroke rather than on the stored field: a model change that

@@ -199,6 +199,28 @@ describe('DevicesScreen', () => {
       expect(screen.getByRole('heading', { name: 'Could be unlocked' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Not possible in this build' })).toBeTruthy();
     });
+
+    it('says that reading the fans and writing to them are not the same capability', async () => {
+      await mount(snapshot({ gaps: [gap({ label: 'Fan speed (RPM)' })] }));
+
+      // The gap list can only say "this reading is missing". It cannot say
+      // that control is a separate, unbuilt capability, which is the question
+      // every fan gap raises.
+      expect(screen.getByText(/Writing to them is not built yet/)).toBeTruthy();
+    });
+
+    it('says it once, however many fan readings are missing', async () => {
+      await mount(
+        snapshot({
+          gaps: [
+            gap({ label: 'Fan speed (RPM)' }),
+            gap({ label: 'Fan duty', requirement: 'A second fan gap, for the count.' }),
+          ],
+        }),
+      );
+
+      expect(screen.getAllByText(/Writing to them is not built yet/)).toHaveLength(1);
+    });
   });
 
   describe('readings', () => {

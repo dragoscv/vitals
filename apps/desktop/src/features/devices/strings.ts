@@ -139,6 +139,8 @@ const en = {
     permanent: 'Not possible in this build',
     requirement: 'Requires',
     empty: 'Nothing is missing on this machine.',
+    fanControlNote:
+      'Reading the fans works once the sensors service is installed, and every header can be named on the Thermals page. Writing to them is not built yet, so no profile is applied.',
   },
 
   capability: {
@@ -401,6 +403,8 @@ const ro = {
     permanent: 'Imposibil în această versiune',
     requirement: 'Necesită',
     empty: 'Nu lipsește nimic pe această mașină.',
+    fanControlNote:
+      'Citirea ventilatoarelor funcționează odată ce serviciul de senzori este instalat, iar fiecare header poate primi un nume în pagina Termice. Scrierea în ele nu este încă construită, deci niciun profil nu se aplică.',
   },
 
   capability: {

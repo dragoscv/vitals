@@ -22,7 +22,7 @@
  */
 
 import { Copy, Cpu, Lock, PlugZap, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -823,23 +823,31 @@ function GapGroup({
     <section>
       <h4 className="mb-1.5 text-2xs font-semibold text-[var(--color-fg-muted)]">{heading}</h4>
       <ul className="flex flex-col gap-2.5">
-        {groups.map(([capability, items]) =>
-          items.map((gap) => (
-            <li key={gap.label} className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-medium">{gap.label}</span>
-                <Badge tone="neutral">{t(`capability.${capability}`)}</Badge>
-                <Badge tone={gap.actionable ? 'info' : 'neutral'}>
-                  {t(`reason.${gap.reason}`)}
-                </Badge>
-              </div>
-              <p className="mt-0.5 text-2xs text-[var(--color-fg-muted)]">
-                <span className="text-[var(--color-fg-subtle)]">{t('gaps.requirement')}: </span>
-                {gap.requirement}
-              </p>
-            </li>
-          )),
-        )}
+        {groups.map(([capability, items]) => (
+          <Fragment key={capability}>
+            {items.map((gap) => (
+              <li key={gap.label} className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm font-medium">{gap.label}</span>
+                  <Badge tone="neutral">{t(`capability.${capability}`)}</Badge>
+                  <Badge tone={gap.actionable ? 'info' : 'neutral'}>
+                    {t(`reason.${gap.reason}`)}
+                  </Badge>
+                </div>
+                <p className="mt-0.5 text-2xs text-[var(--color-fg-muted)]">
+                  <span className="text-[var(--color-fg-subtle)]">{t('gaps.requirement')}: </span>
+                  {gap.requirement}
+                </p>
+              </li>
+            ))}
+            {/* Reading the fans and writing to them are different
+                capabilities, and a list of missing readings cannot say so.
+                The note appears once per fan group, not once per gap. */}
+            {capability === 'fanControl' && (
+              <li className="text-2xs text-[var(--color-fg-muted)]">{t('gaps.fanControlNote')}</li>
+            )}
+          </Fragment>
+        ))}
       </ul>
     </section>
   );
