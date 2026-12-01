@@ -614,7 +614,41 @@ function checkTag() {
 // when origin/main is genuinely absent, and the row names the ref it compared.
 // A missing tag, or no way to reach main at all, is UNKNOWN, never OK: an
 // unverifiable claim is not a passing one.
-const GATE_PATHS = [/^scripts\//, /^packaging\//, /^\.github\/workflows\//];
+// The list below is EVERYTHING the gates build or read, not only the machinery
+// that drives them. Getting that wrong is not theoretical: on 2026-12-01 v1.7.0
+// pointed 26 commits behind main and this row said "26 commit(s) after v1.7.0
+// touch no gate path" - because the predicate named scripts/, packaging/ and
+// .github/workflows/ while those commits had changed `crates/`, which the Rust
+// gates compile. The tag's own Verify job then failed on `cargo clippy` and
+// `cargo test` (`error[E0432]: unresolved import crate::actions::run_script`),
+// every publish job was skipped, and no release was published. A source tree the
+// gates build is a gate path; a predicate that leaves it out reports OK on a
+// tree that cannot pass.
+const GATE_PATHS = [
+  // the machinery that runs the gates
+  /^scripts\//,
+  /^packaging\//,
+  /^\.github\/workflows\//,
+  // every source tree the gates compile
+  /^crates\//,
+  /^apps\//,
+  /^packages\//,
+  // lockfiles, manifests and configs the gates read
+  /^Cargo\.(toml|lock)$/,
+  /^package\.json$/,
+  /^pnpm-lock\.yaml$/,
+  /^pnpm-workspace\.yaml$/,
+  /^turbo\.json$/,
+  /^eslint\.config\.mjs$/,
+  /^tsconfig(\.[A-Za-z0-9-]+)?\.json$/,
+  /^rust-toolchain\.toml$/,
+  /^clippy\.toml$/,
+  /^rustfmt\.toml$/,
+  /^deny\.toml$/,
+  // the budgets the size and idle gates measure against
+  /^size-budget\.json$/,
+  /^idle-budget\.json$/,
+];
 
 function checkTagTree() {
   const label = 'tag tree (the release tag carries the fixes)';
