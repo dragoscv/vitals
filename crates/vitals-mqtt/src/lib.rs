@@ -12,6 +12,10 @@
 //!   other four.
 //! - [`subscribe`] is the opposite direction: readings that **other** devices
 //!   publish, read back so they can drive a fan rule.
+//! - [`announce`] takes one of those readings and announces it to Home
+//!   Assistant as a sensor of this machine, so the room is visible in the same
+//!   place as everything else. It announces a sensor and never a `switch`:
+//!   reading a room is not a reason to give anyone a handle on this machine.
 //!
 //! Read-only by design **towards Home Assistant**: no `switch`, `button` or
 //! `number` entity is ever announced, so nothing on the other end can act on
@@ -39,6 +43,7 @@
 //! touches this crate: mosquitto as a service container on Linux, aedes
 //! started in a step on Windows.
 
+pub mod announce;
 pub mod config;
 pub mod discovery;
 pub mod feed;
@@ -47,6 +52,7 @@ pub mod publisher;
 pub mod subscribe;
 pub mod topics;
 
+pub use announce::{Announcement, UnitMapping, announce, entity_slug, unit_mapping};
 pub use config::{BrokerUrl, ConfigError, MqttConfig, ReadsConfig, Scheme, parse_broker_url};
 pub use discovery::{DeviceInfo, EntitySpec, discovery_payload};
 pub use feed::{Reading, readings};

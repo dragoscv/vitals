@@ -62,6 +62,15 @@ this server` — the CLI embeds no web assets, only the desktop does. The notes
 
 ### Security
 
+- `cross-spawn` is held on the fixed 7.1.x line rather than the vulnerable
+  7.0.x the lockfile had resolved it to (GHSA-ghv9-86vm-4v8m, critical: command
+  injection on Windows when spawning a batch file). It arrives transitively and
+  this application spawns processes on Windows, so the vulnerable range was not
+  something to wait out. The pin is bounded above at 8 so the fix does not drag
+  in an unreviewed major version of a dependency nobody here chose directly;
+  the constraint lives in `pnpm-workspace.yaml` beside the other advisory pins,
+  with the reason beside it.
+
 - Three Dependabot advisories in the lockfile are cleared by moving four direct
   dependencies rather than by adding overrides, because each fix is now inside a
   version the dependant itself asks for. `minimatch` (>= 7.0.0 and < 11.0.1,

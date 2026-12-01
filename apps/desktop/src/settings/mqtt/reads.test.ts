@@ -224,11 +224,14 @@ describe('the contract with the Rust half', () => {
   // The two sides compile separately, so nothing but this test notices a
   // rename. Its failure mode is quiet: readings simply never arrive, which
   // looks the same as a sensor that is not configured.
-  it('uses the same event name the Rust side emits', () => {
+  //
+  // The event name itself is pinned by `contract.test.ts`, which runs the real
+  // Rust reader against a real broker and feeds its real output through the
+  // shipped converter — a stronger claim than reading the name out of a file,
+  // so the weaker assertion is not repeated here.
+  it('names an event at all, so a reader has something to listen for', () => {
     expect(MQTT_READING_EVENT).not.toBe('');
-    expect(rustSource()).toContain(`pub const READING_EVENT: &str = "${MQTT_READING_EVENT}"`);
   });
-
   it('asks for commands the Rust side defines', () => {
     const source = rustSource();
     for (const command of ['get_mqtt_reads_status', 'start_mqtt_reads', 'stop_mqtt_reads']) {
