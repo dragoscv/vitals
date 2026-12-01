@@ -111,6 +111,7 @@ mod tests {
             reached: Some(3),
             active_before: Some(5),
             state: vitals_core::agents::FleetStopState::Sent,
+            cloud_cost: None,
         }]);
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].target.as_deref(), Some(r"~\gh\vitals"));

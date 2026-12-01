@@ -77,6 +77,12 @@ pub struct CloudJob {
     /// which [`is_charging`] reads as still charging.
     #[serde(default)]
     pub state: String,
+    /// The machine type the VM runs (`c4d-standard-16`, …), which is what a cost
+    /// needs. Empty when the CLI's row does not carry one, which is what every
+    /// row said before 2026-12-01 - see [`prices`] on why that widens a cost to
+    /// a range instead of inventing a figure.
+    #[serde(default)]
+    pub machine_type: String,
 }
 
 /// The top-level document: an object whose only field this app reads is
@@ -186,6 +192,43 @@ pub mod prices {
     pub fn known_types() -> Vec<&'static str> {
         HOURLY_USD.iter().map(|(name, _)| *name).collect()
     }
+
+    /// The price of one hour of a machine type, or `None` for a type the table
+    /// does not know - an unknown type must widen a cost, never default it.
+    #[must_use]
+    pub fn hourly_usd(machine_type: &str) -> Option<f64> {
+        HOURLY_USD
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(machine_type.trim()))
+            .map(|(_, price)| *price)
+    }
+}
+
+/// What suspending a set of workspaces saved, from the machine type of each.
+///
+/// One figure when every type is known, and a range around the unknowns when
+/// any is not: a workspace whose type the CLI did not report is worth between
+/// the cheapest and the dearest type in use, and pretending otherwise would put
+/// a made-up number on a bill. `None` for an empty set - nothing suspended is
+/// not a saving of zero.
+#[must_use]
+pub fn cost_from_types<'a>(types: impl Iterator<Item = Option<&'a str>>) -> Option<CloudCost> {
+    let (mut min, mut max, mut any) = (0.0_f64, 0.0_f64, false);
+    for kind in types {
+        any = true;
+        if let Some(price) = kind.and_then(prices::hourly_usd) {
+            min += price;
+            max += price;
+        } else {
+            let (lo, hi) = prices::bounds_usd();
+            min += lo;
+            max += hi;
+        }
+    }
+    any.then_some(CloudCost {
+        min_usd_per_hour: min,
+        max_usd_per_hour: max,
+    })
 }
 
 /// Suspends every workspace that is still charging, and reports how many were
@@ -198,24 +241,25 @@ pub mod prices {
 #[must_use]
 pub fn suspend_charging() -> (u32, Option<CloudCost>) {
     let jobs = list();
-    let mut stopped = 0_u32;
+    let mut suspended: Vec<&CloudJob> = Vec::new();
     for job in &jobs {
         if is_charging(job) && suspend(&job.ws) {
-            stopped += 1;
+            suspended.push(job);
         }
     }
-    if stopped == 0 {
+    let stopped = u32::try_from(suspended.len()).unwrap_or(u32::MAX);
+    if suspended.is_empty() {
         return (0, None);
     }
-    let (min, max) = prices::bounds_usd();
-    let count = f64::from(stopped);
-    (
-        stopped,
-        Some(CloudCost {
-            min_usd_per_hour: min * count,
-            max_usd_per_hour: max * count,
-        }),
-    )
+    // Each workspace is priced by the machine type its row reported. When the
+    // CLI does not report one the range widens by the cheapest and dearest type
+    // in the table rather than a number nobody measured.
+    let cost = cost_from_types(
+        suspended
+            .iter()
+            .map(|job| Some(job.machine_type.as_str()).filter(|t| !t.is_empty())),
+    );
+    (stopped, cost)
 }
 
 /// Whether one workspace is still costing money.
@@ -275,6 +319,44 @@ mod tests {
         assert!(min < max, "two ends, because the type is not reported");
     }
 
+    /// A cost is one figure when every machine type is known and a range when
+    /// any is not: the unknown one is worth somewhere between the cheapest and
+    /// the dearest type in use, and never an invented number.
+    #[test]
+    fn a_cost_is_exact_only_when_every_machine_type_is_known() {
+        assert_eq!(cost_from_types(std::iter::empty()), None);
+
+        // Both known: one figure, the sum of the two tables prices.
+        let known = cost_from_types([Some("c4d-standard-16"), Some("c4-standard-16")].into_iter())
+            .expect("two workspaces");
+        assert!((known.min_usd_per_hour - (0.777 + 0.9567)).abs() < 1e-9);
+        assert_eq!(known.min_usd_per_hour, known.max_usd_per_hour);
+
+        // One unknown: the range opens by that workspace's cheapest and dearest.
+        let mixed =
+            cost_from_types([Some("c4d-standard-16"), None].into_iter()).expect("two workspaces");
+        assert!((mixed.min_usd_per_hour - (0.777 + 0.777)).abs() < 1e-9);
+        assert!((mixed.max_usd_per_hour - (0.777 + 2.6381)).abs() < 1e-9);
+
+        // A type the table does not know is unknown, not free.
+        let stranger = cost_from_types([Some("c9d-mega-128")].into_iter()).expect("one workspace");
+        assert!(stranger.min_usd_per_hour > 0.0);
+        assert!(stranger.min_usd_per_hour < stranger.max_usd_per_hour);
+    }
+
+    /// The CLI's row carries the machine type as `machineType`, which is what
+    /// makes an exact cost possible at all.
+    #[test]
+    fn the_status_document_reports_each_workspace_machine_type() {
+        let doc = r#"{"v":1,"workspaces":[{"ws":"codai","state":"idle","machineType":"c4d-highcpu-64"}]}"#;
+        let jobs = parse_status(doc);
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].machine_type, "c4d-highcpu-64");
+        // An older document without the field is unknown, never a default type.
+        let older = parse_status(r#"{"workspaces":[{"ws":"codai","state":"idle"}]}"#);
+        assert!(older[0].machine_type.is_empty());
+    }
+
     /// The exact document `agentq cloud -Status -Json` printed on 2026-12-01
     /// (captured live). Embedded rather than synthesised: it is the real
     /// shape, field order included, so a change in the CLI's output shows up
@@ -288,6 +370,8 @@ mod tests {
             project: "p".into(),
             zone: "z".into(),
             state: state.into(),
+            // Empty, like every row the CLI wrote before 2026-12-01.
+            machine_type: String::new(),
         }
     }
 

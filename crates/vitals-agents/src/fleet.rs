@@ -33,7 +33,8 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use vitals_core::agents::{
-    FleetChat, FleetStopKind, FleetStopRecord, FleetStopResult, FleetStopState, FleetStopStatus,
+    CloudCost, FleetChat, FleetStopKind, FleetStopRecord, FleetStopResult, FleetStopState,
+    FleetStopStatus, MachineOutcome,
 };
 
 use crate::actions::run_script;
@@ -204,6 +205,7 @@ pub fn stop(
             reached: None,
             state: FleetStopState::Sending,
             active_before,
+            cloud_cost: None,
         };
         if let Err(e) = append_history(&root, &record) {
             tracing::warn!(error = %e, "fleet-stop history could not be appended");
@@ -232,7 +234,7 @@ pub fn stop(
     };
 
     if let Some(root) = agentq::default_root()
-        && let Err(e) = complete_history(&root, &at, reached, state)
+        && let Err(e) = complete_history(&root, &at, reached, state, cloud_cost)
     {
         tracing::warn!(error = %e, "the fleet-stop row could not be completed");
     }
@@ -244,7 +246,25 @@ pub fn stop(
         scope: scope.to_owned(),
         cloud_stopped,
         cloud_cost,
+        // Filled by the caller that also asked the other machines; a local stop
+        // reports no machine rather than an empty success.
+        machines: Vec::new(),
     }
+}
+
+/// Sends the stop to the owner's OTHER machines, one ssh command each, and
+/// reports what each said.
+///
+/// This machine's latch does not reach another machine's chats: the latch is a
+/// file and the hooks that read it run where the chat runs. So the remote stop
+/// arms the same latch over there, through the same hook CLI
+/// ([`crate::machines`] holds the list, the command and the reasons for both).
+///
+/// Empty when no machine is configured, which is a machine that has not opted
+/// in rather than a machine that refused.
+#[must_use]
+pub fn arm_remote_machines() -> Vec<MachineOutcome> {
+    crate::machines::arm_all()
 }
 
 /// Whether the growth window has a verdict at all: one sample cannot tell a
@@ -321,6 +341,7 @@ pub fn clear(reason: &str) -> bool {
             reached: Some(0),
             state: FleetStopState::Sent,
             active_before: working,
+            cloud_cost: None,
         };
         if let Err(e) = append_history(&root, &record) {
             tracing::warn!(error = %e, "the fleet-stop resume could not be recorded");
@@ -358,6 +379,7 @@ fn complete_history(
     at: &str,
     reached: u32,
     state: FleetStopState,
+    cloud_cost: Option<CloudCost>,
 ) -> std::io::Result<()> {
     let path = root.join("fleet-stop-history.jsonl");
     let Ok(text) = fs::read_to_string(&path) else {
@@ -374,6 +396,7 @@ fn complete_history(
         }
         record.reached = Some(reached);
         record.state = state;
+        record.cloud_cost = cloud_cost;
         *line = serde_json::to_string(&record).unwrap_or_else(|_| line.clone());
         completed = true;
         break;
@@ -822,6 +845,7 @@ mod tests {
             reached: Some(reached),
             state: FleetStopState::Sent,
             active_before: Some(before),
+            cloud_cost: None,
         }
     }
 
@@ -881,11 +905,29 @@ mod tests {
         assert_eq!(history_from(&tmp.0, 1)[0].state, FleetStopState::Sending);
         assert_eq!(history_from(&tmp.0, 1)[0].reached, None);
 
-        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        complete_history(
+            &tmp.0,
+            "2026-12-01T09:00:00Z",
+            9,
+            FleetStopState::Sent,
+            Some(CloudCost {
+                min_usd_per_hour: 1.554,
+                max_usd_per_hour: 1.554,
+            }),
+        )
+        .unwrap();
         let rows = history_from(&tmp.0, 10);
         assert_eq!(rows.len(), 1, "completing a row does not add one");
         assert_eq!(rows[0].reached, Some(9));
         assert_eq!(rows[0].state, FleetStopState::Sent);
+        assert_eq!(
+            rows[0].cloud_cost,
+            Some(CloudCost {
+                min_usd_per_hour: 1.554,
+                max_usd_per_hour: 1.554,
+            }),
+            "what the stop saved belongs on the row, not only in the toast"
+        );
         assert_eq!(
             rows[0].at, "2026-12-01T09:00:00Z",
             "the row keeps its place"
@@ -904,7 +946,14 @@ mod tests {
         append_history(&tmp.0, &sending).unwrap();
         append_history(&tmp.0, &record("2026-12-01T09:00:00Z", 1, 4)).unwrap();
 
-        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        complete_history(
+            &tmp.0,
+            "2026-12-01T09:00:00Z",
+            9,
+            FleetStopState::Sent,
+            None,
+        )
+        .unwrap();
         let rows = history_from(&tmp.0, 10);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[1].reached, Some(9), "the sending row was completed");
@@ -926,7 +975,14 @@ mod tests {
         )
         .unwrap();
 
-        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 5, FleetStopState::Sent).unwrap();
+        complete_history(
+            &tmp.0,
+            "2026-12-01T09:00:00Z",
+            5,
+            FleetStopState::Sent,
+            None,
+        )
+        .unwrap();
         let text = fs::read_to_string(tmp.0.join("fleet-stop-history.jsonl")).unwrap();
         assert!(
             text.contains(finished),
@@ -950,9 +1006,23 @@ mod tests {
         // The stop already happened; the history records it rather than
         // governing it, so a row nobody can find is not a failure.
         let tmp = Tmp::new("history-complete-missing");
-        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        complete_history(
+            &tmp.0,
+            "2026-12-01T09:00:00Z",
+            9,
+            FleetStopState::Sent,
+            None,
+        )
+        .unwrap();
         append_history(&tmp.0, &record("2026-11-30T10:00:00Z", 1, 2)).unwrap();
-        complete_history(&tmp.0, "2026-12-01T09:00:00Z", 9, FleetStopState::Sent).unwrap();
+        complete_history(
+            &tmp.0,
+            "2026-12-01T09:00:00Z",
+            9,
+            FleetStopState::Sent,
+            None,
+        )
+        .unwrap();
         assert_eq!(
             history_from(&tmp.0, 10)[0].reached,
             Some(1),

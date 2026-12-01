@@ -455,6 +455,10 @@ fn fleet_view() -> FleetView {
                 reached: Some(8),
                 active_before: Some(22),
                 state: vitals_core::agents::FleetStopState::Sent,
+                cloud_cost: Some(vitals_core::agents::CloudCost {
+                    min_usd_per_hour: 1.554,
+                    max_usd_per_hour: 5.2762,
+                }),
             },
             FleetStopRecord {
                 at: "2026-11-30T19:40:00Z".into(),
@@ -465,6 +469,21 @@ fn fleet_view() -> FleetView {
                 reached: Some(3),
                 active_before: Some(5),
                 state: vitals_core::agents::FleetStopState::Sent,
+                cloud_cost: None,
+            },
+            // A row read while the broadcast was still out: the reach does not
+            // exist yet, and the wire has to carry that as null rather than as
+            // a zero a client would print as "0 agents stopped".
+            FleetStopRecord {
+                at: "2026-11-30T18:00:00Z".into(),
+                kind: vitals_core::agents::FleetStopKind::Stop,
+                scope: "chat".into(),
+                target: Some("a-chat".into()),
+                reason: "just pressed".into(),
+                reached: None,
+                active_before: None,
+                state: vitals_core::agents::FleetStopState::Sending,
+                cloud_cost: None,
             },
         ],
     }
@@ -495,14 +514,26 @@ async fn a_read_token_receives_the_latch_and_the_last_stops() {
     assert_eq!(json["status"]["armedAt"], "2026-12-01T08:12:00Z");
     assert_eq!(json["status"]["activeChats"], 4);
     let history = json["history"].as_array().expect("history is an array");
-    assert_eq!(history.len(), 2);
+    assert_eq!(history.len(), 3);
     assert_eq!(history[1]["scope"], "repo");
     assert_eq!(history[1]["reached"], 3);
     // "three of five were working": the press records both halves.
     assert_eq!(history[1]["activeBefore"], 5);
+    // The new fields cross the wire under the names the generated client reads,
+    // and a stop still being delivered carries NO count rather than a zero.
+    assert_eq!(history[0]["state"], "sent");
+    assert_eq!(history[0]["cloudCost"]["minUsdPerHour"], 1.554);
+    assert_eq!(history[0]["cloudCost"]["maxUsdPerHour"], 5.2762);
+    assert!(history[1]["cloudCost"].is_null(), "{body}");
+    assert_eq!(history[2]["state"], "sending");
+    assert!(
+        history[2]["reached"].is_null(),
+        "a stop in flight has no reach to report: {body}"
+    );
+    assert!(history[2]["activeBefore"].is_null(), "{body}");
     // The shape still decodes as the type a client is generated from.
     let back: FleetView = serde_json::from_str(&body).expect("decodes as FleetView");
-    assert_eq!(back.history.len(), 2);
+    assert_eq!(back.history.len(), 3);
 }
 
 #[tokio::test]

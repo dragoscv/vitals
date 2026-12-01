@@ -1116,6 +1116,35 @@ pub struct FleetStopResult {
     /// -Status -Json` does not report each workspace's machine type: see
     /// [`CloudCost`].
     pub cloud_cost: Option<CloudCost>,
+    /// One entry per other machine the stop was sent to, or empty when the
+    /// caller did not ask for the other machines (or has none configured). A
+    /// machine that could not be reached is in here with `ok: false`, so a stop
+    /// that reached nothing cannot look like a stop that reached everything.
+    #[serde(default)]
+    pub machines: Vec<MachineOutcome>,
+}
+
+/// What happened on one other machine a stop was sent to.
+///
+/// The stop is one command per machine over ssh, arming that machine's own
+/// latch, so this is a report rather than a promise: `ok` is what ssh said, and
+/// `why` carries ssh's own words when it said no.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    ts(export, export_to = "core/", rename_all = "camelCase")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct MachineOutcome {
+    /// What the configured machine is called, for a message a person reads.
+    pub label: String,
+    /// The ssh destination it was reached at.
+    pub host: String,
+    /// Whether ssh reported success (exit 0).
+    pub ok: bool,
+    /// Why it failed, in ssh's words, when it did.
+    pub why: Option<String>,
 }
 
 /// What a suspended cloud workspace was costing, in USD per hour.
@@ -1218,6 +1247,11 @@ pub struct FleetStopRecord {
     /// [`FleetStopState::Sent`].
     #[serde(default)]
     pub state: FleetStopState,
+    /// What the cloud workspaces this stop suspended were costing per hour, at
+    /// list prices, or `None` when it suspended none (or when the row is a
+    /// resume). See [`CloudCost`] for why it is a range.
+    #[serde(default)]
+    pub cloud_cost: Option<CloudCost>,
 }
 
 #[cfg(test)]

@@ -716,10 +716,20 @@ pub async fn fleet_stop(
     target: Option<String>,
     reason: String,
     include_cloud: Option<bool>,
+    include_remote: Option<bool>,
 ) -> Result<vitals_core::agents::FleetStopResult, String> {
     let include_cloud = include_cloud.unwrap_or(false);
+    let include_remote = include_remote.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
-        vitals_agents::fleet::stop(&scope, target.as_deref(), &reason, include_cloud)
+        let mut result =
+            vitals_agents::fleet::stop(&scope, target.as_deref(), &reason, include_cloud);
+        // The other machines are a separate command each, so they are asked for
+        // separately and reported back on the same answer: a stop that reached
+        // nothing on the second machine must not read like one that reached it.
+        if include_remote {
+            result.machines = vitals_agents::fleet::arm_remote_machines();
+        }
+        result
     })
     .await
     .map_err(|e| e.to_string())

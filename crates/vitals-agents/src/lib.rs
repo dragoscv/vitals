@@ -19,6 +19,7 @@ pub mod cloudjobs;
 pub mod collab;
 pub mod fleet;
 pub mod journal;
+pub mod machines;
 pub mod sessions;
 pub mod tasks;
 pub mod time;

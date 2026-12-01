@@ -636,6 +636,29 @@ pub fn run_script(
     run_with_deadline(cmd, timeout)
 }
 
+/// Runs a program with an explicit argument vector, under the same deadline and
+/// hidden-window rules.
+///
+/// For the one verb that is neither an agentq script nor a local shell: arming
+/// the fleet-stop latch on ANOTHER machine over ssh. Arguments are still a
+/// vector and the reason sent is a fixed literal, never free text, because a
+/// remote shell would otherwise be the place a stray quote becomes a second
+/// command.
+///
+/// # Errors
+/// The program could not be started, or it did not finish within `timeout`.
+pub fn run_program(program: &str, args: &[String], timeout: Duration) -> Result<Outcome, String> {
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    run_with_deadline(cmd, timeout)
+}
+
 fn configure(cmd: &mut Command, script: &Path, args: &[String]) {
     cmd.args([
         "-NoProfile",

@@ -80,6 +80,7 @@ export type * from './core/IntegrityLevel';
 export type * from './core/JournalEvent';
 export type * from './core/Liveness';
 export type * from './core/MachineCap';
+export type * from './core/MachineOutcome';
 export type * from './core/MachineSample';
 export type * from './core/MemoryMetrics';
 export type * from './core/ModuleInfo';

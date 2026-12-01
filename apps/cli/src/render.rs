@@ -6,7 +6,7 @@
 
 use comfy_table::{ContentArrangement, Table, presets};
 use vitals_core::MachineSample;
-use vitals_core::agents::{FleetStopKind, FleetStopRecord, FleetStopState};
+use vitals_core::agents::{CloudCost, FleetStopKind, FleetStopRecord, FleetStopState};
 use vitals_core::alerts::{Alert, AlertKind, AlertValue, Severity};
 use vitals_core::metrics::SystemMetrics;
 use vitals_core::process::{Process, ProcessState};
@@ -320,6 +320,7 @@ pub fn fleet_history(rows: &[FleetStopRecord]) -> String {
         "Target",
         "Reached",
         "Active before",
+        "Saved",
         "Reason",
     ]);
     for row in rows {
@@ -330,10 +331,28 @@ pub fn fleet_history(rows: &[FleetStopRecord]) -> String {
             row.target.clone().unwrap_or_else(|| DASH.to_owned()),
             reached(row.state, row.reached),
             active_before(row.active_before),
+            cloud_cost(row.cloud_cost),
             row.reason.clone(),
         ]);
     }
     t.to_string()
+}
+
+/// What the cloud workspaces a stop suspended were costing per hour, or a dash
+/// when it suspended none. A range while the machine type is unknown and one
+/// figure once it is known - the same rule the count follows, applied to money
+/// rather than to agents.
+fn cloud_cost(cost: Option<CloudCost>) -> String {
+    let Some(cost) = cost else {
+        return DASH.to_owned();
+    };
+    let min = format!("{:.2}", cost.min_usd_per_hour);
+    let max = format!("{:.2}", cost.max_usd_per_hour);
+    if min == max {
+        format!("${min}/h")
+    } else {
+        format!("${min}-${max}/h")
+    }
 }
 
 /// The stop or the resume half of a pause.
@@ -456,7 +475,29 @@ mod tests {
             reached,
             active_before: before,
             state,
+            cloud_cost: None,
         }
+    }
+
+    /// What the saved column says: a range while the machine type is unknown,
+    /// one figure when it is known, and a dash when the stop suspended nothing.
+    #[test]
+    fn the_saved_column_bounds_a_cost_and_never_invents_one() {
+        assert_eq!(cloud_cost(None), DASH);
+        assert_eq!(
+            cloud_cost(Some(CloudCost {
+                min_usd_per_hour: 0.777,
+                max_usd_per_hour: 2.6381,
+            })),
+            "$0.78-$2.64/h"
+        );
+        assert_eq!(
+            cloud_cost(Some(CloudCost {
+                min_usd_per_hour: 1.554,
+                max_usd_per_hour: 1.554,
+            })),
+            "$1.55/h"
+        );
     }
 
     #[test]
