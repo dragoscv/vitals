@@ -6,7 +6,19 @@
  * the gaps are filled here.
  */
 
+import { configure } from '@testing-library/react';
 import { beforeEach } from 'vitest';
+
+// Testing Library's own wait budget, raised for the same reason `testTimeout`
+// is raised in vite.config.ts: CI runs this suite on about four vCPUs, and the
+// 1.6.0 release's Verify spent 900 s on a suite that takes 31 s here. `findBy*`
+// and `waitFor` default to 1 s, the one budget in the stack the liveness bound
+// did not cover, and a section that appears after an async fold can cross it: the
+// AI page's "Resources in use" appears only once the usage snapshot resolves,
+// measured at 287 ms on this machine under load, and on CI it crossed the second
+// and reddened the 1.7.0 release Verify job twice (2026-12-01) while the same
+// tree passed locally. A test that truly never renders still fails.
+configure({ asyncUtilTimeout: process.env.CI ? 60_000 : 15_000 });
 
 // Screens mirror their search and sort into `location.hash` (lib/useUrlState)
 // and read it back on mount. happy-dom keeps one window per test FILE, so
