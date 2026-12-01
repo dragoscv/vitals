@@ -321,9 +321,80 @@ jobs:
       # used to repeat CI's steps by hand and had quietly lost the notices,
       # licence and bundle-size checks; now a gate added to verify.ps1 guards
       # a tag too. Perf runs as its own step below so its output is readable.
+      #
+      # The run's output is captured to files and then summarised, because the
+      # summary is what gets read first and it has to name the failing test.
+      # Release runs 46599853771 and 46617371644 (2026-12-01) printed only
+      # "1 gate(s) FAILED: ts: typecheck + lint + tests", and the one failing
+      # test was visible nowhere but deep in the job log. verify.ps1 already
+      # prints each failing gate's own output (the last thirty lines, plus the
+      # vitest `FAIL` lines for the ts gate); this step lifts those lines into
+      # $GITHUB_STEP_SUMMARY. A child process with its streams in files, never
+      # a pipeline: a toolchain daemon outliving a gate keeps the pipe open, so
+      # a reader would wait for the daemon and not the gate (the reason
+      # verify.ps1 runs each gate the same way).
       - name: Every gate (scripts/verify.ps1)
         shell: pwsh
-        run: pwsh -NoProfile -File scripts/verify.ps1 -SkipPerf -Force
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'verify-gates.out'
+          $err = Join-Path $env:RUNNER_TEMP 'verify-gates.err'
+          $gateArgs = @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', 'scripts/verify.ps1', '-SkipPerf', '-Force')
+          $p = Start-Process pwsh -ArgumentList $gateArgs -NoNewWindow -Wait -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+          $lines = [System.Collections.Generic.List[string]]::new()
+          foreach ($f in $out, $err) {
+            if (Test-Path -LiteralPath $f) { foreach ($l in Get-Content -LiteralPath $f) { $lines.Add($l) } }
+          }
+          # The step log still carries the whole gate output it always did.
+          $lines | ForEach-Object { Write-Host $_ }
+          # Green path: nothing extra to say, and the exit code is unchanged.
+          if ($p.ExitCode -eq 0) { exit 0 }
+
+          # Which gates failed, from the script's own summary line:
+          # `N gate(s) FAILED: <a>, <b>  (wall ...s, serial ...s)`.
+          $summary = $lines | Select-String -Pattern '(\d+) gate\(s\) FAILED: (.+?)\s+\(wall' | Select-Object -First 1
+          $failedGates = if ($summary) { @($summary.Matches[0].Groups[2].Value -split ',\s*' | ForEach-Object { $_.Trim() }) } else { @() }
+
+          # One pass over the output. A `FAIL  <gate>  <seconds>  [lane where]`
+          # line opens that gate's block; the lines indented under it belong to
+          # it. The indent is what separates a table row (two spaces) from a
+          # gate's own output (six or more, and from the vitest `FAIL ... > ...`
+          # line, whose file path carries no `seconds [ ... ]` tail).
+          $blocks = @{}
+          $current = $null
+          foreach ($line in $lines) {
+            $m = [regex]::Match($line, '^\s{0,4}FAIL\s{2,}(\S.*?)\s+[\d.,]+\s*s\s+\[[^\]]*\]\s*$')
+            if ($m.Success) {
+              $current = $m.Groups[1].Value.Trim()
+              if (-not $blocks.ContainsKey($current)) { $blocks[$current] = [System.Collections.Generic.List[string]]::new() }
+              continue
+            }
+            if ($null -ne $current -and $line -match '^\s{6,}(\S.*?)\s*$') { $blocks[$current].Add($Matches[1]) }
+          }
+
+          # What a failing test looks like: a vitest `FAIL  file.test.tsx > ...`
+          # line (and the assertion under it), or cargo's `failures:` /
+          # `---- <test> stdout ----` / `panicked at` / `test result: FAILED`.
+          # `FAIL ` sits first so the plain `FAIL` marker is preferred over the
+          # weaker ones on the same gate.
+          $marker = 'FAIL |AssertionError|expected\b.*\bto be\b|\.test\.tsx?:\d+|^failures:$|^---- .* stdout ----|panicked at|test result: FAILED'
+          if ($env:GITHUB_STEP_SUMMARY) {
+            Add-Content $env:GITHUB_STEP_SUMMARY '## Verify: failing tests'
+            Add-Content $env:GITHUB_STEP_SUMMARY ''
+            Add-Content $env:GITHUB_STEP_SUMMARY ("Failed gate(s): {0}" -f $(if ($failedGates.Count) { $failedGates -join '; ' } else { 'none named; read the job log' }))
+            foreach ($gate in $failedGates) {
+              $all = if ($blocks.ContainsKey($gate)) { $blocks[$gate] } else { @() }
+              $hits = @($all | Where-Object { $_ -match $marker } | Select-Object -First 8)
+              # A gate with no test marker is not a test failure (formatting,
+              # drift, size budget): its last few lines say more than nothing.
+              if (-not $hits.Count) { $hits = @($all | Select-Object -Last 3) }
+              Add-Content $env:GITHUB_STEP_SUMMARY ''
+              Add-Content $env:GITHUB_STEP_SUMMARY ("### {0}" -f $gate)
+              if ($hits.Count) { foreach ($h in $hits) { Add-Content $env:GITHUB_STEP_SUMMARY ("    {0}" -f $h) } }
+              else { Add-Content $env:GITHUB_STEP_SUMMARY '    (no test marker in the captured output - read the job log)' }
+            }
+          }
+          exit $p.ExitCode
       # Release build: debug would measure the compiler's lack of
       # optimisation rather than our code.
       - name: Performance budget
