@@ -38,6 +38,7 @@ use vitals_core::agents::{
 
 use crate::actions::run_script;
 use crate::agentq;
+use crate::cloudjobs;
 use crate::time::{iso_from_ms, mtime_ms, now_ms};
 
 /// The shell the agentq scripts are run with, as everywhere else in the crate.
@@ -164,7 +165,12 @@ pub fn active_chats() -> Vec<FleetChat> {
 /// [`FleetStopResult::armed`] is always `true`; `reached` and `message_id`
 /// come from agentq's own report and are absent when agentq is not installed.
 #[must_use]
-pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult {
+pub fn stop(
+    scope: &str,
+    target: Option<&str>,
+    reason: &str,
+    include_cloud: bool,
+) -> FleetStopResult {
     let reason = reason.trim();
     let reason = if reason.is_empty() {
         DEFAULT_REASON
@@ -187,6 +193,15 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
     let message = format!("[STOP FLEET] {reason}. {STOP_DIRECTIVE}");
     let (message_id, reached) = broadcast(scope, target, &message);
 
+    // Cloud workspaces are a separate machine from the chats: suspending one is
+    // what stops it billing after this machine is rebooted, and it is only ever
+    // done when the caller asked, because it interrupts whoever is using it.
+    let cloud_stopped = if include_cloud {
+        cloudjobs::suspend_charging()
+    } else {
+        0
+    };
+
     if let Some(root) = agentq::default_root() {
         let record = FleetStopRecord {
             at: iso_from_ms(now_ms()),
@@ -207,6 +222,7 @@ pub fn stop(scope: &str, target: Option<&str>, reason: &str) -> FleetStopResult 
         message_id,
         reached,
         scope: scope.to_owned(),
+        cloud_stopped,
     }
 }
 

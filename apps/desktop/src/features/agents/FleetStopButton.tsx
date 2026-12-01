@@ -127,6 +127,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
     total: number,
     targets: readonly StopTarget[],
     reason: string,
+    includeCloud = false,
   ): void {
     setDialogOpen(false);
     pendingRef.current = {
@@ -138,14 +139,30 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
     toast.loading(t('fleet.toast.progress', { done: 0, total, lanes: 0, eta: formatDuration(0) }), {
       id: TOAST_ID,
     });
-    void runStops(targets, reason);
+    void runStops(targets, reason, includeCloud);
   }
 
-  async function runStops(targets: readonly StopTarget[], reason: string): Promise<boolean> {
+  async function runStops(
+    targets: readonly StopTarget[],
+    reason: string,
+    includeCloud: boolean,
+  ): Promise<boolean> {
     let ok = true;
     for (const target of targets) {
-      const result = await fleet.stop({ scope: target.scope, target: target.target, reason });
+      const result = await fleet.stop({
+        scope: target.scope,
+        target: target.target,
+        reason,
+        includeCloud,
+      });
       if (result === null) ok = false;
+      // The cloud count is a fact only the answer carries: the toast says how
+      // many workspaces stopped billing, which is the part a reboot would keep.
+      else if (result.cloudStopped > 0) {
+        toast.success(t('fleet.toast.cloud', { n: result.cloudStopped }), {
+          id: TOAST_ID + '-cloud',
+        });
+      }
     }
     if (!ok) {
       pendingRef.current = null;
@@ -232,6 +249,7 @@ export function FleetStopButton({ source }: FleetStopButtonProps): React.JSX.Ele
                       fleet.status?.activeChats ?? workingIds.length,
                       allScope,
                       t('fleet.reasonCloud'),
+                      true,
                     )
                   }
                 >

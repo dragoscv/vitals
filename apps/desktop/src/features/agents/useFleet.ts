@@ -55,6 +55,7 @@ export const tauriFleetSource: FleetSource = {
       scope: request.scope,
       target: request.target ?? null,
       reason: request.reason ?? '',
+      includeCloud: request.includeCloud === true,
     });
   },
   async clear(reason) {

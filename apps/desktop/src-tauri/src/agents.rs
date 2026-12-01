@@ -715,9 +715,11 @@ pub async fn fleet_stop(
     scope: String,
     target: Option<String>,
     reason: String,
+    include_cloud: Option<bool>,
 ) -> Result<vitals_core::agents::FleetStopResult, String> {
+    let include_cloud = include_cloud.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
-        vitals_agents::fleet::stop(&scope, target.as_deref(), &reason)
+        vitals_agents::fleet::stop(&scope, target.as_deref(), &reason, include_cloud)
     })
     .await
     .map_err(|e| e.to_string())

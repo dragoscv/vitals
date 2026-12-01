@@ -28,6 +28,8 @@ export interface FleetStopResult {
   readonly messageId: string | null;
   readonly reached: number;
   readonly scope: string;
+  /** Cloud build workspaces suspended because they were still billing. Zero when not asked for. */
+  readonly cloudStopped: number;
 }
 
 /** The answer to `fleet_stop_status`: the armed latch and what it is holding. */
@@ -58,6 +60,8 @@ export interface FleetStopRequest {
   readonly scope: FleetScope;
   readonly target?: string | null;
   readonly reason?: string;
+  /** Also suspend the cloud build workspaces that are still billing (default false). */
+  readonly includeCloud?: boolean;
 }
 
 /** A scope and target once chosen, before it becomes a request. */

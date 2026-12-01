@@ -1104,6 +1104,11 @@ pub struct FleetStopResult {
     pub reached: u32,
     /// The scope that was asked for: `all`, `repo` or `chat`.
     pub scope: String,
+    /// How many cloud build workspaces were suspended because they were still
+    /// billing. Zero when the caller did not ask for the cloud, and zero when
+    /// there was nothing left to suspend - the app never claims a number it
+    /// did not measure.
+    pub cloud_stopped: u32,
 }
 
 /// Which half of a pause a recorded row is: the stop that armed the latch, or

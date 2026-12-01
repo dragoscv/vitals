@@ -21,4 +21,11 @@ reached: number,
 /**
  * The scope that was asked for: `all`, `repo` or `chat`.
  */
-scope: string, };
+scope: string, 
+/**
+ * How many cloud build workspaces were suspended because they were still
+ * billing. Zero when the caller did not ask for the cloud, and zero when
+ * there was nothing left to suspend - the app never claims a number it
+ * did not measure.
+ */
+cloudStopped: number, };

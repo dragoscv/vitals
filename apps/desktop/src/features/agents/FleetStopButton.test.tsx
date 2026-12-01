@@ -18,6 +18,7 @@ import type {
   FleetStopResult,
   FleetStopStatus,
 } from './fleetModel';
+import { useNavVisibility } from '../../shell/navigation';
 import { registerAgentsStrings } from './strings';
 import type { FleetSource } from './useFleet';
 
@@ -85,7 +86,13 @@ function sourceOf(
     status: () => Promise.resolve(status),
     stop: (request): Promise<FleetStopResult> => {
       onStop(request);
-      return Promise.resolve({ armed: true, messageId: 'm1', reached: 2, scope: 'all' });
+      return Promise.resolve({
+        armed: true,
+        messageId: 'm1',
+        reached: 2,
+        scope: 'all',
+        cloudStopped: 0,
+      });
     },
     clear: () => Promise.resolve(true),
     history: () => Promise.resolve(history),
@@ -125,6 +132,27 @@ describe('the fleet-stop control', () => {
       expect(requests.length).toBe(1);
     });
     expect(requests[0]?.scope).toBe('all');
+    expect(requests[0]?.includeCloud).toBe(false);
+  });
+
+  it('asks for the cloud workspaces too, and only when that item is used', async () => {
+    // The cloud item is gated on the Codwen account, so sign the picker in.
+    useNavVisibility.setState({ codwen: true });
+    const requests: FleetStopRequest[] = [];
+    renderButton(sourceOf(CHATS, HISTORY, (r) => requests.push(r)));
+
+    const trigger = await screen.findByRole('button', { name: 'More stop options' });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Also stop cloud jobs/ }));
+
+    await waitFor(() => {
+      expect(requests.length).toBe(1);
+    });
+    // Before this test the item only changed the wording of the reason: the
+    // flag is what actually suspends the workspaces that keep billing.
+    expect(requests[0]?.includeCloud).toBe(true);
+    useNavVisibility.setState({ codwen: false });
   });
 
   it('lists every recorded stop, newest first, saying who and how many', async () => {

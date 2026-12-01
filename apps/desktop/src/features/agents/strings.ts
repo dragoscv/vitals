@@ -409,6 +409,7 @@ const en = {
       done: '{{done}} of {{total}} agents stopped · {{lanes}} build lanes freed',
       failed: 'Could not stop the fleet.',
       resumed: 'Fleet resumed — agents may start work again.',
+      cloud: '{{n}} cloud workspace(s) suspended — they no longer bill.',
     },
     history: {
       title: 'Recent stops',
@@ -890,6 +891,7 @@ const ro = {
       done: '{{done}} din {{total}} agenți opriți · {{lanes}} benzi de build eliberate',
       failed: 'Flota nu a putut fi oprită.',
       resumed: 'Flota a fost reluată — agenții pot începe din nou lucrul.',
+      cloud: '{{n}} workspace(uri) din cloud suspendate — nu mai consumă bani.',
     },
     history: {
       title: 'Opriri recente',

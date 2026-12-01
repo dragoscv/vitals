@@ -15,6 +15,7 @@
 pub mod actions;
 pub mod agentq;
 pub mod cloud;
+pub mod cloudjobs;
 pub mod collab;
 pub mod fleet;
 pub mod journal;
