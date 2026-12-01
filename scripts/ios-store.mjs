@@ -138,6 +138,27 @@ const selectVersion = (data) => {
   return editable[0];
 };
 
+// Which version the read-only audit reads. Normally the version about to go
+// live — an editable one, else one awaiting review, exactly as the apply path
+// sees it. When nothing is in flight every version is live, and the record
+// Apple is serving is the one to read: on 2026-11-18 the iPhone record was
+// that shape (versions READY_FOR_SALE and no availability) and this guard
+// exists to see it, so the audit reports it instead of exiting — `--check` is
+// documented as safe to run at any point, which the previous selection was not.
+// Among released versions the highest version string is the one the storefront
+// serves, and it is its availability that decides whether anyone can install.
+const auditVersion = (data) => {
+  const newestFirst = (a, b) =>
+    b.attributes.versionString.localeCompare(a.attributes.versionString, undefined, {
+      numeric: true,
+    });
+  return (
+    data.find((v) => EDITABLE.includes(v.attributes.appStoreState)) ??
+    data.find((v) => v.attributes.appStoreState === 'WAITING_FOR_REVIEW') ??
+    data.filter((v) => v.attributes.appStoreState === 'READY_FOR_SALE').sort(newestFirst)[0]
+  );
+};
+
 // The apply path: the editable version, and the app info that is not yet live.
 // Read-only runs skip both, so a record with nothing editable — a build waiting
 // for review, as on 2026-11-18 — still gets audited instead of exiting on
@@ -207,10 +228,8 @@ if (check) {
     const versions = (
       await need(`/v1/apps/${app}/appStoreVersions?filter[platform]=${platform}&limit=50`)
     ).data;
-    const version =
-      versions.find((v) => EDITABLE.includes(v.attributes.appStoreState)) ??
-      versions.find((v) => v.attributes.appStoreState === 'WAITING_FOR_REVIEW');
-    if (!version) throw new Error(`no editable or in-review ${platform} version`);
+    const version = auditVersion(versions);
+    if (!version) throw new Error(`no version recorded for ${platform}`);
     const state = version.attributes.appStoreState;
     const live = versions.some((v) => v.attributes.appStoreState === 'READY_FOR_SALE');
 
