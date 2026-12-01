@@ -10122,7 +10122,64 @@ The Store what's-new block deliberately does not mention the fan work: the
 sensors service is not in the MSIX, and the listing's own rule is that every
 sentence it carries exists in the build being shipped.
 
+### The 1.7.0 tag was cut on the wrong tree, and the pre-flight that should have caught it was blind (2026-12-01)
+
+The tag was created on the owner's decision, and the release workflow's
+`Verify` job failed five gates on the tree it pointed at: rust clippy and rust
+tests, both from `error[E0432]: unresolved import crate::actions::run_script`,
+the Apple listing held check, the TypeScript format check and the build size
+budget. Every publish job was skipped with it, and `gh release view v1.7.0`
+answered "release not found", so nothing was ever published under that tag.
+
+The five gates are not the interesting part. The pre-flight said the tag was
+fine: `release-doctor.mjs`'s `--tag-tree` check compared the tag with
+`origin/main` over a path predicate naming only `scripts/`, `packaging/` and
+`.github/workflows/`, so it reported "25 commit(s) after v1.7.0 touch no gate
+path" while 17 of those 26 commits touched `crates/`, `apps/` or `packages/` -
+the trees the gates actually build. The predicate now covers all of them, and
+it was proven in both directions rather than assumed: STALE and exit 1, naming
+66 paths, against the old tag; OK and exit 0 after the re-point.
+
+Two other defects surfaced on the way, both on main and both fixed before the
+tag moved. CI's tip was red in four jobs from one cause: the Rust `WidgetSpec`
+had lost `tone`, `hidden` and `scale` across the spec boundary, so the parity
+test counted 15 keys against the 18 the frontend declares. And the second
+release run failed `ts: typecheck + lint + tests` on a single test of 2054, the
+AI page's "Resources in use" not being on the page - which reproduced on a
+rerun and passed locally, so it was measured rather than guessed: that section
+renders only once the usage fold resolves, 287 ms on this machine under load,
+against Testing Library's own one-second default, the only test budget the CI
+scaling in `vite.config.ts` had not covered (its timeouts are 120 s in CI and
+15 s here, because the 1.6.0 Verify spent 900 s on a suite that takes 31 s on
+this machine). It is scaled the same way now, and the fix was proven both ways:
+a fold that takes 2 s is found under the new budget, and the same tree rejects
+under an explicit one-second timeout with CI's own message.
+
+The tag was then re-pointed at the fixed tree and the run restarted. `Publish`
+still waits for the owner's approval in the release environment, and the two
+Apple listings stay HELD at the versions Apple is reviewing.
+
+#### Verification log, 2026-12-01
+
+- `scripts/release-doctor.mjs` (the tag pre-flight), the old tag -> STALE,
+  exit 1, "17 of 26 commit(s) ... touch 66 gate path(s)"
+- the same check after the re-point -> "v1.7.0 -> 0bc4eb7d tree matches
+  origin/main", exit 0
+- `git ls-remote origin 'refs/tags/v1.7.0^{}'` -> `0bc4eb7d`, the remote's own
+  peel rather than the local ref
+- `cargo test -p vitals-desktop --lib` -> 204 passed
+- `pnpm --filter @vitals/desktop exec vitest run` -> 188 files, 2050 passed,
+  4 skipped, exit 0
+- the MSIX the owner asked to be checked: the package carries
+  `vitals-desktop.exe` and `vitals-watchdog.exe`, its listing states which
+  surfaces are deliberately absent, and `apps/desktop` differs from 1.6.0 by
+  112 files changed, 16711 insertions and 406 deletions
+- `scripts/check-tracker.ps1` -> `tracker: 0 problem(s)`
+
 ### The iOS app is live as 1.6.0, carrying the widget revision, so the 4.4 rejection is resolved (2026-11-30)
+
+The widget Guideline 4.4 rejection of 2026-11-23 is fully resolved, and it is
+resolved the durable way: the app shipped a version whose widgets actually have
 
 The widget Guideline 4.4 rejection of 2026-11-23 is fully resolved, and it is
 resolved the durable way: the app shipped a version whose widgets actually have
