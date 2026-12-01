@@ -909,9 +909,13 @@ async function restCommitRuns(commit, slug, token) {
 // The one decision row #9b makes, kept pure so its test can drive it without a
 // network or a fixture server: given the commit's runs, the gate workflow's name
 // and the default branch, what is the row? Only a completed gate run on the
-// default branch that concluded `failure` is STALE. A gate run that has not
-// finished, no gate run at all, or only runs of other workflows is UNKNOWN —
-// never OK, because an unread or unfinished state is not a passing one.
+// default branch that concluded `failure` is STALE, and only `success` is OK. A
+// gate run that has not finished, one that concluded anything else (cancelled,
+// timed out, skipped, action_required), no gate run at all, or only runs of
+// other workflows is UNKNOWN — never OK, because a state that was not measured
+// is not a passing one. A cancelled run is the common case of that: the push
+// that cancels it supersedes it, and calling the superseded commit green would
+// claim a verdict nobody reached.
 export function decideTagCi(runs, gateWorkflow, defaultBranch) {
   const gate = runs.filter(
     (r) => r.workflowName === gateWorkflow && r.headBranch === defaultBranch,
@@ -938,6 +942,12 @@ export function decideTagCi(runs, gateWorkflow, defaultBranch) {
     return {
       status: 'STALE',
       found: `${gateWorkflow} run ${newest.databaseId} on ${defaultBranch} concluded failure`,
+    };
+  }
+  if (newest.conclusion !== 'success') {
+    return {
+      status: 'UNKNOWN',
+      found: `${gateWorkflow} run ${newest.databaseId} on ${defaultBranch} concluded ${newest.conclusion}, which is not a verdict`,
     };
   }
   return {

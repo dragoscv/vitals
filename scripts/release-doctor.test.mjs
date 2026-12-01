@@ -65,6 +65,29 @@ check(
   decideTagCi([run({ status: 'in_progress', conclusion: null })], GATE, MAIN).status === 'UNKNOWN',
 );
 check(
+  'a cancelled gate run is UNKNOWN, not a verdict of green',
+  decideTagCi([run({ conclusion: 'cancelled' })], GATE, MAIN).status === 'UNKNOWN',
+);
+check(
+  'a timed-out gate run is UNKNOWN',
+  decideTagCi([run({ conclusion: 'timed_out' })], GATE, MAIN).status === 'UNKNOWN',
+);
+check(
+  'a skipped gate run is UNKNOWN',
+  decideTagCi([run({ conclusion: 'skipped' })], GATE, MAIN).status === 'UNKNOWN',
+);
+check(
+  'a cancelled run does not hide an older failure',
+  decideTagCi(
+    [
+      run({ conclusion: 'failure', createdAt: '2026-11-30T23:00:00Z', databaseId: 1 }),
+      run({ conclusion: 'cancelled', createdAt: '2026-11-30T23:05:00Z', databaseId: 2 }),
+    ],
+    GATE,
+    MAIN,
+  ).status === 'UNKNOWN',
+);
+check(
   'a workflow that is not the gates is not judged',
   decideTagCi([run({ workflowName: 'Pages' })], GATE, MAIN).status === 'UNKNOWN',
 );
