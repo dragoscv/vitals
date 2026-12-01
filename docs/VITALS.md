@@ -2,543 +2,543 @@
 
 ## S1
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S1-01 | Upgrade vitest to 5.0.0 | done | S1 |  |  | 2026-11-30T14:55:43.681Z |  |
-| S1-02 | Upgrade React to 19.3.0 | done | S1 |  |  | 2026-11-30T14:55:43.683Z |  |
-| S1-03 | Upgrade remaining npm deps | done | S1 |  |  | 2026-11-30T14:55:43.684Z |  |
-| S1-04 | Upgrade prettier-plugin-tailwindcss to 0.8.1 | done | S1 |  |  | 2026-11-30T14:55:43.685Z |  |
-| S1-05 | Upgrade Cargo deps | done | S1 |  |  | 2026-11-30T14:55:43.685Z |  |
-| S1-06 | ESLint recommendedTypeChecked | done | S1 |  |  | 2026-11-30T14:55:43.685Z |  |
-| S1-07 | Add .vscode/tasks.json | done | S1 |  |  | 2026-11-30T14:55:43.685Z |  |
-| S1-08 | Add .vscode/extensions.json and settings.json | done | S1 |  |  | 2026-11-30T14:55:43.685Z |  |
-| S1-09 | Vitest coverage thresholds | done | S1 |  |  | 2026-11-30T14:55:43.686Z |  |
-| S1-10 | Migrate manualChunks to codeSplitting.groups | done | S1 |  |  | 2026-11-30T14:55:43.686Z |  |
-| S1-11 | Add origin remote | done | S1 |  |  | 2026-11-30T14:55:43.687Z |  |
+| key   | title                                         | status | group | owner | priority | updated                  | notes |
+| ----- | --------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S1-01 | Upgrade vitest to 5.0.0                       | done   | S1    |       |          | 2026-11-30T14:55:43.681Z |       |
+| S1-02 | Upgrade React to 19.3.0                       | done   | S1    |       |          | 2026-11-30T14:55:43.683Z |       |
+| S1-03 | Upgrade remaining npm deps                    | done   | S1    |       |          | 2026-11-30T14:55:43.684Z |       |
+| S1-04 | Upgrade prettier-plugin-tailwindcss to 0.8.1  | done   | S1    |       |          | 2026-11-30T14:55:43.685Z |       |
+| S1-05 | Upgrade Cargo deps                            | done   | S1    |       |          | 2026-11-30T14:55:43.685Z |       |
+| S1-06 | ESLint recommendedTypeChecked                 | done   | S1    |       |          | 2026-11-30T14:55:43.685Z |       |
+| S1-07 | Add .vscode/tasks.json                        | done   | S1    |       |          | 2026-11-30T14:55:43.685Z |       |
+| S1-08 | Add .vscode/extensions.json and settings.json | done   | S1    |       |          | 2026-11-30T14:55:43.685Z |       |
+| S1-09 | Vitest coverage thresholds                    | done   | S1    |       |          | 2026-11-30T14:55:43.686Z |       |
+| S1-10 | Migrate manualChunks to codeSplitting.groups  | done   | S1    |       |          | 2026-11-30T14:55:43.686Z |       |
+| S1-11 | Add origin remote                             | done   | S1    |       |          | 2026-11-30T14:55:43.687Z |       |
 
 ## S10
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S10-01 | docs/architecture.md | done | S10 |  |  | 2026-11-30T14:55:43.712Z |  |
-| S10-02 | docs/adr/ | done | S10 |  |  | 2026-11-30T14:55:43.712Z |  |
-| S10-03 | docs/api.md plus OpenAPI | done | S10 |  |  | 2026-11-30T14:55:43.713Z |  |
-| S10-04 | Update README and CHANGELOG | done | S10 |  |  | 2026-11-30T14:55:43.713Z |  |
-| S10-05 | cargo-audit via taiki-e/install-action | done | S10 |  |  | 2026-11-30T14:55:43.714Z |  |
-| S10-06 | pnpm audit in CI | done | S10 |  |  | 2026-11-30T14:55:43.714Z |  |
-| S10-07 | Dependabot config | done | S10 |  |  | 2026-11-30T14:55:43.715Z |  |
-| S10-08 | Stop duplicate verification on release | done | S10 |  |  | 2026-11-30T14:55:43.715Z |  |
-| S10-09 | Add the bindings drift gate to release.yml | done | S10 |  |  | 2026-11-30T14:55:43.716Z |  |
-| S10-10 | Remove the global RUSTFLAGS from release.yml | done | S10 |  |  | 2026-11-30T14:55:43.716Z |  |
-| S10-11 | Fix the ISSUE_TEMPLATE org | done | S10 |  |  | 2026-11-30T14:55:43.716Z |  |
-| S10-12 | Verify the ARM64 leg builds | done | S10 |  |  | 2026-11-30T14:55:43.717Z |  |
-| S10-13 | Align setup-node versions | done | S10 |  |  | 2026-11-30T14:55:43.717Z |  |
-| S10-14 | SECURITY.md LAN threat model | done | S10 |  |  | 2026-11-30T14:55:43.718Z |  |
-| S10-15 | CONTRIBUTING.md | done | S10 |  |  | 2026-11-30T14:55:43.719Z |  |
-| S10-16 | Bundle size budget in the frontend job | done | S10 |  |  | 2026-11-30T14:55:43.719Z |  |
-| S10-90 | check-drift.ps1 + pre-commit hook | done | S10 |  |  | 2026-11-30T14:55:43.721Z |  |
-| S10-91 | AGENTS.md + skills add-a-metric add-a-command | done | S10 |  |  | 2026-11-30T14:55:43.722Z |  |
-| S10-92 | Per-entry size budgets from the module graph | done | S10 |  |  | 2026-11-30T14:55:43.724Z |  |
+| key    | title                                         | status | group | owner | priority | updated                  | notes |
+| ------ | --------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S10-01 | docs/architecture.md                          | done   | S10   |       |          | 2026-11-30T14:55:43.712Z |       |
+| S10-02 | docs/adr/                                     | done   | S10   |       |          | 2026-11-30T14:55:43.712Z |       |
+| S10-03 | docs/api.md plus OpenAPI                      | done   | S10   |       |          | 2026-11-30T14:55:43.713Z |       |
+| S10-04 | Update README and CHANGELOG                   | done   | S10   |       |          | 2026-11-30T14:55:43.713Z |       |
+| S10-05 | cargo-audit via taiki-e/install-action        | done   | S10   |       |          | 2026-11-30T14:55:43.714Z |       |
+| S10-06 | pnpm audit in CI                              | done   | S10   |       |          | 2026-11-30T14:55:43.714Z |       |
+| S10-07 | Dependabot config                             | done   | S10   |       |          | 2026-11-30T14:55:43.715Z |       |
+| S10-08 | Stop duplicate verification on release        | done   | S10   |       |          | 2026-11-30T14:55:43.715Z |       |
+| S10-09 | Add the bindings drift gate to release.yml    | done   | S10   |       |          | 2026-11-30T14:55:43.716Z |       |
+| S10-10 | Remove the global RUSTFLAGS from release.yml  | done   | S10   |       |          | 2026-11-30T14:55:43.716Z |       |
+| S10-11 | Fix the ISSUE_TEMPLATE org                    | done   | S10   |       |          | 2026-11-30T14:55:43.716Z |       |
+| S10-12 | Verify the ARM64 leg builds                   | done   | S10   |       |          | 2026-11-30T14:55:43.717Z |       |
+| S10-13 | Align setup-node versions                     | done   | S10   |       |          | 2026-11-30T14:55:43.717Z |       |
+| S10-14 | SECURITY.md LAN threat model                  | done   | S10   |       |          | 2026-11-30T14:55:43.718Z |       |
+| S10-15 | CONTRIBUTING.md                               | done   | S10   |       |          | 2026-11-30T14:55:43.719Z |       |
+| S10-16 | Bundle size budget in the frontend job        | done   | S10   |       |          | 2026-11-30T14:55:43.719Z |       |
+| S10-90 | check-drift.ps1 + pre-commit hook             | done   | S10   |       |          | 2026-11-30T14:55:43.721Z |       |
+| S10-91 | AGENTS.md + skills add-a-metric add-a-command | done   | S10   |       |          | 2026-11-30T14:55:43.722Z |       |
+| S10-92 | Per-entry size budgets from the module graph  | done   | S10   |       |          | 2026-11-30T14:55:43.724Z |       |
 
 ## S11
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S11-10 | HUD overlay window | done | S11 |  |  | 2026-11-30T14:55:43.722Z |  |
-| S11-11 | Replace Task Manager with Vitals | done | S11 |  |  | 2026-11-30T14:55:43.725Z |  |
+| key    | title                            | status | group | owner | priority | updated                  | notes |
+| ------ | -------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S11-10 | HUD overlay window               | done   | S11   |       |          | 2026-11-30T14:55:43.722Z |       |
+| S11-11 | Replace Task Manager with Vitals | done   | S11   |       |          | 2026-11-30T14:55:43.725Z |       |
 
 ## S12
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S12-01 | Eleven undefined CSS tokens | done | S12 |  |  | 2026-11-30T14:55:43.726Z |  |
-| S12-02 | Disk throughput was always 0 B/s | done | S12 |  |  | 2026-11-30T14:55:43.726Z |  |
-| S12-03 | Drive kind Unknown on every fixed disk | done | S12 |  |  | 2026-11-30T14:55:43.727Z |  |
-| S12-04 | GPU rows named Display adapter 0x00033f83 | done | S12 |  |  | 2026-11-30T14:55:43.727Z |  |
-| S12-05 | Process User column was an em dash on every row | done | S12 |  |  | 2026-11-30T14:55:43.728Z |  |
-| S12-06 | Fluent depth: card surface + glow tokens | done | S12 |  |  | 2026-11-30T14:55:43.728Z |  |
-| S12-07 | Morphing sidebar indicator | done | S12 |  |  | 2026-11-30T14:55:43.728Z |  |
-| S12-08 | View Transitions navigation | done | S12 |  |  | 2026-11-30T14:55:43.729Z |  |
-| S12-09 | Animated numbers + staggered entrance | done | S12 |  |  | 2026-11-30T14:55:43.729Z |  |
-| S12-10 | Size budget raised to measured | done | S12 |  |  | 2026-11-30T14:55:43.730Z |  |
-| S12-11 | Overhead budget measured in CPU cycles | done | S12 |  |  | 2026-11-30T14:55:43.730Z |  |
-| S12-12 | Screens fill the window; only regions scroll | done | S12 |  |  | 2026-11-30T14:55:43.730Z |  |
-| S12-13 | Suspended state measured; command errors readable on every screen | done | S12 |  |  | 2026-11-30T14:55:43.731Z |  |
-| S12-14 | Retry as administrator performs the action | done | S12 |  |  | 2026-11-30T14:55:43.731Z |  |
-| S12-15 | Shadows not cut by scroll regions | done | S12 |  |  | 2026-11-30T14:55:43.731Z |  |
-| S12-16 | Loopback bypass refuses browser pages and rebound hosts | done | S12 |  |  | 2026-11-30T14:55:43.732Z |  |
-| S12-17 | Risk gate at execution time with explicit consent | done | S12 |  |  | 2026-11-30T14:55:43.732Z |  |
-| S12-18 | Recorder restart / retention / exit flush / IPC stale view | done | S12 |  |  | 2026-11-30T14:55:43.733Z |  |
-| S12-19 | Enum values camelCase on the wire; drift gate covers enums | done | S12 |  |  | 2026-11-30T14:55:43.733Z |  |
-| S12-20 | Machines hook and 403 mapping | done | S12 |  |  | 2026-11-30T14:55:43.734Z |  |
-| S12-21 | Failed actions are reported; subscriptions cannot leak; i18n gaps | done | S12 |  |  | 2026-11-30T14:55:43.734Z |  |
-| S12-22 | Unmeasured is None across CLI battery capabilities HUD | done | S12 |  |  | 2026-11-30T14:55:43.735Z |  |
-| S12-23 | One window background: title bar sidebar and content | done | S12 |  |  | 2026-11-30T14:55:43.735Z |  |
-| S12-24 | Every tab is ready before its first visit | done | S12 |  |  | 2026-11-30T14:55:43.735Z |  |
-| S12-25 | Dashboard fits the window with compact cards | done | S12 |  |  | 2026-11-30T14:55:43.736Z |  |
-| S12-26 | Hide devices on the Performance page | done | S12 |  |  | 2026-11-30T14:55:43.736Z |  |
-| S12-27 | Network chart follows the selected adapter; rail scrollbar clears the buttons | done | S12 |  |  | 2026-11-30T14:55:43.737Z |  |
-| S12-28 | No page scroll on any screen; sections scroll | done | S12 |  |  | 2026-11-30T14:55:43.737Z |  |
-| S12-29 | Show-hidden switch above the rail; its explanation behind an (i) popover | done | S12 |  |  | 2026-11-30T14:55:43.738Z |  |
-| S12-30 | Devices: real temperatures unelevated; fact cards never scroll | done | S12 |  |  | 2026-11-30T14:55:43.738Z |  |
-| S12-31 | CPU temperature and package power through an optional PawnIO service | done | S12 |  |  | 2026-11-30T14:55:43.745Z |  |
-| S12-32 | Lag watchdog: names the process behind a freeze and offers to end it | done | S12 |  |  | 2026-11-30T14:55:43.746Z |  |
-| S12-33 | Hardware tab, Device Manager tab, fan speeds, drive temperatures | done | S12 |  |  | 2026-11-30T14:55:43.746Z |  |
-| S12-34 | Lag watchdog v2: real freezes only, sound choice, in the installer | done | S12 |  |  | 2026-11-30T14:55:43.747Z |  |
-| S12-35 | Faster gates: parallel lanes, turbo transit cache, vitest workers | done | S12 |  |  | 2026-11-30T14:55:43.747Z |  |
-| S12-36 | S12-31..35 land on origin/main over the 0.9.0-beta.1 release fixes | done | S12 |  |  | 2026-11-30T14:55:43.748Z |  |
-| S12-37 | Startup and Services row actions, right-click menu, Hide Microsoft | done | S12 |  |  | 2026-11-30T14:55:43.748Z |  |
+| key    | title                                                                         | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S12-01 | Eleven undefined CSS tokens                                                   | done   | S12   |       |          | 2026-11-30T14:55:43.726Z |       |
+| S12-02 | Disk throughput was always 0 B/s                                              | done   | S12   |       |          | 2026-11-30T14:55:43.726Z |       |
+| S12-03 | Drive kind Unknown on every fixed disk                                        | done   | S12   |       |          | 2026-11-30T14:55:43.727Z |       |
+| S12-04 | GPU rows named Display adapter 0x00033f83                                     | done   | S12   |       |          | 2026-11-30T14:55:43.727Z |       |
+| S12-05 | Process User column was an em dash on every row                               | done   | S12   |       |          | 2026-11-30T14:55:43.728Z |       |
+| S12-06 | Fluent depth: card surface + glow tokens                                      | done   | S12   |       |          | 2026-11-30T14:55:43.728Z |       |
+| S12-07 | Morphing sidebar indicator                                                    | done   | S12   |       |          | 2026-11-30T14:55:43.728Z |       |
+| S12-08 | View Transitions navigation                                                   | done   | S12   |       |          | 2026-11-30T14:55:43.729Z |       |
+| S12-09 | Animated numbers + staggered entrance                                         | done   | S12   |       |          | 2026-11-30T14:55:43.729Z |       |
+| S12-10 | Size budget raised to measured                                                | done   | S12   |       |          | 2026-11-30T14:55:43.730Z |       |
+| S12-11 | Overhead budget measured in CPU cycles                                        | done   | S12   |       |          | 2026-11-30T14:55:43.730Z |       |
+| S12-12 | Screens fill the window; only regions scroll                                  | done   | S12   |       |          | 2026-11-30T14:55:43.730Z |       |
+| S12-13 | Suspended state measured; command errors readable on every screen             | done   | S12   |       |          | 2026-11-30T14:55:43.731Z |       |
+| S12-14 | Retry as administrator performs the action                                    | done   | S12   |       |          | 2026-11-30T14:55:43.731Z |       |
+| S12-15 | Shadows not cut by scroll regions                                             | done   | S12   |       |          | 2026-11-30T14:55:43.731Z |       |
+| S12-16 | Loopback bypass refuses browser pages and rebound hosts                       | done   | S12   |       |          | 2026-11-30T14:55:43.732Z |       |
+| S12-17 | Risk gate at execution time with explicit consent                             | done   | S12   |       |          | 2026-11-30T14:55:43.732Z |       |
+| S12-18 | Recorder restart / retention / exit flush / IPC stale view                    | done   | S12   |       |          | 2026-11-30T14:55:43.733Z |       |
+| S12-19 | Enum values camelCase on the wire; drift gate covers enums                    | done   | S12   |       |          | 2026-11-30T14:55:43.733Z |       |
+| S12-20 | Machines hook and 403 mapping                                                 | done   | S12   |       |          | 2026-11-30T14:55:43.734Z |       |
+| S12-21 | Failed actions are reported; subscriptions cannot leak; i18n gaps             | done   | S12   |       |          | 2026-11-30T14:55:43.734Z |       |
+| S12-22 | Unmeasured is None across CLI battery capabilities HUD                        | done   | S12   |       |          | 2026-11-30T14:55:43.735Z |       |
+| S12-23 | One window background: title bar sidebar and content                          | done   | S12   |       |          | 2026-11-30T14:55:43.735Z |       |
+| S12-24 | Every tab is ready before its first visit                                     | done   | S12   |       |          | 2026-11-30T14:55:43.735Z |       |
+| S12-25 | Dashboard fits the window with compact cards                                  | done   | S12   |       |          | 2026-11-30T14:55:43.736Z |       |
+| S12-26 | Hide devices on the Performance page                                          | done   | S12   |       |          | 2026-11-30T14:55:43.736Z |       |
+| S12-27 | Network chart follows the selected adapter; rail scrollbar clears the buttons | done   | S12   |       |          | 2026-11-30T14:55:43.737Z |       |
+| S12-28 | No page scroll on any screen; sections scroll                                 | done   | S12   |       |          | 2026-11-30T14:55:43.737Z |       |
+| S12-29 | Show-hidden switch above the rail; its explanation behind an (i) popover      | done   | S12   |       |          | 2026-11-30T14:55:43.738Z |       |
+| S12-30 | Devices: real temperatures unelevated; fact cards never scroll                | done   | S12   |       |          | 2026-11-30T14:55:43.738Z |       |
+| S12-31 | CPU temperature and package power through an optional PawnIO service          | done   | S12   |       |          | 2026-11-30T14:55:43.745Z |       |
+| S12-32 | Lag watchdog: names the process behind a freeze and offers to end it          | done   | S12   |       |          | 2026-11-30T14:55:43.746Z |       |
+| S12-33 | Hardware tab, Device Manager tab, fan speeds, drive temperatures              | done   | S12   |       |          | 2026-11-30T14:55:43.746Z |       |
+| S12-34 | Lag watchdog v2: real freezes only, sound choice, in the installer            | done   | S12   |       |          | 2026-11-30T14:55:43.747Z |       |
+| S12-35 | Faster gates: parallel lanes, turbo transit cache, vitest workers             | done   | S12   |       |          | 2026-11-30T14:55:43.747Z |       |
+| S12-36 | S12-31..35 land on origin/main over the 0.9.0-beta.1 release fixes            | done   | S12   |       |          | 2026-11-30T14:55:43.748Z |       |
+| S12-37 | Startup and Services row actions, right-click menu, Hide Microsoft            | done   | S12   |       |          | 2026-11-30T14:55:43.748Z |       |
 
 ## S13
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S13-01 | Pairing tokens stored as SHA-256 hashes | done | S13 |  |  | 2026-11-30T14:55:43.739Z |  |
-| S13-02 | Flight recorder omits owners and MAC addresses | done | S13 |  |  | 2026-11-30T14:55:43.739Z |  |
-| S13-03 | Local log file and crash.txt | done | S13 |  |  | 2026-11-30T14:55:43.740Z |  |
-| S13-04 | run_benchmarks off the main thread | done | S13 |  |  | 2026-11-30T14:55:43.741Z |  |
-| S13-05 | Background update, installed on quit | done | S13 |  |  | 2026-11-30T14:55:43.741Z |  |
-| S13-06 | Release pipeline for every desktop OS | done | S13 |  |  | 2026-11-30T14:55:43.742Z |  |
-| S13-07 | Privacy policy, terms, notices, community files | done | S13 |  |  | 2026-11-30T14:55:43.742Z |  |
-| S13-08 | Website vitals.dragoscatalin.ro | done | S13 |  |  | 2026-11-30T14:55:43.743Z |  |
-| S13-09 | First CI run on GitHub: every gate green | done | S13 |  |  | 2026-11-30T14:55:43.743Z |  |
-| S13-10 | SDK on npm as @vitals-app/client | done | S13 |  |  | 2026-11-30T14:55:43.743Z |  |
-| S13-11 | Scoop, Chocolatey, winget wired | done | S13 |  |  | 2026-11-30T14:55:43.744Z |  |
-| S13-12 | CI in 8 minutes instead of 49 | done | S13 |  |  | 2026-11-30T14:55:43.744Z |  |
-| S13-13 | v0.9.0-beta.1 live on every channel | done | S13 |  |  | 2026-11-30T14:55:43.745Z |  |
-| S13-14 | target/ stops growing without bound; size budget gate | done | S13 |  |  | 2026-11-30T14:55:43.758Z |  |
+| key    | title                                                 | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S13-01 | Pairing tokens stored as SHA-256 hashes               | done   | S13   |       |          | 2026-11-30T14:55:43.739Z |       |
+| S13-02 | Flight recorder omits owners and MAC addresses        | done   | S13   |       |          | 2026-11-30T14:55:43.739Z |       |
+| S13-03 | Local log file and crash.txt                          | done   | S13   |       |          | 2026-11-30T14:55:43.740Z |       |
+| S13-04 | run_benchmarks off the main thread                    | done   | S13   |       |          | 2026-11-30T14:55:43.741Z |       |
+| S13-05 | Background update, installed on quit                  | done   | S13   |       |          | 2026-11-30T14:55:43.741Z |       |
+| S13-06 | Release pipeline for every desktop OS                 | done   | S13   |       |          | 2026-11-30T14:55:43.742Z |       |
+| S13-07 | Privacy policy, terms, notices, community files       | done   | S13   |       |          | 2026-11-30T14:55:43.742Z |       |
+| S13-08 | Website vitals.dragoscatalin.ro                       | done   | S13   |       |          | 2026-11-30T14:55:43.743Z |       |
+| S13-09 | First CI run on GitHub: every gate green              | done   | S13   |       |          | 2026-11-30T14:55:43.743Z |       |
+| S13-10 | SDK on npm as @vitals-app/client                      | done   | S13   |       |          | 2026-11-30T14:55:43.743Z |       |
+| S13-11 | Scoop, Chocolatey, winget wired                       | done   | S13   |       |          | 2026-11-30T14:55:43.744Z |       |
+| S13-12 | CI in 8 minutes instead of 49                         | done   | S13   |       |          | 2026-11-30T14:55:43.744Z |       |
+| S13-13 | v0.9.0-beta.1 live on every channel                   | done   | S13   |       |          | 2026-11-30T14:55:43.745Z |       |
+| S13-14 | target/ stops growing without bound; size budget gate | done   | S13   |       |          | 2026-11-30T14:55:43.758Z |       |
 
 ## S14
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S14-01 | Storage scan engine: complete, parallel, cancellable, with progress | done | S14 |  |  | 2026-11-30T14:55:43.749Z |  |
-| S14-02 | Explore a finished scan: icicle, treemap, breadcrumb, virtual list, largest files | done | S14 |  |  | 2026-11-30T14:55:43.750Z |  |
-| S14-03 | Review basket to the Recycle Bin, with why a locked item cannot go | done | S14 |  |  | 2026-11-30T14:55:43.751Z |  |
-| S14-04 | Windows-managed space freed by Windows' own tools (Disk Cleanup, DISM, powercfg) | done | S14 |  |  | 2026-11-30T14:55:43.757Z |  |
-| S14-05 | Turbo scan over the MFT (vitals-win storage/mft.rs) | dropped | S14 |  |  | 2026-11-30T14:55:43.856Z |  |
-| S14-06 | Storage extras: duplicates by content, file types, old files | dropped | S14 |  |  | 2026-11-30T14:55:43.857Z |  |
-| S14-07 | Developer cleanup: build output, worktrees, package caches, Docker, WSL disks | done | S14 |  |  | 2026-11-30T14:55:43.761Z |  |
+| key    | title                                                                             | status  | group | owner | priority | updated                  | notes |
+| ------ | --------------------------------------------------------------------------------- | ------- | ----- | ----- | -------- | ------------------------ | ----- |
+| S14-01 | Storage scan engine: complete, parallel, cancellable, with progress               | done    | S14   |       |          | 2026-11-30T14:55:43.749Z |       |
+| S14-02 | Explore a finished scan: icicle, treemap, breadcrumb, virtual list, largest files | done    | S14   |       |          | 2026-11-30T14:55:43.750Z |       |
+| S14-03 | Review basket to the Recycle Bin, with why a locked item cannot go                | done    | S14   |       |          | 2026-11-30T14:55:43.751Z |       |
+| S14-04 | Windows-managed space freed by Windows' own tools (Disk Cleanup, DISM, powercfg)  | done    | S14   |       |          | 2026-11-30T14:55:43.757Z |       |
+| S14-05 | Turbo scan over the MFT (vitals-win storage/mft.rs)                               | dropped | S14   |       |          | 2026-11-30T14:55:43.856Z |       |
+| S14-06 | Storage extras: duplicates by content, file types, old files                      | dropped | S14   |       |          | 2026-11-30T14:55:43.857Z |       |
+| S14-07 | Developer cleanup: build output, worktrees, package caches, Docker, WSL disks     | done    | S14   |       |          | 2026-11-30T14:55:43.761Z |       |
 
 ## S15
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S15-01 | LAN routes for native clients: /summary, /history, /sensors | done | S15 |  |  | 2026-11-30T14:55:43.751Z |  |
-| S15-02 | Android phone app as a PC remote (Compose, glass, widgets, tile, Live Update, WoL) | done | S15 |  |  | 2026-11-30T14:55:43.752Z |  |
-| S15-03 | Wear OS app: PC list, detail, sensors, processes, tile, complications, phone relay | done | S15 |  |  | 2026-11-30T14:55:43.753Z |  |
-| S15-04 | On-device monitor for the phone (:device + This phone tab) | done | S15 |  |  | 2026-11-30T14:55:43.753Z |  |
-| S15-05 | Watch monitors itself | done | S15 |  |  | 2026-11-30T14:55:43.754Z |  |
-| S15-06 | Release pipeline for Android: signed APK/AAB, GitHub Release, Obtainium | done | S15 |  |  | 2026-11-30T14:55:43.755Z |  |
-| S15-07 | Play Store listing and internal track | done | S15 |  |  | 2026-11-30T14:55:43.755Z |  |
-| S15-08 | Google TV app | done | S15 |  |  | 2026-11-30T14:55:43.756Z |  |
-| S15-09 | Samsung Tizen TV app | done | S15 |  |  | 2026-11-30T14:55:43.756Z |  |
+| key    | title                                                                              | status | group | owner | priority | updated                  | notes |
+| ------ | ---------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S15-01 | LAN routes for native clients: /summary, /history, /sensors                        | done   | S15   |       |          | 2026-11-30T14:55:43.751Z |       |
+| S15-02 | Android phone app as a PC remote (Compose, glass, widgets, tile, Live Update, WoL) | done   | S15   |       |          | 2026-11-30T14:55:43.752Z |       |
+| S15-03 | Wear OS app: PC list, detail, sensors, processes, tile, complications, phone relay | done   | S15   |       |          | 2026-11-30T14:55:43.753Z |       |
+| S15-04 | On-device monitor for the phone (:device + This phone tab)                         | done   | S15   |       |          | 2026-11-30T14:55:43.753Z |       |
+| S15-05 | Watch monitors itself                                                              | done   | S15   |       |          | 2026-11-30T14:55:43.754Z |       |
+| S15-06 | Release pipeline for Android: signed APK/AAB, GitHub Release, Obtainium            | done   | S15   |       |          | 2026-11-30T14:55:43.755Z |       |
+| S15-07 | Play Store listing and internal track                                              | done   | S15   |       |          | 2026-11-30T14:55:43.755Z |       |
+| S15-08 | Google TV app                                                                      | done   | S15   |       |          | 2026-11-30T14:55:43.756Z |       |
+| S15-09 | Samsung Tizen TV app                                                               | done   | S15   |       |          | 2026-11-30T14:55:43.756Z |       |
 
 ## S16
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S16-01 | Every dependency at latest stable, Tauri 2.12 on both sides | done | S16 |  |  | 2026-11-30T14:55:43.758Z |  |
-| S16-02 | Local API read-only, attach pipe DACL, LAN headers and limits | done | S16 |  |  | 2026-11-30T14:55:43.759Z |  |
-| S16-03 | Supply chain and repository protection | done | S16 |  |  | 2026-11-30T14:55:43.759Z |  |
-| S16-04 | Mistakes that got past every local gate now stop at commit or push | done | S16 |  |  | 2026-11-30T14:55:43.760Z |  |
-| S16-05 | Dynamic tests: Playwright over every screen, property tests, enforced coverage, webview errors in the log | done | S16 |  |  | 2026-11-30T14:55:43.760Z |  |
-| S16-06 | brace-expansion 5.0.9 -> 5.0.12 (two high DoS advisories) | done | S16 |  |  | 2026-11-30T14:55:43.762Z |  |
-| S16-07 | Restart a frozen Explorer or DWM; warn before commit charge runs out | done | S16 |  |  | 2026-11-30T14:55:43.762Z |  |
-| S16-08 | Processes: app names, no row jump on hover, menu only on right click | done | S16 |  |  | 2026-11-30T14:55:43.763Z |  |
-| S16-09 | Right-click everywhere, title-bar quit menu, hover-only scrollbars, icon and border pass | done | S16 |  |  | 2026-11-30T14:55:43.763Z |  |
-| S16-10 | Brand system 1.0: "All clear" mark, fern palette, motion, every platform | done | S16 |  |  | 2026-11-30T14:55:43.764Z |  |
-| S16-11 | Microsoft Store build (MSIX signed by Microsoft) | done | S16 |  |  | 2026-11-30T14:55:43.764Z |  |
-| S16-12 | Release 0.9.0 (out of beta) | done | S16 |  |  | 2026-11-30T14:55:43.766Z |  |
-| S16-13 | Process icons and header totals | done | S16 |  |  | 2026-11-30T14:55:43.767Z |  |
-| S16-14 | Process columns: power, more columns, resize, bring to front | done | S16 |  |  | 2026-11-30T14:55:43.768Z |  |
-| S16-15 | Temperatures, SSD health, CPU speed, taskbar CPU gauge, hardware colours | done | S16 |  |  | 2026-11-30T14:55:43.769Z |  |
-| S16-16 | Storage cards clipped; pane floor on every pane screen | done | S16 |  |  | 2026-11-30T14:55:43.770Z |  |
-| S16-17 | Pane screens: page scrolls, not the cards | done | S16 |  |  | 2026-11-30T14:55:43.771Z |  |
-| S16-18 | CI cost and reliability | done | S16 |  |  | 2026-11-30T14:55:43.772Z |  |
-| S16-19 | Watchdog leaves builds alone; scheduler-only stall needs UI | done | S16 |  |  | 2026-11-30T14:55:43.773Z |  |
-| S16-20 | 1.0.0 / 1.0.1 production release: version, listings, Play, Store, brand kit | done | S16 |  |  | 2026-11-30T14:55:43.773Z |  |
-| S16-21 | Play rejected 1.0.1: All files access not a core feature | done | S16 |  |  | 2026-11-30T14:55:43.774Z |  |
+| key    | title                                                                                                     | status | group | owner | priority | updated                  | notes |
+| ------ | --------------------------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S16-01 | Every dependency at latest stable, Tauri 2.12 on both sides                                               | done   | S16   |       |          | 2026-11-30T14:55:43.758Z |       |
+| S16-02 | Local API read-only, attach pipe DACL, LAN headers and limits                                             | done   | S16   |       |          | 2026-11-30T14:55:43.759Z |       |
+| S16-03 | Supply chain and repository protection                                                                    | done   | S16   |       |          | 2026-11-30T14:55:43.759Z |       |
+| S16-04 | Mistakes that got past every local gate now stop at commit or push                                        | done   | S16   |       |          | 2026-11-30T14:55:43.760Z |       |
+| S16-05 | Dynamic tests: Playwright over every screen, property tests, enforced coverage, webview errors in the log | done   | S16   |       |          | 2026-11-30T14:55:43.760Z |       |
+| S16-06 | brace-expansion 5.0.9 -> 5.0.12 (two high DoS advisories)                                                 | done   | S16   |       |          | 2026-11-30T14:55:43.762Z |       |
+| S16-07 | Restart a frozen Explorer or DWM; warn before commit charge runs out                                      | done   | S16   |       |          | 2026-11-30T14:55:43.762Z |       |
+| S16-08 | Processes: app names, no row jump on hover, menu only on right click                                      | done   | S16   |       |          | 2026-11-30T14:55:43.763Z |       |
+| S16-09 | Right-click everywhere, title-bar quit menu, hover-only scrollbars, icon and border pass                  | done   | S16   |       |          | 2026-11-30T14:55:43.763Z |       |
+| S16-10 | Brand system 1.0: "All clear" mark, fern palette, motion, every platform                                  | done   | S16   |       |          | 2026-11-30T14:55:43.764Z |       |
+| S16-11 | Microsoft Store build (MSIX signed by Microsoft)                                                          | done   | S16   |       |          | 2026-11-30T14:55:43.764Z |       |
+| S16-12 | Release 0.9.0 (out of beta)                                                                               | done   | S16   |       |          | 2026-11-30T14:55:43.766Z |       |
+| S16-13 | Process icons and header totals                                                                           | done   | S16   |       |          | 2026-11-30T14:55:43.767Z |       |
+| S16-14 | Process columns: power, more columns, resize, bring to front                                              | done   | S16   |       |          | 2026-11-30T14:55:43.768Z |       |
+| S16-15 | Temperatures, SSD health, CPU speed, taskbar CPU gauge, hardware colours                                  | done   | S16   |       |          | 2026-11-30T14:55:43.769Z |       |
+| S16-16 | Storage cards clipped; pane floor on every pane screen                                                    | done   | S16   |       |          | 2026-11-30T14:55:43.770Z |       |
+| S16-17 | Pane screens: page scrolls, not the cards                                                                 | done   | S16   |       |          | 2026-11-30T14:55:43.771Z |       |
+| S16-18 | CI cost and reliability                                                                                   | done   | S16   |       |          | 2026-11-30T14:55:43.772Z |       |
+| S16-19 | Watchdog leaves builds alone; scheduler-only stall needs UI                                               | done   | S16   |       |          | 2026-11-30T14:55:43.773Z |       |
+| S16-20 | 1.0.0 / 1.0.1 production release: version, listings, Play, Store, brand kit                               | done   | S16   |       |          | 2026-11-30T14:55:43.773Z |       |
+| S16-21 | Play rejected 1.0.1: All files access not a core feature                                                  | done   | S16   |       |          | 2026-11-30T14:55:43.774Z |       |
 
 ## S17
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S17-01 | Launch reality check: 11 specialist reviews | done | S17 |  |  | 2026-11-30T14:55:43.775Z |  |
-| S17-02 | Uninstall removes sensors service, autostart Run value; absolute taskkill | done | S17 |  |  | 2026-11-30T14:55:43.775Z |  |
-| S17-03 | Processes screen fully translated; inline English defaults banned | done | S17 |  |  | 2026-11-30T14:55:43.776Z |  |
-| S17-04 | html lang follows language; Windows Contrast themes; text contrast tokens | done | S17 |  |  | 2026-11-30T14:55:43.777Z |  |
-| S17-05 | Truth pass: 1.0 everywhere, Store first, honest performance claim, CLI/SDK docs | done | S17 |  |  | 2026-11-30T14:55:43.777Z |  |
-| S17-06 | Nightly cannot block tags; updater key behind approval; CLI zips released; pnpm quarantine; Android apps on CI | done | S17 |  |  | 2026-11-30T14:55:43.778Z |  |
-| S17-07 | No main-thread I/O in HUD/history/users; network drives off the sampler path; sampler survives emit errors | done | S17 |  |  | 2026-11-30T14:55:43.779Z |  |
-| S17-08 | Android P0: no crash on dropped body, FGS restart, background start; Wear alert text; LAN address bypass | done | S17 |  |  | 2026-11-30T14:55:43.780Z |  |
-| S17-09 | Watchdog opt-in; first-run card; health strip makes diagnosis the front door | done | S17 |  |  | 2026-11-30T14:55:43.790Z |  |
-| S17-10 | Task Manager hook only from Program Files; no env paths in elevated code; pair guard; WS scope first; bind chosen adapter; pipe SQOS; LAN limits | done | S17 |  |  | 2026-11-30T14:55:43.791Z |  |
-| S17-11 | Sampler sleeps on a condvar; flight recorder in memory; 512 MB cap enforced; preload only when visible; watchdog 4 wakes/s; WebView2 renderer reload; 12 h update re-check | done | S17 |  |  | 2026-11-30T14:55:43.792Z |  |
-| S17-12 | Process grid announces rows; keyboard freezes order; chart summaries; zoom; skip link; persistent error toasts; locale-correct numbers; plain RO terms | done | S17 |  |  | 2026-11-30T14:55:43.792Z |  |
-| S17-13 | Android P1: LAN-only tokens, read-only watch tokens, tolerant enums, honest error states, TV D-pad/back/focus, a11y, privacy | done | S17 |  |  | 2026-11-30T14:55:43.793Z |  |
-| S17-14 | Launch assets: real screenshots, landing hero, compare pages, FAQ, JSON-LD, OG image | done | S17 |  |  | 2026-11-30T14:55:43.794Z |  |
-| S17-15 | CI green after the S17 wave: Node 24 in CI, updater without zip 4.x, installer budget for the bundled licences | done | S17 |  |  | 2026-11-30T14:55:43.794Z |  |
+| key    | title                                                                                                                                                                      | status | group | owner | priority | updated                  | notes |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S17-01 | Launch reality check: 11 specialist reviews                                                                                                                                | done   | S17   |       |          | 2026-11-30T14:55:43.775Z |       |
+| S17-02 | Uninstall removes sensors service, autostart Run value; absolute taskkill                                                                                                  | done   | S17   |       |          | 2026-11-30T14:55:43.775Z |       |
+| S17-03 | Processes screen fully translated; inline English defaults banned                                                                                                          | done   | S17   |       |          | 2026-11-30T14:55:43.776Z |       |
+| S17-04 | html lang follows language; Windows Contrast themes; text contrast tokens                                                                                                  | done   | S17   |       |          | 2026-11-30T14:55:43.777Z |       |
+| S17-05 | Truth pass: 1.0 everywhere, Store first, honest performance claim, CLI/SDK docs                                                                                            | done   | S17   |       |          | 2026-11-30T14:55:43.777Z |       |
+| S17-06 | Nightly cannot block tags; updater key behind approval; CLI zips released; pnpm quarantine; Android apps on CI                                                             | done   | S17   |       |          | 2026-11-30T14:55:43.778Z |       |
+| S17-07 | No main-thread I/O in HUD/history/users; network drives off the sampler path; sampler survives emit errors                                                                 | done   | S17   |       |          | 2026-11-30T14:55:43.779Z |       |
+| S17-08 | Android P0: no crash on dropped body, FGS restart, background start; Wear alert text; LAN address bypass                                                                   | done   | S17   |       |          | 2026-11-30T14:55:43.780Z |       |
+| S17-09 | Watchdog opt-in; first-run card; health strip makes diagnosis the front door                                                                                               | done   | S17   |       |          | 2026-11-30T14:55:43.790Z |       |
+| S17-10 | Task Manager hook only from Program Files; no env paths in elevated code; pair guard; WS scope first; bind chosen adapter; pipe SQOS; LAN limits                           | done   | S17   |       |          | 2026-11-30T14:55:43.791Z |       |
+| S17-11 | Sampler sleeps on a condvar; flight recorder in memory; 512 MB cap enforced; preload only when visible; watchdog 4 wakes/s; WebView2 renderer reload; 12 h update re-check | done   | S17   |       |          | 2026-11-30T14:55:43.792Z |       |
+| S17-12 | Process grid announces rows; keyboard freezes order; chart summaries; zoom; skip link; persistent error toasts; locale-correct numbers; plain RO terms                     | done   | S17   |       |          | 2026-11-30T14:55:43.792Z |       |
+| S17-13 | Android P1: LAN-only tokens, read-only watch tokens, tolerant enums, honest error states, TV D-pad/back/focus, a11y, privacy                                               | done   | S17   |       |          | 2026-11-30T14:55:43.793Z |       |
+| S17-14 | Launch assets: real screenshots, landing hero, compare pages, FAQ, JSON-LD, OG image                                                                                       | done   | S17   |       |          | 2026-11-30T14:55:43.794Z |       |
+| S17-15 | CI green after the S17 wave: Node 24 in CI, updater without zip 4.x, installer budget for the bundled licences                                                             | done   | S17   |       |          | 2026-11-30T14:55:43.794Z |       |
 
 ## S18
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S18-01 | ADR 0038: AI page over agentq and every AI client | done | S18 |  |  | 2026-11-30T14:55:43.781Z |  |
-| S18-02 | vitals-agents crate: agentq coord model + parsers + liveness | done | S18 |  |  | 2026-11-30T14:55:43.782Z |  |
-| S18-03 | AI client sessions: Copilot CLI/VS Code, Codex, Claude, Codai pipe | done | S18 |  |  | 2026-11-30T14:55:43.784Z |  |
-| S18-04 | agents thread + vitals://agents + get_agents + actions via agentq CLI | done | S18 |  |  | 2026-11-30T14:55:43.785Z |  |
-| S18-05 | AI page: overview, agents, queues, worktrees, jobs, journal, cloud, insights | done | S18 |  |  | 2026-11-30T14:55:43.785Z |  |
-| S18-06 | Cloud: codai device flow, hosts/environments/sessions/usage, devcloud GCS jobs | done | S18 |  |  | 2026-11-30T14:55:43.786Z |  |
-| S18-07 | LAN /api/v1/agents + OpenAPI + SDK + Prometheus + Android | done | S18 |  |  | 2026-11-30T14:55:43.787Z |  |
-| S18-08 | Machine: Defender exclusions, orphan terminal reaper, adaptive build:machine, cloud fallback | done | S18 |  |  | 2026-11-30T14:55:43.787Z |  |
-| S18-09 | Agent registry: SessionStart/Stop hooks write ~/.codai/agents/<sid>.json | done | S18 |  |  | 2026-11-30T14:55:43.788Z |  |
-| S18-10 | Live check of the AI page: VS Code titles, codai sign-in opens the browser | done | S18 |  |  | 2026-11-30T14:55:43.788Z |  |
-| S18-11 | Signed in to codai live: cloud copies of local chats listed twice, cloud rows claimed 0 turns | done | S18 |  |  | 2026-11-30T14:55:43.789Z |  |
-| S18-12 | Ship the AI agents page in 1.0.4 | done | S18 |  |  | 2026-11-30T14:55:43.790Z |  |
+| key    | title                                                                                         | status | group | owner | priority | updated                  | notes |
+| ------ | --------------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S18-01 | ADR 0038: AI page over agentq and every AI client                                             | done   | S18   |       |          | 2026-11-30T14:55:43.781Z |       |
+| S18-02 | vitals-agents crate: agentq coord model + parsers + liveness                                  | done   | S18   |       |          | 2026-11-30T14:55:43.782Z |       |
+| S18-03 | AI client sessions: Copilot CLI/VS Code, Codex, Claude, Codai pipe                            | done   | S18   |       |          | 2026-11-30T14:55:43.784Z |       |
+| S18-04 | agents thread + vitals://agents + get_agents + actions via agentq CLI                         | done   | S18   |       |          | 2026-11-30T14:55:43.785Z |       |
+| S18-05 | AI page: overview, agents, queues, worktrees, jobs, journal, cloud, insights                  | done   | S18   |       |          | 2026-11-30T14:55:43.785Z |       |
+| S18-06 | Cloud: codai device flow, hosts/environments/sessions/usage, devcloud GCS jobs                | done   | S18   |       |          | 2026-11-30T14:55:43.786Z |       |
+| S18-07 | LAN /api/v1/agents + OpenAPI + SDK + Prometheus + Android                                     | done   | S18   |       |          | 2026-11-30T14:55:43.787Z |       |
+| S18-08 | Machine: Defender exclusions, orphan terminal reaper, adaptive build:machine, cloud fallback  | done   | S18   |       |          | 2026-11-30T14:55:43.787Z |       |
+| S18-09 | Agent registry: SessionStart/Stop hooks write ~/.codai/agents/<sid>.json                      | done   | S18   |       |          | 2026-11-30T14:55:43.788Z |       |
+| S18-10 | Live check of the AI page: VS Code titles, codai sign-in opens the browser                    | done   | S18   |       |          | 2026-11-30T14:55:43.788Z |       |
+| S18-11 | Signed in to codai live: cloud copies of local chats listed twice, cloud rows claimed 0 turns | done   | S18   |       |          | 2026-11-30T14:55:43.789Z |       |
+| S18-12 | Ship the AI agents page in 1.0.4                                                              | done   | S18   |       |          | 2026-11-30T14:55:43.790Z |       |
 
 ## S19
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S19-01 | Native crash dumps and restart after a crash (PERF-8) | done | S19 |  |  | 2026-11-30T14:55:43.795Z |  |
-| S19-02 | SDK summary(), history(), sensors(), VitalsClient.pair() (DEV-10) | done | S19 |  |  | 2026-11-30T14:55:43.796Z |  |
-| S19-03 | CLI kill, suspend, resume, priority (DEV-21) | done | S19 |  |  | 2026-11-30T14:55:43.796Z |  |
-| S19-04 | 1.0.3: version, changelog, Store what's new, update proof script, launch post drafts | done | S19 |  |  | 2026-11-30T14:55:43.797Z |  |
-| S19-05 | DEV-3: an unelevated Vitals installs a downloaded update on quit without a UAC prompt | done | S19 |  |  | 2026-11-30T14:55:43.798Z |  |
-| S19-06 | Computer-use MCP on the vivobook, reachable from the main PC | done | S19 |  |  | 2026-11-30T14:55:43.798Z |  |
+| key    | title                                                                                 | status | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S19-01 | Native crash dumps and restart after a crash (PERF-8)                                 | done   | S19   |       |          | 2026-11-30T14:55:43.795Z |       |
+| S19-02 | SDK summary(), history(), sensors(), VitalsClient.pair() (DEV-10)                     | done   | S19   |       |          | 2026-11-30T14:55:43.796Z |       |
+| S19-03 | CLI kill, suspend, resume, priority (DEV-21)                                          | done   | S19   |       |          | 2026-11-30T14:55:43.796Z |       |
+| S19-04 | 1.0.3: version, changelog, Store what's new, update proof script, launch post drafts  | done   | S19   |       |          | 2026-11-30T14:55:43.797Z |       |
+| S19-05 | DEV-3: an unelevated Vitals installs a downloaded update on quit without a UAC prompt | done   | S19   |       |          | 2026-11-30T14:55:43.798Z |       |
+| S19-06 | Computer-use MCP on the vivobook, reachable from the main PC                          | done   | S19   |       |          | 2026-11-30T14:55:43.798Z |       |
 
 ## S2
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S2-01 | Wire startWithWindows and startMinimised | done | S2 |  |  | 2026-11-30T14:55:43.687Z |  |
-| S2-02 | Wire confirmEndTask | done | S2 |  |  | 2026-11-30T14:55:43.687Z |  |
-| S2-03 | Wire notificationsEnabled and the three alert switches | done | S2 |  |  | 2026-11-30T14:55:43.688Z |  |
-| S2-04 | Wire historyEnabled | done | S2 |  |  | 2026-11-30T14:55:43.688Z |  |
-| S2-05 | Delete crashReports usageData reputationLookups advancedEnabled | done | S2 |  |  | 2026-11-30T14:55:43.688Z |  |
-| S2-06 | Fix untranslated density labels | done | S2 |  |  | 2026-11-30T14:55:43.688Z |  |
-| S2-07 | Fix backendRef write during render | done | S2 |  |  | 2026-11-30T14:55:43.689Z |  |
-| S2-08 | Remove affinity from UNIMPLEMENTED_ACTIONS | done | S2 |  |  | 2026-11-30T14:55:43.689Z |  |
-| S2-09 | Unify the two persistence layers | done | S2 |  |  | 2026-11-30T14:55:43.689Z |  |
-| S2-10 | Feed get_users rollups | done | S2 |  |  | 2026-11-30T14:55:43.689Z |  |
-| S2-11 | Remove false capability claims | done | S2 |  |  | 2026-11-30T14:55:43.690Z |  |
-| S2-12 | Delete vitals-plugin | done | S2 |  |  | 2026-11-30T14:55:43.690Z |  |
-| S2-13 | Remove unused workspace Cargo deps | done | S2 |  |  | 2026-11-30T14:55:43.690Z |  |
-| S2-14 | Remove unused npm deps | done | S2 |  |  | 2026-11-30T14:55:43.690Z |  |
-| S2-15 | Wire or delete get_capabilities | done | S2 |  |  | 2026-11-30T14:55:43.691Z |  |
-| S2-16 | Remove unused global-shortcut permission | done | S2 |  |  | 2026-11-30T14:55:43.691Z |  |
+| key   | title                                                           | status | group | owner | priority | updated                  | notes |
+| ----- | --------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S2-01 | Wire startWithWindows and startMinimised                        | done   | S2    |       |          | 2026-11-30T14:55:43.687Z |       |
+| S2-02 | Wire confirmEndTask                                             | done   | S2    |       |          | 2026-11-30T14:55:43.687Z |       |
+| S2-03 | Wire notificationsEnabled and the three alert switches          | done   | S2    |       |          | 2026-11-30T14:55:43.688Z |       |
+| S2-04 | Wire historyEnabled                                             | done   | S2    |       |          | 2026-11-30T14:55:43.688Z |       |
+| S2-05 | Delete crashReports usageData reputationLookups advancedEnabled | done   | S2    |       |          | 2026-11-30T14:55:43.688Z |       |
+| S2-06 | Fix untranslated density labels                                 | done   | S2    |       |          | 2026-11-30T14:55:43.688Z |       |
+| S2-07 | Fix backendRef write during render                              | done   | S2    |       |          | 2026-11-30T14:55:43.689Z |       |
+| S2-08 | Remove affinity from UNIMPLEMENTED_ACTIONS                      | done   | S2    |       |          | 2026-11-30T14:55:43.689Z |       |
+| S2-09 | Unify the two persistence layers                                | done   | S2    |       |          | 2026-11-30T14:55:43.689Z |       |
+| S2-10 | Feed get_users rollups                                          | done   | S2    |       |          | 2026-11-30T14:55:43.689Z |       |
+| S2-11 | Remove false capability claims                                  | done   | S2    |       |          | 2026-11-30T14:55:43.690Z |       |
+| S2-12 | Delete vitals-plugin                                            | done   | S2    |       |          | 2026-11-30T14:55:43.690Z |       |
+| S2-13 | Remove unused workspace Cargo deps                              | done   | S2    |       |          | 2026-11-30T14:55:43.690Z |       |
+| S2-14 | Remove unused npm deps                                          | done   | S2    |       |          | 2026-11-30T14:55:43.690Z |       |
+| S2-15 | Wire or delete get_capabilities                                 | done   | S2    |       |          | 2026-11-30T14:55:43.691Z |       |
+| S2-16 | Remove unused global-shortcut permission                        | done   | S2    |       |          | 2026-11-30T14:55:43.691Z |       |
 
 ## S20
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S20-01 | 1.0.4: S18 AI agents page + DEV-3 unprompted per-user updates, winget Scope user | done | S20 |  |  | 2026-11-30T14:55:43.799Z |  |
+| key    | title                                                                            | status | group | owner | priority | updated                  | notes |
+| ------ | -------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S20-01 | 1.0.4: S18 AI agents page + DEV-3 unprompted per-user updates, winget Scope user | done   | S20   |       |          | 2026-11-30T14:55:43.799Z |       |
 
 ## S21
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S21-01 | Android: tolerant agent enums, AI card follows LAN sharing, Wear licences, VPN only over Wi-Fi/Ethernet | done | S21 |  |  | 2026-11-30T14:55:43.800Z |  |
-| S21-02 | CI: idle CPU/RAM gate, installer round trip in both scopes with every feature on, update proof, Dependabot notices, unsigned Android builds | done | S21 |  |  | 2026-11-30T14:55:43.801Z |  |
-| S21-03 | ENG2/SEC2 elevation and install: a declined update prompt restores the app; manual downloads install through the backend; elevated children write nothing to the user folder; sensors helper copies its own image; LAN binds the chosen adapter | done | S21 |  |  | 2026-11-30T14:55:43.802Z |  |
-| S21-04 | AI page: read-only codai sign-in, same-user local API, safe agentq actions | done | S21 |  |  | 2026-11-30T14:55:43.801Z |  |
-| S21-05 | Updates install while the PC is idle and never during a Windows restart or sign-out | done | S21 |  |  | 2026-11-30T14:55:43.803Z |  |
-| S21-06 | Per-user uninstall removes the SYSTEM sensors service with consent | done | S21 |  |  | 2026-11-30T14:55:43.803Z |  |
-| S21-07 | CI: the vitals-win suite can neither hang (crash dump tests) nor crash (WinRT on a torn-down apartment); every CI and release job has a timeout | done | S21 |  |  | 2026-11-30T14:55:43.804Z |  |
-| S21-08 | vivobook real-OS checks for S17-10 (non-admin Windows session) | done | S21 |  |  | 2026-11-30T14:55:43.805Z |  |
-| S21-09 | Suspended-state test waits for a started child; release 1.0.5 (S21-01..07) | done | S21 |  |  | 2026-11-30T14:55:43.806Z |  |
-| S21-10 | Android signing step reports every failure; release 1.0.6 (first published build of 1.0.5) | done | S21 |  |  | 2026-11-30T14:55:43.806Z |  |
+| key    | title                                                                                                                                                                                                                                           | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S21-01 | Android: tolerant agent enums, AI card follows LAN sharing, Wear licences, VPN only over Wi-Fi/Ethernet                                                                                                                                         | done   | S21   |       |          | 2026-11-30T14:55:43.800Z |       |
+| S21-02 | CI: idle CPU/RAM gate, installer round trip in both scopes with every feature on, update proof, Dependabot notices, unsigned Android builds                                                                                                     | done   | S21   |       |          | 2026-11-30T14:55:43.801Z |       |
+| S21-03 | ENG2/SEC2 elevation and install: a declined update prompt restores the app; manual downloads install through the backend; elevated children write nothing to the user folder; sensors helper copies its own image; LAN binds the chosen adapter | done   | S21   |       |          | 2026-11-30T14:55:43.802Z |       |
+| S21-04 | AI page: read-only codai sign-in, same-user local API, safe agentq actions                                                                                                                                                                      | done   | S21   |       |          | 2026-11-30T14:55:43.801Z |       |
+| S21-05 | Updates install while the PC is idle and never during a Windows restart or sign-out                                                                                                                                                             | done   | S21   |       |          | 2026-11-30T14:55:43.803Z |       |
+| S21-06 | Per-user uninstall removes the SYSTEM sensors service with consent                                                                                                                                                                              | done   | S21   |       |          | 2026-11-30T14:55:43.803Z |       |
+| S21-07 | CI: the vitals-win suite can neither hang (crash dump tests) nor crash (WinRT on a torn-down apartment); every CI and release job has a timeout                                                                                                 | done   | S21   |       |          | 2026-11-30T14:55:43.804Z |       |
+| S21-08 | vivobook real-OS checks for S17-10 (non-admin Windows session)                                                                                                                                                                                  | done   | S21   |       |          | 2026-11-30T14:55:43.805Z |       |
+| S21-09 | Suspended-state test waits for a started child; release 1.0.5 (S21-01..07)                                                                                                                                                                      | done   | S21   |       |          | 2026-11-30T14:55:43.806Z |       |
+| S21-10 | Android signing step reports every failure; release 1.0.6 (first published build of 1.0.5)                                                                                                                                                      | done   | S21   |       |          | 2026-11-30T14:55:43.806Z |       |
 
 ## S22
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S22-01 | Per-drive clean-up backend: drive role, plan from existing scanners, blockers, one elevated pass with a progress file | done | S22 |  |  | 2026-11-30T14:55:43.807Z |  |
-| S22-02 | Storage: per-drive clean-up wizard with blockers preview, live progress, saved choices; low-space alert opens it | done | S22 |  |  | 2026-11-30T14:55:43.808Z |  |
-| S22-03 | Clean-up wizard: offer sparse WSL disks only where WSL still allows them | done | S22 |  |  | 2026-11-30T14:55:43.809Z |  |
-| S22-04 | Every page: the wheel passes through inner panels; text stays inside its box; one title-row layout | done | S22 |  |  | 2026-11-30T14:55:43.811Z |  |
-| S22-05 | Storage: weekly safe clean-up per drive (opt-in), idle + mains, catch-up at next start, toast + history | done | S22 |  |  | 2026-11-30T14:55:43.811Z |  |
-| S22-06 | Storage: 'Why is this drive growing?' - per-volume used/free history, growth per day over 24 h/7 d/30 d, sparkline, analysis deltas | done | S22 |  |  | 2026-11-30T14:55:43.813Z |  |
-| S22-07 | Clean-up wizard: guided move of a WSL distro or Docker Desktop disk to another drive | done | S22 |  |  | 2026-11-30T14:55:43.810Z |  |
-| S22-08 | Startup apps: scheduled tasks show how often they run | done | S22 |  |  | 2026-11-30T14:55:43.814Z |  |
-| S22-09 | Release 1.1.0 (S22-01..08: per-drive clean-up wizard, weekly clean-up, drive growth history, WSL/Docker disk move, scroll and overflow fixes, scheduled task schedules) | done | S22 |  |  | 2026-11-30T14:55:43.815Z |  |
-| S22-10 | Live lists keep their places between ticks: rows never vanish and reappear, cards move only on a state change | done | S22 |  |  | 2026-11-30T14:55:43.816Z |  |
-| S22-12 | Wear OS: every screen fits round watches (Play rejection 2026-10-19, Wear App Quality: Watch shapes) + release 1.1.1 | done | S22 |  |  | 2026-11-30T14:55:43.817Z |  |
+| key    | title                                                                                                                                                                   | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S22-01 | Per-drive clean-up backend: drive role, plan from existing scanners, blockers, one elevated pass with a progress file                                                   | done   | S22   |       |          | 2026-11-30T14:55:43.807Z |       |
+| S22-02 | Storage: per-drive clean-up wizard with blockers preview, live progress, saved choices; low-space alert opens it                                                        | done   | S22   |       |          | 2026-11-30T14:55:43.808Z |       |
+| S22-03 | Clean-up wizard: offer sparse WSL disks only where WSL still allows them                                                                                                | done   | S22   |       |          | 2026-11-30T14:55:43.809Z |       |
+| S22-04 | Every page: the wheel passes through inner panels; text stays inside its box; one title-row layout                                                                      | done   | S22   |       |          | 2026-11-30T14:55:43.811Z |       |
+| S22-05 | Storage: weekly safe clean-up per drive (opt-in), idle + mains, catch-up at next start, toast + history                                                                 | done   | S22   |       |          | 2026-11-30T14:55:43.811Z |       |
+| S22-06 | Storage: 'Why is this drive growing?' - per-volume used/free history, growth per day over 24 h/7 d/30 d, sparkline, analysis deltas                                     | done   | S22   |       |          | 2026-11-30T14:55:43.813Z |       |
+| S22-07 | Clean-up wizard: guided move of a WSL distro or Docker Desktop disk to another drive                                                                                    | done   | S22   |       |          | 2026-11-30T14:55:43.810Z |       |
+| S22-08 | Startup apps: scheduled tasks show how often they run                                                                                                                   | done   | S22   |       |          | 2026-11-30T14:55:43.814Z |       |
+| S22-09 | Release 1.1.0 (S22-01..08: per-drive clean-up wizard, weekly clean-up, drive growth history, WSL/Docker disk move, scroll and overflow fixes, scheduled task schedules) | done   | S22   |       |          | 2026-11-30T14:55:43.815Z |       |
+| S22-10 | Live lists keep their places between ticks: rows never vanish and reappear, cards move only on a state change                                                           | done   | S22   |       |          | 2026-11-30T14:55:43.816Z |       |
+| S22-12 | Wear OS: every screen fits round watches (Play rejection 2026-10-19, Wear App Quality: Watch shapes) + release 1.1.1                                                    | done   | S22   |       |          | 2026-11-30T14:55:43.817Z |       |
 
 ## S23
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S23-01 | FrameEncoder moves to vitals-core | done | S23 |  |  | 2026-11-30T14:55:43.818Z |  |
-| S23-02 | Windows-only memory fields become Option | done | S23 |  |  | 2026-11-30T14:55:43.819Z |  |
-| S23-03 | Real macOS sampler in vitals-macos | done | S23 |  |  | 2026-11-30T14:55:43.821Z |  |
-| S23-04 | Desktop, CLI and server examples sample on macOS | done | S23 |  |  | 2026-11-30T14:55:43.822Z |  |
-| S23-05 | macOS bundle: icns, Info.plist, entitlements, tauri.macos.conf.json | done | S23 |  |  | 2026-11-30T14:55:43.823Z |  |
-| S23-06 | Developer ID signing + notarisation in release.yml | done | S23 |  |  | 2026-11-30T14:55:43.824Z |  |
-| S23-07 | Mac App Store build (sandboxed, reduced) | done | S23 |  |  | 2026-11-30T14:55:43.825Z |  |
-| S23-08 | Native SwiftUI iPhone app (apps/ios) | done | S23 |  |  | 2026-11-30T14:55:43.825Z |  |
-| S23-09 | iOS review access: hosted demo PC + sample mode | done | S23 |  |  | 2026-11-30T14:55:43.826Z |  |
-| S23-10 | iOS build, TestFlight, App Store submission | done | S23 |  |  | 2026-11-30T14:55:43.827Z |  |
-| S23-11 | macOS CI compile + clippy + swift test | done | S23 |  |  | 2026-11-30T14:55:43.828Z |  |
-| S23-12 | Docs, site download page, CHANGELOG, ADR | done | S23 |  |  | 2026-11-30T14:55:43.829Z |  |
-| S23-13 | watchOS companion | done | S23 |  |  | 2026-11-30T14:55:43.830Z |  |
-| S23-14 | Health page (vmui personal health) | done | S23 |  |  | 2026-11-30T14:55:43.831Z |  |
-| S23-15 | Multicast networking entitlement | done | S23 |  |  | 2026-11-30T14:55:43.832Z |  |
-| S23-16 | Mac App Store review of 1.2.0 (254): 2.4.5, then 4.3 / 4.2.6 | blocked | S23 |  |  | 2026-11-30T14:55:43.833Z |  |
+| key    | title                                                               | status  | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------- | ------- | ----- | ----- | -------- | ------------------------ | ----- |
+| S23-01 | FrameEncoder moves to vitals-core                                   | done    | S23   |       |          | 2026-11-30T14:55:43.818Z |       |
+| S23-02 | Windows-only memory fields become Option                            | done    | S23   |       |          | 2026-11-30T14:55:43.819Z |       |
+| S23-03 | Real macOS sampler in vitals-macos                                  | done    | S23   |       |          | 2026-11-30T14:55:43.821Z |       |
+| S23-04 | Desktop, CLI and server examples sample on macOS                    | done    | S23   |       |          | 2026-11-30T14:55:43.822Z |       |
+| S23-05 | macOS bundle: icns, Info.plist, entitlements, tauri.macos.conf.json | done    | S23   |       |          | 2026-11-30T14:55:43.823Z |       |
+| S23-06 | Developer ID signing + notarisation in release.yml                  | done    | S23   |       |          | 2026-11-30T14:55:43.824Z |       |
+| S23-07 | Mac App Store build (sandboxed, reduced)                            | done    | S23   |       |          | 2026-11-30T14:55:43.825Z |       |
+| S23-08 | Native SwiftUI iPhone app (apps/ios)                                | done    | S23   |       |          | 2026-11-30T14:55:43.825Z |       |
+| S23-09 | iOS review access: hosted demo PC + sample mode                     | done    | S23   |       |          | 2026-11-30T14:55:43.826Z |       |
+| S23-10 | iOS build, TestFlight, App Store submission                         | done    | S23   |       |          | 2026-11-30T14:55:43.827Z |       |
+| S23-11 | macOS CI compile + clippy + swift test                              | done    | S23   |       |          | 2026-11-30T14:55:43.828Z |       |
+| S23-12 | Docs, site download page, CHANGELOG, ADR                            | done    | S23   |       |          | 2026-11-30T14:55:43.829Z |       |
+| S23-13 | watchOS companion                                                   | done    | S23   |       |          | 2026-11-30T14:55:43.830Z |       |
+| S23-14 | Health page (vmui personal health)                                  | done    | S23   |       |          | 2026-11-30T14:55:43.831Z |       |
+| S23-15 | Multicast networking entitlement                                    | done    | S23   |       |          | 2026-11-30T14:55:43.832Z |       |
+| S23-16 | Mac App Store review of 1.2.0 (254): 2.4.5, then 4.3 / 4.2.6        | blocked | S23   |       |          | 2026-11-30T14:55:43.833Z |       |
 
 ## S24
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S24-01 | Reality check 2026-11-12: report, tracker truth, slice table | done | S24 |  |  | 2026-11-30T14:55:43.834Z |  |
-| S24-02 | Per-machine copies get a prompt, a tray badge and a one-click move to per-user | done | S24 |  |  | 2026-11-30T14:55:43.835Z |  |
-| S24-03 | Supply chain green again; scheduled CI; dependabot triage | done | S24 |  |  | 2026-11-30T14:55:43.836Z |  |
-| S24-04 | Platform capabilities gate every surface; native Mac window; no fabricated zeros | done | S24 |  |  | 2026-11-30T14:55:43.837Z |  |
-| S24-05 | Motion system (option C): overlays animate, sliding indicators, collapsibles, view-transition morphs | done | S24 |  |  | 2026-11-30T14:55:43.838Z |  |
-| S24-06 | Public claims match the product: README, site EN+RO, CHANGELOG, store texts, Scoop notes | done | S24 |  |  | 2026-11-30T14:55:43.839Z |  |
-| S24-07 | Health and codai declared everywhere; PRIVACY, TERMS, pairing consent, store declarations | blocked | S24 |  |  | 2026-11-30T14:55:43.840Z |  |
-| S24-08 | Desktop P1: stale-data banner, localised errors, menus fit, zeros, promises, hidden-window gating | done | S24 |  |  | 2026-11-30T14:55:43.842Z |  |
-| S24-09 | Android P1: alert dedupe, watch sensors, unauthorised state, Doze, tablets, tests, listing | done | S24 |  |  | 2026-11-30T14:55:43.843Z |  |
-| S24-10 | Apple P1 + iPhone notifications/widget + Mac battery and menu bar | blocked | S24 |  |  | 2026-11-30T14:55:43.845Z |  |
-| S24-11 | Alert rules with duration, notification channels, service-stopped alert | done | S24 |  |  | 2026-11-30T14:55:43.846Z |  |
-| S24-12 | Live tray number and the PC-or-internet probe | done | S24 |  |  | 2026-11-30T14:55:43.847Z |  |
-| S24-13 | MQTT with Home Assistant discovery and a read-only MCP server | done | S24 |  |  | 2026-11-30T14:55:43.849Z |  |
-| S24-14 | Tizen, CLI, accessibility and localisation pass | done | S24 |  |  | 2026-11-30T14:55:43.850Z |  |
-| S24-15 | Release plumbing: version surfaces, update proof in the checklist, release body, MSIX arm64 | done | S24 |  |  | 2026-11-30T14:55:43.852Z |  |
-| S24-16 | Real-device pass on dragos-vivobook; reinstall on the workstation | done | S24 |  |  | 2026-11-30T14:55:43.853Z |  |
-| S24-17 | Release 1.3.0 on every channel | done | S24 |  |  | 2026-11-30T14:55:43.855Z |  |
-| S24-18 | App Store listing guard: the app must be findable and actually for sale | done | S24 |  |  | 2026-11-30T14:55:43.868Z |  |
-| S24-19 | Every implied Android hardware feature is declared optional, and three gates hold it | done | S24 |  |  | 2026-11-30T14:55:43.870Z |  |
-| S24-20 | Warning before the move that it turns the Task Manager replacement off | done | S24 |  |  | 2026-11-30T14:55:43.872Z |  |
-| S24-21 | The store-listing gate reads Play through Workload Identity Federation, not a long-lived key | done | S24 |  |  | 2026-11-30T14:55:43.874Z |  |
-| S24-22 | The CLI's headless LAN server has no inbound firewall rule, so `vitals serve` is unreachable from the network | done | S24 |  |  | 2026-11-30T14:55:43.875Z |  |
-| S24-23 | Every dialog is capped at a fixed length, not at a token the app redefines | done | S24 |  |  | 2026-11-30T14:55:43.877Z |  |
-| S24-24 | Release 1.3.1 to Windows, Android and the package managers; the Apple submission is held | dropped | S24 |  |  | 2026-11-30T14:55:43.878Z |  |
-| S24-25 | The rollout gate cannot pass by skipping | done | S24 |  |  | 2026-11-30T14:55:43.880Z |  |
-| S24-26 | The discovery payload is pinned against Home Assistant, and a real Home Assistant boots in CI | done | S24 |  |  | 2026-11-30T14:55:43.882Z |  |
-| S24-27 | The Play rollout claim is machine-checked rather than prose | done | S24 |  |  | 2026-11-30T14:55:43.883Z |  |
-| S24-28 | The release doctor audits every surface a release must touch | done | S24 |  |  | 2026-11-30T14:55:43.885Z |  |
-| S24-29 | The Home Assistant key pin cannot rot silently | done | S24 |  |  | 2026-11-30T14:55:43.888Z |  |
-| S24-30 | check-drift now catches the version literals that have bitten twice | done | S24 |  |  | 2026-11-30T14:55:43.889Z |  |
-| S24-31 | A preflight turns use-CI-instead into a decision with evidence | done | S24 |  |  | 2026-11-30T14:55:43.892Z |  |
-| S24-32 | A release cut that is not complete is refused before anything is built or signed | done | S24 |  |  | 2026-11-30T14:55:43.893Z |  |
-| S24-33 | The Home Assistant proof is reproducible by a person and not only by CI | done | S24 |  |  | 2026-11-30T14:55:43.895Z |  |
-| S24-34 | The release proves its Apple half is genuinely held | done | S24 |  |  | 2026-11-30T14:55:43.896Z |  |
-| S24-35 | The overhead budget reports the machine load beside its number | done | S24 |  |  | 2026-11-30T14:55:43.898Z |  |
-| S24-36 | The release job could not create the release and the culprit was a field nobody suspected | done | S24 |  |  | 2026-11-30T14:55:43.900Z |  |
-| S24-37 | The release goes public only once every asset is attached | done | S24 |  |  | 2026-11-30T14:55:43.901Z |  |
-| S24-38 | A release with a missing file is a red run rather than a user failed update | done | S24 |  |  | 2026-11-30T14:55:43.903Z |  |
-| S24-39 | Why release creation sends no commit target and what a frozen tag costs | done | S24 |  |  | 2026-11-30T14:55:43.904Z |  |
-| S24-40 | The publish path can be rehearsed and cannot publish anything | done | S24 |  |  | 2026-11-30T14:55:43.906Z |  |
+| key    | title                                                                                                         | status  | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------------------------------------------------- | ------- | ----- | ----- | -------- | ------------------------ | ----- |
+| S24-01 | Reality check 2026-11-12: report, tracker truth, slice table                                                  | done    | S24   |       |          | 2026-11-30T14:55:43.834Z |       |
+| S24-02 | Per-machine copies get a prompt, a tray badge and a one-click move to per-user                                | done    | S24   |       |          | 2026-11-30T14:55:43.835Z |       |
+| S24-03 | Supply chain green again; scheduled CI; dependabot triage                                                     | done    | S24   |       |          | 2026-11-30T14:55:43.836Z |       |
+| S24-04 | Platform capabilities gate every surface; native Mac window; no fabricated zeros                              | done    | S24   |       |          | 2026-11-30T14:55:43.837Z |       |
+| S24-05 | Motion system (option C): overlays animate, sliding indicators, collapsibles, view-transition morphs          | done    | S24   |       |          | 2026-11-30T14:55:43.838Z |       |
+| S24-06 | Public claims match the product: README, site EN+RO, CHANGELOG, store texts, Scoop notes                      | done    | S24   |       |          | 2026-11-30T14:55:43.839Z |       |
+| S24-07 | Health and codai declared everywhere; PRIVACY, TERMS, pairing consent, store declarations                     | blocked | S24   |       |          | 2026-11-30T14:55:43.840Z |       |
+| S24-08 | Desktop P1: stale-data banner, localised errors, menus fit, zeros, promises, hidden-window gating             | done    | S24   |       |          | 2026-11-30T14:55:43.842Z |       |
+| S24-09 | Android P1: alert dedupe, watch sensors, unauthorised state, Doze, tablets, tests, listing                    | done    | S24   |       |          | 2026-11-30T14:55:43.843Z |       |
+| S24-10 | Apple P1 + iPhone notifications/widget + Mac battery and menu bar                                             | blocked | S24   |       |          | 2026-11-30T14:55:43.845Z |       |
+| S24-11 | Alert rules with duration, notification channels, service-stopped alert                                       | done    | S24   |       |          | 2026-11-30T14:55:43.846Z |       |
+| S24-12 | Live tray number and the PC-or-internet probe                                                                 | done    | S24   |       |          | 2026-11-30T14:55:43.847Z |       |
+| S24-13 | MQTT with Home Assistant discovery and a read-only MCP server                                                 | done    | S24   |       |          | 2026-11-30T14:55:43.849Z |       |
+| S24-14 | Tizen, CLI, accessibility and localisation pass                                                               | done    | S24   |       |          | 2026-11-30T14:55:43.850Z |       |
+| S24-15 | Release plumbing: version surfaces, update proof in the checklist, release body, MSIX arm64                   | done    | S24   |       |          | 2026-11-30T14:55:43.852Z |       |
+| S24-16 | Real-device pass on dragos-vivobook; reinstall on the workstation                                             | done    | S24   |       |          | 2026-11-30T14:55:43.853Z |       |
+| S24-17 | Release 1.3.0 on every channel                                                                                | done    | S24   |       |          | 2026-11-30T14:55:43.855Z |       |
+| S24-18 | App Store listing guard: the app must be findable and actually for sale                                       | done    | S24   |       |          | 2026-11-30T14:55:43.868Z |       |
+| S24-19 | Every implied Android hardware feature is declared optional, and three gates hold it                          | done    | S24   |       |          | 2026-11-30T14:55:43.870Z |       |
+| S24-20 | Warning before the move that it turns the Task Manager replacement off                                        | done    | S24   |       |          | 2026-11-30T14:55:43.872Z |       |
+| S24-21 | The store-listing gate reads Play through Workload Identity Federation, not a long-lived key                  | done    | S24   |       |          | 2026-11-30T14:55:43.874Z |       |
+| S24-22 | The CLI's headless LAN server has no inbound firewall rule, so `vitals serve` is unreachable from the network | done    | S24   |       |          | 2026-11-30T14:55:43.875Z |       |
+| S24-23 | Every dialog is capped at a fixed length, not at a token the app redefines                                    | done    | S24   |       |          | 2026-11-30T14:55:43.877Z |       |
+| S24-24 | Release 1.3.1 to Windows, Android and the package managers; the Apple submission is held                      | dropped | S24   |       |          | 2026-11-30T14:55:43.878Z |       |
+| S24-25 | The rollout gate cannot pass by skipping                                                                      | done    | S24   |       |          | 2026-11-30T14:55:43.880Z |       |
+| S24-26 | The discovery payload is pinned against Home Assistant, and a real Home Assistant boots in CI                 | done    | S24   |       |          | 2026-11-30T14:55:43.882Z |       |
+| S24-27 | The Play rollout claim is machine-checked rather than prose                                                   | done    | S24   |       |          | 2026-11-30T14:55:43.883Z |       |
+| S24-28 | The release doctor audits every surface a release must touch                                                  | done    | S24   |       |          | 2026-11-30T14:55:43.885Z |       |
+| S24-29 | The Home Assistant key pin cannot rot silently                                                                | done    | S24   |       |          | 2026-11-30T14:55:43.888Z |       |
+| S24-30 | check-drift now catches the version literals that have bitten twice                                           | done    | S24   |       |          | 2026-11-30T14:55:43.889Z |       |
+| S24-31 | A preflight turns use-CI-instead into a decision with evidence                                                | done    | S24   |       |          | 2026-11-30T14:55:43.892Z |       |
+| S24-32 | A release cut that is not complete is refused before anything is built or signed                              | done    | S24   |       |          | 2026-11-30T14:55:43.893Z |       |
+| S24-33 | The Home Assistant proof is reproducible by a person and not only by CI                                       | done    | S24   |       |          | 2026-11-30T14:55:43.895Z |       |
+| S24-34 | The release proves its Apple half is genuinely held                                                           | done    | S24   |       |          | 2026-11-30T14:55:43.896Z |       |
+| S24-35 | The overhead budget reports the machine load beside its number                                                | done    | S24   |       |          | 2026-11-30T14:55:43.898Z |       |
+| S24-36 | The release job could not create the release and the culprit was a field nobody suspected                     | done    | S24   |       |          | 2026-11-30T14:55:43.900Z |       |
+| S24-37 | The release goes public only once every asset is attached                                                     | done    | S24   |       |          | 2026-11-30T14:55:43.901Z |       |
+| S24-38 | A release with a missing file is a red run rather than a user failed update                                   | done    | S24   |       |          | 2026-11-30T14:55:43.903Z |       |
+| S24-39 | Why release creation sends no commit target and what a frozen tag costs                                       | done    | S24   |       |          | 2026-11-30T14:55:43.904Z |       |
+| S24-40 | The publish path can be rehearsed and cannot publish anything                                                 | done    | S24   |       |          | 2026-11-30T14:55:43.906Z |       |
 
 ## S25
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S25-01 | Rename the AI service codai to Kodwen in every surface | done | S25 |  |  | 2026-11-30T14:55:43.859Z |  |
-| S25-02 | The AI page talks to kodwen.com and still accepts the old names | done | S25 |  |  | 2026-11-30T14:55:43.861Z |  |
-| S25-03 | AI page usage: tokens in/out, cache, reasoning, cost, tok/s and time to first token | done | S25 |  |  | 2026-11-30T14:55:43.862Z |  |
-| S25-04 | ADR and docs for the rebrand and the usage panel | done | S25 |  |  | 2026-11-30T14:55:43.864Z |  |
+| key    | title                                                                               | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S25-01 | Rename the AI service codai to Kodwen in every surface                              | done   | S25   |       |          | 2026-11-30T14:55:43.859Z |       |
+| S25-02 | The AI page talks to kodwen.com and still accepts the old names                     | done   | S25   |       |          | 2026-11-30T14:55:43.861Z |       |
+| S25-03 | AI page usage: tokens in/out, cache, reasoning, cost, tok/s and time to first token | done   | S25   |       |          | 2026-11-30T14:55:43.862Z |       |
+| S25-04 | ADR and docs for the rebrand and the usage panel                                    | done   | S25   |       |          | 2026-11-30T14:55:43.864Z |       |
 
 ## S26
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S26-01 | AI page ΓåÆ Actions: fifteen agentq verbs behind one tab, shown only where agentq is installed | done | S26 |  |  | 2026-11-30T14:55:43.865Z |  |
-| S26-02 | Processes grid: a header click sorts, expanded children land in a stable order, a trailing-space search matches | done | S26 |  |  | 2026-11-30T14:55:43.908Z |  |
-| S26-03 | AI page ΓåÆ Resources: what each AI tool is costing the machine, attributed by recorded identity | done | S26 |  |  | 2026-11-30T14:55:43.909Z |  |
-| S26-04 | AI page ΓåÆ Resources: the agentq figure broken down into what agentq is executing | done | S26 |  |  | 2026-11-30T14:55:43.910Z |  |
-| S26-05 | AI page: the layout puts the machine caps under the reads and the eight headline numbers in one row | done | S26 |  |  | 2026-11-30T14:55:43.912Z |  |
-| S26-06 | AI page: the build cards sit under the build caps and what agentq is running is the right-hand column | done | S26 |  |  | 2026-11-30T14:55:43.914Z |  |
-| S26-07 | Duplicate React key naming Vitals: not reproducible at HEAD, closed with the probe recorded in the repository | dropped | S26 |  |  | 2026-11-30T14:55:43.917Z |  |
-| S26-08 | AI page: the dash explanation moves behind an info button beside the title, and the build card is named like every other section | done | S26 |  |  | 2026-11-30T14:55:43.918Z |  |
-| S26-09 | The AI service is Codwen: the name moves everywhere, and every reader still accepts the two earlier names | done | S26 |  |  | 2026-11-30T14:55:43.920Z |  |
-| S26-10 | Release 1.4.0: the version, the changelog entry and the store texts that carry the rename | done | S26 |  |  | 2026-11-30T14:55:43.923Z |  |
-| S26-11 | AI page: an ETA and a progress bar on every agentq work row | done | S26 |  |  | 2026-11-30T14:55:43.924Z |  |
-| S26-12 | Every gate but one runs on the devcloud, a repository declares what its lanes need, and a lane that never returned now returns | done | S26 |  |  | 2026-11-30T14:55:43.926Z |  |
-| S26-13 | Agent collaboration page: who is present, what they asked each other and what is running | done | S26 |  |  | 2026-11-30T14:55:43.929Z |  |
-| S26-14 | A devcloud workspace whose runner wedged across a suspend recycles itself | done | S26 |  |  | 2026-11-30T14:55:43.931Z |  |
-| S26-15 | The end-to-end suite runs on a devcloud workspace, so no browser test touches this workstation | done | S26 |  |  | 2026-11-30T14:55:43.933Z |  |
-| S26-16 | The route assertion in the layout suite no longer depends on when settings finish restoring | done | S26 |  |  | 2026-11-30T14:55:43.934Z |  |
-| S26-17 | A startup row whose schedule was never measured no longer crashes the page | done | S26 |  |  | 2026-11-30T14:55:43.936Z |  |
-| S26-18 | The Codwen projects page is specified for the next agent, and the two halves the platform is still missing are named | done | S26 |  |  | 2026-11-30T14:55:43.939Z |  |
-| S26-19 | The collaboration page's Projects tab reads Codwen through one seam, and says what it cannot read | done | S26 |  |  | 2026-11-30T14:55:43.942Z |  |
-| S26-20 | The dev server can be read without a browser | done | S26 |  |  | 2026-11-30T14:55:43.944Z |  |
-| S26-21 | agentq answers its cloud status as one read-only document, and so does the installed copy | done | S26 |  |  | 2026-11-30T14:55:43.945Z |  |
-| S26-22 | The Tizen and Apple packaging lanes stay where they are, and the reason is written down | done | S26 |  |  | 2026-11-30T14:55:43.948Z |  |
-| S26-23 | The devcloud panel reads agentq's status document, and the webview still spawns nothing | done | S26 |  |  | 2026-11-30T14:55:43.951Z |  |
-| S26-24 | The Tizen lane is a script that packages, signs and refuses an unsigned widget | done | S26 |  |  | 2026-11-30T14:55:43.953Z |  |
-| S26-25 | The tracker's own conventions are a gate, and the gate was proven by mutating it | done | S26 |  |  | 2026-11-30T14:55:43.955Z |  |
-| S26-26 | The projects tab is a development-build surface until the Codwen projects API ships | done | S26 |  |  | 2026-11-30T14:55:43.957Z |  |
-| S26-27 | A gate log names the workspace that answered, not only the lane | done | S26 |  |  | 2026-11-30T14:55:43.959Z |  |
-| S26-28 | Release 1.5.0: the version, the changelog entry and the store texts it ships | done | S26 |  |  | 2026-11-30T14:55:43.960Z |  |
-| S26-29 | The 1.6.0 Microsoft Store submission is in certification after the listing was corrected for the version it ships | done | S26 |  |  | 2026-11-30T14:55:43.963Z |  |
-| S26-30 | The winget channel published through a hand-run Komac, because the secret can no longer create a ref | done | S26 |  |  | 2026-11-30T14:55:43.966Z |  |
-| S26-31 | The command line, the watchdog and the sensors helper shipped with Windows' generic application icon instead of the Vitals mark | done | S26 |  |  | 2026-11-30T14:55:43.970Z |  |
-| S26-32 | Tracking: every repository plan on one read-only page | done | S26 |  |  | 2026-11-30T14:55:43.972Z |  |
-| S26-33 | The resource publisher and copyright are held to tauri.conf.json instead of written twice | done | S26 |  |  | 2026-11-30T14:55:43.974Z |  |
-| S26-34 | The release pipeline reads the shipped binaries identity back off the artefacts | done | S26 |  |  | 2026-11-30T14:55:43.977Z |  |
-| S26-35 | Release 1.5.1: the mark and the version reach every shipped tool, and the pipeline reads both back off the artefacts | dropped | S26 |  |  | 2026-11-30T14:55:43.979Z |  |
-| S26-36 | The release doctor reads the version prose back, because a hand fix to the API README's examples lasted one bump | done | S26 |  |  | 2026-11-30T14:55:43.981Z |  |
-| S26-37 | Tracking: the page claims a task, and a resume pack carries the session across a context reset | done | S26 |  |  | 2026-11-30T14:55:43.984Z |  |
-| S26-38 | The 1.5.1 tag went red on a bench test that was measuring the CI runner, not the loop | done | S26 |  |  | 2026-11-30T14:55:43.986Z |  |
-| S26-39 | A release tag can sit behind the gates' own fixes, so the doctor now reads the tree the tag points at | done | S26 |  |  | 2026-11-30T14:55:43.988Z |  |
-| S26-40 | The installer and every console binary ship unsigned, so Windows warns and the prompt names no publisher | blocked | S26 |  |  | 2026-11-30T14:55:43.990Z |  |
-| S26-41 | main's Verify went red on the size gate, and the installer ceiling is taken from the CI figure | done | S26 |  |  | 2026-11-30T14:55:43.991Z |  |
-| S26-42 | Three pre-flights run before a tag builds, because each of these failures used to cost a whole release run | done | S26 |  |  | 2026-11-30T14:55:43.993Z |  |
-| S26-43 | The four surfaces that carry what's new are held to the version being released | done | S26 |  |  | 2026-11-30T14:55:43.996Z |  |
-| S26-44 | The real-hardware proof of the icon fix is one command instead of a hand procedure | done | S26 |  |  | 2026-11-30T14:55:43.998Z |  |
-| S26-45 | The signing application and the store-identity facts live in one document instead of a message | done | S26 |  |  | 2026-11-30T14:55:44.001Z |  |
-| S26-46 | A release carries an evidence sheet, so the next readback compares instead of starting from nothing | done | S26 |  |  | 2026-11-30T14:55:44.004Z |  |
-| S26-47 | The Windows 11 widgets board cannot carry the widget that was asked for, and the note says what can | done | S26 |  |  | 2026-11-30T14:55:44.008Z |  |
-| S26-48 | What is unfinished in the repository is a page with an owner per item, not a memory | done | S26 |  |  | 2026-11-30T14:55:44.011Z |  |
-| S26-49 | A Vitals widget is a window of its own, and several of them can be placed with different content, style and layout | done | S26 |  |  | 2026-11-30T14:55:44.014Z |  |
-| S26-50 | Both CSV readers in the gates report a missing closing quote, which used to hide every record after it | done | S26 |  |  | 2026-11-30T14:55:44.018Z |  |
-| S26-51 | The Tracking page warns when a repo root holds no tracker mapping instead of drawing an empty card | done | S26 |  |  | 2026-11-30T14:55:44.020Z |  |
-| S26-52 | Widgets can be listed, placed and removed from the command line | done | S26 |  |  | 2026-11-30T14:55:44.022Z |  |
-| S26-53 | A widget window asks the main window for the machine list and for the accent | done | S26 |  |  | 2026-11-30T14:55:44.026Z |  |
-| S26-54 | The thermal widget shows fan speed and the package power draw | done | S26 |  |  | 2026-11-30T14:55:44.028Z |  |
-| S26-55 | Two widget defects: glass too translucent to read, and a ring that vanished before the first sample | done | S26 |  |  | 2026-11-30T14:55:44.030Z |  |
-| S26-56 | Sixteen strings the widget window already used were in no locale at all | done | S26 |  |  | 2026-11-30T14:55:44.033Z |  |
-| S26-57 | The site explains the widgets, in both languages | done | S26 |  |  | 2026-11-30T14:55:44.036Z |  |
-| S26-58 | A widget on the Windows 11 board needs a sparse package, and the skeleton says so | done | S26 |  |  | 2026-11-30T14:55:44.039Z |  |
-| S26-59 | Release 1.6.0 carries the widgets wave and everything the cancelled 1.5.1 would have shipped | done | S26 |  |  | 2026-11-30T14:55:44.041Z |  |
-| S26-60 | The installer installs per-user, and the program lands in Programs rather than in the folder its data lives in | done | S26 |  |  | 2026-11-30T14:55:44.044Z |  |
-| S26-61 | The desktop suite's waits and hooks carry a liveness bound, and a probe runs it under load before a tag | done | S26 |  |  | 2026-11-30T14:55:44.047Z |  |
-| S26-62 | The Store what's-new block is held to its own 1500-character limit | done | S26 |  |  | 2026-11-30T14:55:44.050Z |  |
-| S26-63 | The CLI's widget test states each platform's contract instead of one platform's | done | S26 |  |  | 2026-11-30T14:55:44.053Z |  |
-| S26-64 | A push to main found two reds one line out of date, and the tag has no CI of its own | done | S26 |  |  | 2026-11-30T14:55:44.055Z |  |
-| S26-65 | The layout suite caught a squeezed widget label the first time it was asked to look at that screen | done | S26 |  |  | 2026-11-30T14:55:44.057Z |  |
-| S26-66 | Both update-proof runs proved the same thing until -Scope was read in published mode | done | S26 |  |  | 2026-11-30T14:55:44.060Z |  |
-| S26-67 | A failed a11y run on the diagnosis dialog was a dialog that had already left the DOM, and the suite now names the dismissal | done | S26 |  |  | 2026-11-30T14:55:44.062Z |  |
-| S26-68 | The Store screenshots predate the 1.6.0 widgets wave, and a refresh needs a submission rather than a Save | done | S26 |  |  | 2026-11-30T14:55:44.065Z |  |
-| S26-69 | Three Dependabot advisories were cleared in the lockfile, and the fix was four dependency moves rather than an override | done | S26 |  |  | 2026-11-30T14:55:44.067Z |  |
-| S26-70 | The target/debug ratchet was red on the shared build machine, and the prune it prescribes could not clear it | done | S26 |  |  | 2026-11-30T14:55:44.070Z |  |
-| S26-71 | The headless server advertised a pairing URL for a page it does not ship (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.072Z |  |
-| S26-72 | The packaged Tizen app lost its assets directory, and the TV app had been a blank screen since 17 November (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.075Z |  |
-| S26-73 | The Settings Health tab became Accounts, a Prerequisites tab installs what is missing, and the ten accent swatches stopped sharing one colour (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.078Z |  |
-| S26-74 | Settings gained a search field, one-button install of everything missing, a manifest contract for self-describing programs, and a render budget (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.080Z |  |
-| S26-75 | The account-and-password path left Android and iOS, leaving the pairing code as the only way in (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.082Z |  |
-| S26-76 | A program can now describe itself to Vitals, and Vitals reads it (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.085Z |  |
-| S26-77 | CI found four regressions in the settings wave, and every one of them was real (2026-11-29) | done | S26 |  |  | 2026-11-30T14:55:44.103Z |  |
+| key    | title                                                                                                                                                        | status  | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----- | ----- | -------- | ------------------------ | ----- |
+| S26-01 | AI page ΓåÆ Actions: fifteen agentq verbs behind one tab, shown only where agentq is installed                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.865Z |       |
+| S26-02 | Processes grid: a header click sorts, expanded children land in a stable order, a trailing-space search matches                                              | done    | S26   |       |          | 2026-11-30T14:55:43.908Z |       |
+| S26-03 | AI page ΓåÆ Resources: what each AI tool is costing the machine, attributed by recorded identity                                                             | done    | S26   |       |          | 2026-11-30T14:55:43.909Z |       |
+| S26-04 | AI page ΓåÆ Resources: the agentq figure broken down into what agentq is executing                                                                           | done    | S26   |       |          | 2026-11-30T14:55:43.910Z |       |
+| S26-05 | AI page: the layout puts the machine caps under the reads and the eight headline numbers in one row                                                          | done    | S26   |       |          | 2026-11-30T14:55:43.912Z |       |
+| S26-06 | AI page: the build cards sit under the build caps and what agentq is running is the right-hand column                                                        | done    | S26   |       |          | 2026-11-30T14:55:43.914Z |       |
+| S26-07 | Duplicate React key naming Vitals: not reproducible at HEAD, closed with the probe recorded in the repository                                                | dropped | S26   |       |          | 2026-11-30T14:55:43.917Z |       |
+| S26-08 | AI page: the dash explanation moves behind an info button beside the title, and the build card is named like every other section                             | done    | S26   |       |          | 2026-11-30T14:55:43.918Z |       |
+| S26-09 | The AI service is Codwen: the name moves everywhere, and every reader still accepts the two earlier names                                                    | done    | S26   |       |          | 2026-11-30T14:55:43.920Z |       |
+| S26-10 | Release 1.4.0: the version, the changelog entry and the store texts that carry the rename                                                                    | done    | S26   |       |          | 2026-11-30T14:55:43.923Z |       |
+| S26-11 | AI page: an ETA and a progress bar on every agentq work row                                                                                                  | done    | S26   |       |          | 2026-11-30T14:55:43.924Z |       |
+| S26-12 | Every gate but one runs on the devcloud, a repository declares what its lanes need, and a lane that never returned now returns                               | done    | S26   |       |          | 2026-11-30T14:55:43.926Z |       |
+| S26-13 | Agent collaboration page: who is present, what they asked each other and what is running                                                                     | done    | S26   |       |          | 2026-11-30T14:55:43.929Z |       |
+| S26-14 | A devcloud workspace whose runner wedged across a suspend recycles itself                                                                                    | done    | S26   |       |          | 2026-11-30T14:55:43.931Z |       |
+| S26-15 | The end-to-end suite runs on a devcloud workspace, so no browser test touches this workstation                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.933Z |       |
+| S26-16 | The route assertion in the layout suite no longer depends on when settings finish restoring                                                                  | done    | S26   |       |          | 2026-11-30T14:55:43.934Z |       |
+| S26-17 | A startup row whose schedule was never measured no longer crashes the page                                                                                   | done    | S26   |       |          | 2026-11-30T14:55:43.936Z |       |
+| S26-18 | The Codwen projects page is specified for the next agent, and the two halves the platform is still missing are named                                         | done    | S26   |       |          | 2026-11-30T14:55:43.939Z |       |
+| S26-19 | The collaboration page's Projects tab reads Codwen through one seam, and says what it cannot read                                                            | done    | S26   |       |          | 2026-11-30T14:55:43.942Z |       |
+| S26-20 | The dev server can be read without a browser                                                                                                                 | done    | S26   |       |          | 2026-11-30T14:55:43.944Z |       |
+| S26-21 | agentq answers its cloud status as one read-only document, and so does the installed copy                                                                    | done    | S26   |       |          | 2026-11-30T14:55:43.945Z |       |
+| S26-22 | The Tizen and Apple packaging lanes stay where they are, and the reason is written down                                                                      | done    | S26   |       |          | 2026-11-30T14:55:43.948Z |       |
+| S26-23 | The devcloud panel reads agentq's status document, and the webview still spawns nothing                                                                      | done    | S26   |       |          | 2026-11-30T14:55:43.951Z |       |
+| S26-24 | The Tizen lane is a script that packages, signs and refuses an unsigned widget                                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.953Z |       |
+| S26-25 | The tracker's own conventions are a gate, and the gate was proven by mutating it                                                                             | done    | S26   |       |          | 2026-11-30T14:55:43.955Z |       |
+| S26-26 | The projects tab is a development-build surface until the Codwen projects API ships                                                                          | done    | S26   |       |          | 2026-11-30T14:55:43.957Z |       |
+| S26-27 | A gate log names the workspace that answered, not only the lane                                                                                              | done    | S26   |       |          | 2026-11-30T14:55:43.959Z |       |
+| S26-28 | Release 1.5.0: the version, the changelog entry and the store texts it ships                                                                                 | done    | S26   |       |          | 2026-11-30T14:55:43.960Z |       |
+| S26-29 | The 1.6.0 Microsoft Store submission is in certification after the listing was corrected for the version it ships                                            | done    | S26   |       |          | 2026-11-30T14:55:43.963Z |       |
+| S26-30 | The winget channel published through a hand-run Komac, because the secret can no longer create a ref                                                         | done    | S26   |       |          | 2026-11-30T14:55:43.966Z |       |
+| S26-31 | The command line, the watchdog and the sensors helper shipped with Windows' generic application icon instead of the Vitals mark                              | done    | S26   |       |          | 2026-11-30T14:55:43.970Z |       |
+| S26-32 | Tracking: every repository plan on one read-only page                                                                                                        | done    | S26   |       |          | 2026-11-30T14:55:43.972Z |       |
+| S26-33 | The resource publisher and copyright are held to tauri.conf.json instead of written twice                                                                    | done    | S26   |       |          | 2026-11-30T14:55:43.974Z |       |
+| S26-34 | The release pipeline reads the shipped binaries identity back off the artefacts                                                                              | done    | S26   |       |          | 2026-11-30T14:55:43.977Z |       |
+| S26-35 | Release 1.5.1: the mark and the version reach every shipped tool, and the pipeline reads both back off the artefacts                                         | dropped | S26   |       |          | 2026-11-30T14:55:43.979Z |       |
+| S26-36 | The release doctor reads the version prose back, because a hand fix to the API README's examples lasted one bump                                             | done    | S26   |       |          | 2026-11-30T14:55:43.981Z |       |
+| S26-37 | Tracking: the page claims a task, and a resume pack carries the session across a context reset                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.984Z |       |
+| S26-38 | The 1.5.1 tag went red on a bench test that was measuring the CI runner, not the loop                                                                        | done    | S26   |       |          | 2026-11-30T14:55:43.986Z |       |
+| S26-39 | A release tag can sit behind the gates' own fixes, so the doctor now reads the tree the tag points at                                                        | done    | S26   |       |          | 2026-11-30T14:55:43.988Z |       |
+| S26-40 | The installer and every console binary ship unsigned, so Windows warns and the prompt names no publisher                                                     | blocked | S26   |       |          | 2026-11-30T14:55:43.990Z |       |
+| S26-41 | main's Verify went red on the size gate, and the installer ceiling is taken from the CI figure                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.991Z |       |
+| S26-42 | Three pre-flights run before a tag builds, because each of these failures used to cost a whole release run                                                   | done    | S26   |       |          | 2026-11-30T14:55:43.993Z |       |
+| S26-43 | The four surfaces that carry what's new are held to the version being released                                                                               | done    | S26   |       |          | 2026-11-30T14:55:43.996Z |       |
+| S26-44 | The real-hardware proof of the icon fix is one command instead of a hand procedure                                                                           | done    | S26   |       |          | 2026-11-30T14:55:43.998Z |       |
+| S26-45 | The signing application and the store-identity facts live in one document instead of a message                                                               | done    | S26   |       |          | 2026-11-30T14:55:44.001Z |       |
+| S26-46 | A release carries an evidence sheet, so the next readback compares instead of starting from nothing                                                          | done    | S26   |       |          | 2026-11-30T14:55:44.004Z |       |
+| S26-47 | The Windows 11 widgets board cannot carry the widget that was asked for, and the note says what can                                                          | done    | S26   |       |          | 2026-11-30T14:55:44.008Z |       |
+| S26-48 | What is unfinished in the repository is a page with an owner per item, not a memory                                                                          | done    | S26   |       |          | 2026-11-30T14:55:44.011Z |       |
+| S26-49 | A Vitals widget is a window of its own, and several of them can be placed with different content, style and layout                                           | done    | S26   |       |          | 2026-11-30T14:55:44.014Z |       |
+| S26-50 | Both CSV readers in the gates report a missing closing quote, which used to hide every record after it                                                       | done    | S26   |       |          | 2026-11-30T14:55:44.018Z |       |
+| S26-51 | The Tracking page warns when a repo root holds no tracker mapping instead of drawing an empty card                                                           | done    | S26   |       |          | 2026-11-30T14:55:44.020Z |       |
+| S26-52 | Widgets can be listed, placed and removed from the command line                                                                                              | done    | S26   |       |          | 2026-11-30T14:55:44.022Z |       |
+| S26-53 | A widget window asks the main window for the machine list and for the accent                                                                                 | done    | S26   |       |          | 2026-11-30T14:55:44.026Z |       |
+| S26-54 | The thermal widget shows fan speed and the package power draw                                                                                                | done    | S26   |       |          | 2026-11-30T14:55:44.028Z |       |
+| S26-55 | Two widget defects: glass too translucent to read, and a ring that vanished before the first sample                                                          | done    | S26   |       |          | 2026-11-30T14:55:44.030Z |       |
+| S26-56 | Sixteen strings the widget window already used were in no locale at all                                                                                      | done    | S26   |       |          | 2026-11-30T14:55:44.033Z |       |
+| S26-57 | The site explains the widgets, in both languages                                                                                                             | done    | S26   |       |          | 2026-11-30T14:55:44.036Z |       |
+| S26-58 | A widget on the Windows 11 board needs a sparse package, and the skeleton says so                                                                            | done    | S26   |       |          | 2026-11-30T14:55:44.039Z |       |
+| S26-59 | Release 1.6.0 carries the widgets wave and everything the cancelled 1.5.1 would have shipped                                                                 | done    | S26   |       |          | 2026-11-30T14:55:44.041Z |       |
+| S26-60 | The installer installs per-user, and the program lands in Programs rather than in the folder its data lives in                                               | done    | S26   |       |          | 2026-11-30T14:55:44.044Z |       |
+| S26-61 | The desktop suite's waits and hooks carry a liveness bound, and a probe runs it under load before a tag                                                      | done    | S26   |       |          | 2026-11-30T14:55:44.047Z |       |
+| S26-62 | The Store what's-new block is held to its own 1500-character limit                                                                                           | done    | S26   |       |          | 2026-11-30T14:55:44.050Z |       |
+| S26-63 | The CLI's widget test states each platform's contract instead of one platform's                                                                              | done    | S26   |       |          | 2026-11-30T14:55:44.053Z |       |
+| S26-64 | A push to main found two reds one line out of date, and the tag has no CI of its own                                                                         | done    | S26   |       |          | 2026-11-30T14:55:44.055Z |       |
+| S26-65 | The layout suite caught a squeezed widget label the first time it was asked to look at that screen                                                           | done    | S26   |       |          | 2026-11-30T14:55:44.057Z |       |
+| S26-66 | Both update-proof runs proved the same thing until -Scope was read in published mode                                                                         | done    | S26   |       |          | 2026-11-30T14:55:44.060Z |       |
+| S26-67 | A failed a11y run on the diagnosis dialog was a dialog that had already left the DOM, and the suite now names the dismissal                                  | done    | S26   |       |          | 2026-11-30T14:55:44.062Z |       |
+| S26-68 | The Store screenshots predate the 1.6.0 widgets wave, and a refresh needs a submission rather than a Save                                                    | done    | S26   |       |          | 2026-11-30T14:55:44.065Z |       |
+| S26-69 | Three Dependabot advisories were cleared in the lockfile, and the fix was four dependency moves rather than an override                                      | done    | S26   |       |          | 2026-11-30T14:55:44.067Z |       |
+| S26-70 | The target/debug ratchet was red on the shared build machine, and the prune it prescribes could not clear it                                                 | done    | S26   |       |          | 2026-11-30T14:55:44.070Z |       |
+| S26-71 | The headless server advertised a pairing URL for a page it does not ship (2026-11-29)                                                                        | done    | S26   |       |          | 2026-11-30T14:55:44.072Z |       |
+| S26-72 | The packaged Tizen app lost its assets directory, and the TV app had been a blank screen since 17 November (2026-11-29)                                      | done    | S26   |       |          | 2026-11-30T14:55:44.075Z |       |
+| S26-73 | The Settings Health tab became Accounts, a Prerequisites tab installs what is missing, and the ten accent swatches stopped sharing one colour (2026-11-29)   | done    | S26   |       |          | 2026-11-30T14:55:44.078Z |       |
+| S26-74 | Settings gained a search field, one-button install of everything missing, a manifest contract for self-describing programs, and a render budget (2026-11-29) | done    | S26   |       |          | 2026-11-30T14:55:44.080Z |       |
+| S26-75 | The account-and-password path left Android and iOS, leaving the pairing code as the only way in (2026-11-29)                                                 | done    | S26   |       |          | 2026-11-30T14:55:44.082Z |       |
+| S26-76 | A program can now describe itself to Vitals, and Vitals reads it (2026-11-29)                                                                                | done    | S26   |       |          | 2026-11-30T14:55:44.085Z |       |
+| S26-77 | CI found four regressions in the settings wave, and every one of them was real (2026-11-29)                                                                  | done    | S26   |       |          | 2026-11-30T14:55:44.103Z |       |
 
 ## S27
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S27-01 | Accounts: show when each connection was last used, and let one be revoked on its own | done | S27 |  |  | 2026-11-30T14:55:44.089Z |  |
-| S27-02 | A first-run wizard built over the prerequisites catalogue | done | S27 |  |  | 2026-11-30T14:55:44.091Z |  |
-| S27-03 | Measure what the Settings render budget cannot see: layout and paint | done | S27 |  |  | 2026-11-30T14:55:44.095Z |  |
-| S27-04 | Run the iOS build in CI and read the result | done | S27 |  |  | 2026-11-30T14:55:44.098Z |  |
-| S27-05 | A customisable overlay system: several overlays, several monitors, with a right-click menu | in-progress | S27 |  |  | 2026-11-30T14:55:44.100Z |  |
+| key    | title                                                                                      | status      | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------------------------------ | ----------- | ----- | ----- | -------- | ------------------------ | ----- |
+| S27-01 | Accounts: show when each connection was last used, and let one be revoked on its own       | done        | S27   |       |          | 2026-11-30T14:55:44.089Z |       |
+| S27-02 | A first-run wizard built over the prerequisites catalogue                                  | done        | S27   |       |          | 2026-11-30T14:55:44.091Z |       |
+| S27-03 | Measure what the Settings render budget cannot see: layout and paint                       | done        | S27   |       |          | 2026-11-30T14:55:44.095Z |       |
+| S27-04 | Run the iOS build in CI and read the result                                                | done        | S27   |       |          | 2026-11-30T14:55:44.098Z |       |
+| S27-05 | A customisable overlay system: several overlays, several monitors, with a right-click menu | in-progress | S27   |       |          | 2026-11-30T14:55:44.100Z |       |
 
 ## S28
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S28-01 | A stop-the-fleet button on the AI agents page, over a correct active-chat enumeration | todo | S28 |  |  | 2026-11-30T14:55:44.106Z |  |
+| key    | title                                                                                 | status | group | owner | priority | updated                  | notes |
+| ------ | ------------------------------------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S28-01 | A stop-the-fleet button on the AI agents page, over a correct active-chat enumeration | todo   | S28   |       |          | 2026-11-30T14:55:44.106Z |       |
 
 ## S29
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S29-01 | Fans: list every header the board reports | done | S29 |  |  | 2026-11-30T14:55:44.109Z |  |
-| S29-02 | Fans: name each header and map it to a sensor | done | S29 |  |  | 2026-11-30T14:55:44.113Z |  |
-| S29-03 | Fans: saved profiles, automation, then an AI proposal | todo | S29 |  |  | 2026-11-30T14:55:44.115Z |  |
-| S29-04 | Fans: measure what each fan actually does | done | S29 |  |  | 2026-11-30T14:55:44.119Z |  |
+| key    | title                                                 | status | group | owner | priority | updated                  | notes |
+| ------ | ----------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S29-01 | Fans: list every header the board reports             | done   | S29   |       |          | 2026-11-30T14:55:44.109Z |       |
+| S29-02 | Fans: name each header and map it to a sensor         | done   | S29   |       |          | 2026-11-30T14:55:44.113Z |       |
+| S29-03 | Fans: saved profiles, automation, then an AI proposal | todo   | S29   |       |          | 2026-11-30T14:55:44.115Z |       |
+| S29-04 | Fans: measure what each fan actually does             | done   | S29   |       |          | 2026-11-30T14:55:44.119Z |       |
 
 ## S3
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S3-01 | Implement vitals-store on rusqlite | done | S3 |  |  | 2026-11-30T14:55:43.692Z |  |
-| S3-02 | Periodic history flush | done | S3 |  |  | 2026-11-30T14:55:43.693Z |  |
-| S3-03 | Enforce retentionDays | done | S3 |  |  | 2026-11-30T14:55:43.693Z |  |
-| S3-04 | Flight recorder | done | S3 |  |  | 2026-11-30T14:55:43.693Z |  |
-| S3-05 | History widget on the dashboard | done | S3 |  |  | 2026-11-30T14:55:43.694Z |  |
+| key   | title                              | status | group | owner | priority | updated                  | notes |
+| ----- | ---------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S3-01 | Implement vitals-store on rusqlite | done   | S3    |       |          | 2026-11-30T14:55:43.692Z |       |
+| S3-02 | Periodic history flush             | done   | S3    |       |          | 2026-11-30T14:55:43.693Z |       |
+| S3-03 | Enforce retentionDays              | done   | S3    |       |          | 2026-11-30T14:55:43.693Z |       |
+| S3-04 | Flight recorder                    | done   | S3    |       |          | 2026-11-30T14:55:43.693Z |       |
+| S3-05 | History widget on the dashboard    | done   | S3    |       |          | 2026-11-30T14:55:43.694Z |       |
 
 ## S4
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S4-01 | New crate vitals-server on axum 0.8.9 | done | S4 |  |  | 2026-11-30T14:55:43.694Z |  |
-| S4-02 | Bearer auth middleware | done | S4 |  |  | 2026-11-30T14:55:43.695Z |  |
-| S4-03 | REST endpoints | done | S4 |  |  | 2026-11-30T14:55:43.695Z |  |
-| S4-04 | SSE stream | done | S4 |  |  | 2026-11-30T14:55:43.695Z |  |
-| S4-05 | WebSocket stream | done | S4 |  |  | 2026-11-30T14:55:43.696Z |  |
-| S4-06 | Prometheus /metrics | done | S4 |  |  | 2026-11-30T14:55:43.696Z |  |
-| S4-07 | Serve mobile assets | done | S4 |  |  | 2026-11-30T14:55:43.696Z |  |
-| S4-08 | LAN interface enumeration | done | S4 |  |  | 2026-11-30T14:55:43.696Z |  |
-| S4-09 | mDNS advertisement | done | S4 |  |  | 2026-11-30T14:55:43.697Z |  |
-| S4-10 | Settings panel for the server | done | S4 |  |  | 2026-11-30T14:55:43.697Z |  |
-| S4-11 | Named-pipe IPC for the CLI | done | S4 |  |  | 2026-11-30T14:55:43.698Z |  |
-| S4-12 | TypeScript client SDK package | done | S4 |  |  | 2026-11-30T14:55:43.698Z |  |
+| key   | title                                 | status | group | owner | priority | updated                  | notes |
+| ----- | ------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S4-01 | New crate vitals-server on axum 0.8.9 | done   | S4    |       |          | 2026-11-30T14:55:43.694Z |       |
+| S4-02 | Bearer auth middleware                | done   | S4    |       |          | 2026-11-30T14:55:43.695Z |       |
+| S4-03 | REST endpoints                        | done   | S4    |       |          | 2026-11-30T14:55:43.695Z |       |
+| S4-04 | SSE stream                            | done   | S4    |       |          | 2026-11-30T14:55:43.695Z |       |
+| S4-05 | WebSocket stream                      | done   | S4    |       |          | 2026-11-30T14:55:43.696Z |       |
+| S4-06 | Prometheus /metrics                   | done   | S4    |       |          | 2026-11-30T14:55:43.696Z |       |
+| S4-07 | Serve mobile assets                   | done   | S4    |       |          | 2026-11-30T14:55:43.696Z |       |
+| S4-08 | LAN interface enumeration             | done   | S4    |       |          | 2026-11-30T14:55:43.696Z |       |
+| S4-09 | mDNS advertisement                    | done   | S4    |       |          | 2026-11-30T14:55:43.697Z |       |
+| S4-10 | Settings panel for the server         | done   | S4    |       |          | 2026-11-30T14:55:43.697Z |       |
+| S4-11 | Named-pipe IPC for the CLI            | done   | S4    |       |          | 2026-11-30T14:55:43.698Z |       |
+| S4-12 | TypeScript client SDK package         | done   | S4    |       |          | 2026-11-30T14:55:43.698Z |       |
 
 ## S5
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S5-01 | Implement vitals ps | done | S5 |  |  | 2026-11-30T14:55:43.698Z |  |
-| S5-02 | Implement vitals top | done | S5 |  |  | 2026-11-30T14:55:43.699Z |  |
-| S5-03 | Implement vitals info | done | S5 |  |  | 2026-11-30T14:55:43.699Z |  |
-| S5-04 | Implement vitals report | done | S5 |  |  | 2026-11-30T14:55:43.699Z |  |
-| S5-05 | Implement vitals serve | done | S5 |  |  | 2026-11-30T14:55:43.699Z |  |
-| S5-06 | Attach mode | done | S5 |  |  | 2026-11-30T14:55:43.700Z |  |
+| key   | title                   | status | group | owner | priority | updated                  | notes |
+| ----- | ----------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S5-01 | Implement vitals ps     | done   | S5    |       |          | 2026-11-30T14:55:43.698Z |       |
+| S5-02 | Implement vitals top    | done   | S5    |       |          | 2026-11-30T14:55:43.699Z |       |
+| S5-03 | Implement vitals info   | done   | S5    |       |          | 2026-11-30T14:55:43.699Z |       |
+| S5-04 | Implement vitals report | done   | S5    |       |          | 2026-11-30T14:55:43.699Z |       |
+| S5-05 | Implement vitals serve  | done   | S5    |       |          | 2026-11-30T14:55:43.699Z |       |
+| S5-06 | Attach mode             | done   | S5    |       |          | 2026-11-30T14:55:43.700Z |       |
 
 ## S6
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S6-01 | mobile.html entry | done | S6 |  |  | 2026-11-30T14:55:43.700Z |  |
-| S6-02 | Manifest and A2HS meta | done | S6 |  |  | 2026-11-30T14:55:43.700Z |  |
-| S6-03 | Mobile overview screen | done | S6 |  |  | 2026-11-30T14:55:43.700Z |  |
-| S6-04 | Mobile processes list | done | S6 |  |  | 2026-11-30T14:55:43.701Z |  |
-| S6-05 | Mobile alerts feed | done | S6 |  |  | 2026-11-30T14:55:43.702Z |  |
-| S6-06 | Mobile process control | done | S6 |  |  | 2026-11-30T14:55:43.702Z |  |
-| S6-07 | Multi-machine support | done | S6 |  |  | 2026-11-30T14:55:43.703Z |  |
-| S6-08 | QR pairing UI | done | S6 |  |  | 2026-11-30T14:55:43.703Z |  |
-| S6-09 | Native-feel mobile shell | done | S6 |  |  | 2026-11-30T14:55:43.703Z |  |
+| key   | title                    | status | group | owner | priority | updated                  | notes |
+| ----- | ------------------------ | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S6-01 | mobile.html entry        | done   | S6    |       |          | 2026-11-30T14:55:43.700Z |       |
+| S6-02 | Manifest and A2HS meta   | done   | S6    |       |          | 2026-11-30T14:55:43.700Z |       |
+| S6-03 | Mobile overview screen   | done   | S6    |       |          | 2026-11-30T14:55:43.700Z |       |
+| S6-04 | Mobile processes list    | done   | S6    |       |          | 2026-11-30T14:55:43.701Z |       |
+| S6-05 | Mobile alerts feed       | done   | S6    |       |          | 2026-11-30T14:55:43.702Z |       |
+| S6-06 | Mobile process control   | done   | S6    |       |          | 2026-11-30T14:55:43.702Z |       |
+| S6-07 | Multi-machine support    | done   | S6    |       |          | 2026-11-30T14:55:43.703Z |       |
+| S6-08 | QR pairing UI            | done   | S6    |       |          | 2026-11-30T14:55:43.703Z |       |
+| S6-09 | Native-feel mobile shell | done   | S6    |       |          | 2026-11-30T14:55:43.703Z |       |
 
 ## S7
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S7-01 | Motion via LazyMotion domAnimation | done | S7 |  |  | 2026-11-30T14:55:43.704Z |  |
-| S7-02 | Route transitions | done | S7 |  |  | 2026-11-30T14:55:43.704Z |  |
-| S7-03 | Command palette | done | S7 |  |  | 2026-11-30T14:55:43.705Z |  |
-| S7-04 | Ultrawide layout | done | S7 |  |  | 2026-11-30T14:55:43.705Z |  |
-| S7-05 | Export CSV and JSON from every table | done | S7 |  |  | 2026-11-30T14:55:43.706Z |  |
-| S7-06 | Keyboard shortcuts and a help sheet | done | S7 |  |  | 2026-11-30T14:55:43.706Z |  |
-| S7-07 | Search and filter on every table with URL state | done | S7 |  |  | 2026-11-30T14:55:43.706Z |  |
-| S7-08 | Shared Skeleton and StatList primitives | done | S7 |  |  | 2026-11-30T14:55:43.707Z |  |
-| S7-09 | Toasts via sonner | done | S7 |  |  | 2026-11-30T14:55:43.707Z |  |
-| S7-10 | Tests for the 11 untested ui components and TimeSeriesChart | done | S7 |  |  | 2026-11-30T14:55:43.707Z |  |
+| key   | title                                                       | status | group | owner | priority | updated                  | notes |
+| ----- | ----------------------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S7-01 | Motion via LazyMotion domAnimation                          | done   | S7    |       |          | 2026-11-30T14:55:43.704Z |       |
+| S7-02 | Route transitions                                           | done   | S7    |       |          | 2026-11-30T14:55:43.704Z |       |
+| S7-03 | Command palette                                             | done   | S7    |       |          | 2026-11-30T14:55:43.705Z |       |
+| S7-04 | Ultrawide layout                                            | done   | S7    |       |          | 2026-11-30T14:55:43.705Z |       |
+| S7-05 | Export CSV and JSON from every table                        | done   | S7    |       |          | 2026-11-30T14:55:43.706Z |       |
+| S7-06 | Keyboard shortcuts and a help sheet                         | done   | S7    |       |          | 2026-11-30T14:55:43.706Z |       |
+| S7-07 | Search and filter on every table with URL state             | done   | S7    |       |          | 2026-11-30T14:55:43.706Z |       |
+| S7-08 | Shared Skeleton and StatList primitives                     | done   | S7    |       |          | 2026-11-30T14:55:43.707Z |       |
+| S7-09 | Toasts via sonner                                           | done   | S7    |       |          | 2026-11-30T14:55:43.707Z |       |
+| S7-10 | Tests for the 11 untested ui components and TimeSeriesChart | done   | S7    |       |          | 2026-11-30T14:55:43.707Z |       |
 
 ## S8
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S8-01 | System tray with a live sparkline | done | S8 |  |  | 2026-11-30T14:55:43.707Z |  |
-| S8-02 | Tray menu and minimise-to-tray | done | S8 |  |  | 2026-11-30T14:55:43.708Z |  |
-| S8-03 | Always-on-top HUD window | done | S8 |  |  | 2026-11-30T14:55:43.708Z |  |
-| S8-04 | Alerts and rules engine wired to notifications | done | S8 |  |  | 2026-11-30T14:55:43.708Z |  |
-| S8-05 | Updater flow | done | S8 |  |  | 2026-11-30T14:55:43.709Z |  |
-| S8-06 | Why is my PC slow report | done | S8 |  |  | 2026-11-30T14:55:43.709Z |  |
+| key   | title                                          | status | group | owner | priority | updated                  | notes |
+| ----- | ---------------------------------------------- | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S8-01 | System tray with a live sparkline              | done   | S8    |       |          | 2026-11-30T14:55:43.707Z |       |
+| S8-02 | Tray menu and minimise-to-tray                 | done   | S8    |       |          | 2026-11-30T14:55:43.708Z |       |
+| S8-03 | Always-on-top HUD window                       | done   | S8    |       |          | 2026-11-30T14:55:43.708Z |       |
+| S8-04 | Alerts and rules engine wired to notifications | done   | S8    |       |          | 2026-11-30T14:55:43.708Z |       |
+| S8-05 | Updater flow                                   | done   | S8    |       |          | 2026-11-30T14:55:43.709Z |       |
+| S8-06 | Why is my PC slow report                       | done   | S8    |       |          | 2026-11-30T14:55:43.709Z |       |
 
 ## S9
 
-| key | title | status | group | owner | priority | updated | notes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S9-01 | Per-process Disk column from DiskCounters | done | S9 |  |  | 2026-11-30T14:55:43.709Z |  |
-| S9-02 | Efficiency mode | done | S9 |  |  | 2026-11-30T14:55:43.710Z |  |
-| S9-03 | Affinity presets | done | S9 |  |  | 2026-11-30T14:55:43.710Z |  |
-| S9-04 | Handle enumeration | done | S9 |  |  | 2026-11-30T14:55:43.710Z |  |
-| S9-05 | Module and DLL list | done | S9 |  |  | 2026-11-30T14:55:43.710Z |  |
-| S9-06 | Open file location and Properties | done | S9 |  |  | 2026-11-30T14:55:43.711Z |  |
-| S9-07 | Measured startup impact | done | S9 |  |  | 2026-11-30T14:55:43.711Z |  |
-| S9-90 | Idle process leaked into every frame | done | S9 |  |  | 2026-11-30T14:55:43.720Z |  |
-| S9-91 | GPU utilization Option<Percent> | done | S9 |  |  | 2026-11-30T14:55:43.721Z |  |
-| S9-92 | Phone card showed a phantom GPU adapter | done | S9 |  |  | 2026-11-30T14:55:43.723Z |  |
-| S9-93 | Hidden route stopped receiving frames | done | S9 |  |  | 2026-11-30T14:55:43.725Z |  |
-| S9-94 | Processes source had the same resubscribe defect | done | S9 |  |  | 2026-11-30T14:55:43.725Z |  |
+| key   | title                                            | status | group | owner | priority | updated                  | notes |
+| ----- | ------------------------------------------------ | ------ | ----- | ----- | -------- | ------------------------ | ----- |
+| S9-01 | Per-process Disk column from DiskCounters        | done   | S9    |       |          | 2026-11-30T14:55:43.709Z |       |
+| S9-02 | Efficiency mode                                  | done   | S9    |       |          | 2026-11-30T14:55:43.710Z |       |
+| S9-03 | Affinity presets                                 | done   | S9    |       |          | 2026-11-30T14:55:43.710Z |       |
+| S9-04 | Handle enumeration                               | done   | S9    |       |          | 2026-11-30T14:55:43.710Z |       |
+| S9-05 | Module and DLL list                              | done   | S9    |       |          | 2026-11-30T14:55:43.710Z |       |
+| S9-06 | Open file location and Properties                | done   | S9    |       |          | 2026-11-30T14:55:43.711Z |       |
+| S9-07 | Measured startup impact                          | done   | S9    |       |          | 2026-11-30T14:55:43.711Z |       |
+| S9-90 | Idle process leaked into every frame             | done   | S9    |       |          | 2026-11-30T14:55:43.720Z |       |
+| S9-91 | GPU utilization Option<Percent>                  | done   | S9    |       |          | 2026-11-30T14:55:43.721Z |       |
+| S9-92 | Phone card showed a phantom GPU adapter          | done   | S9    |       |          | 2026-11-30T14:55:43.723Z |       |
+| S9-93 | Hidden route stopped receiving frames            | done   | S9    |       |          | 2026-11-30T14:55:43.725Z |       |
+| S9-94 | Processes source had the same resubscribe defect | done   | S9    |       |          | 2026-11-30T14:55:43.725Z |       |
