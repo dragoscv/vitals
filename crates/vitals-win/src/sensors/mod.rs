@@ -441,10 +441,12 @@ pub fn capabilities(sample: &SensorSample) -> Capabilities {
         caps.without(Capability::PowerDraw, Unavailable::NeedsPlugin)
     };
 
-    // Never available without a driver, on any machine. ACPI models fans as
-    // on/off devices with no tachometer, so there is not even a partial
+    // Fan *speeds* come from the driver, but nothing writes a fan (ADR 0054),
+    // so the capability that names a write is reported as unbuilt rather than
+    // plugin-gated: installing the plugin builds no writer. ACPI models fans as
+    // on/off devices with no tachometer, so there is not even a partial control
     // answer to degrade to.
-    caps.without(Capability::FanControl, Unavailable::NeedsPlugin)
+    caps.report_unbuilt_writes()
 }
 
 #[cfg(test)]
@@ -531,7 +533,7 @@ mod tests {
         assert!(!caps.has(Capability::FanControl));
         assert_eq!(
             caps.reason(Capability::FanControl),
-            Some(Unavailable::NeedsPlugin)
+            Some(Unavailable::NotImplemented)
         );
     }
 

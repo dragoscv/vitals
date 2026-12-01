@@ -131,10 +131,8 @@ impl WindowsHost {
         caps = caps.with(Capability::Thermals);
         caps = if self.sidecar_available {
             caps.with(Capability::PowerDraw)
-                .with(Capability::FanControl)
         } else {
             caps.without(Capability::PowerDraw, Unavailable::NeedsPlugin)
-                .without(Capability::FanControl, Unavailable::NeedsPlugin)
         };
 
         // Overclocking needs a vendor SDK, loaded at runtime from the driver.
@@ -143,7 +141,13 @@ impl WindowsHost {
 
         // Thread stacks need symbol handling we have not built yet. Honest
         // about it rather than pretending.
-        caps.without(Capability::ThreadStacks, Unavailable::NeedsHelper)
+        caps = caps.without(Capability::ThreadStacks, Unavailable::NeedsHelper);
+
+        // The sidecar makes fan *speeds* readable, but nothing writes a fan
+        // (ADR 0054), so the capability that names a write is reported as
+        // unbuilt — never available, and never merely plugin-gated, because
+        // installing the plugin does not build a writer.
+        caps.report_unbuilt_writes()
     }
 }
 
@@ -381,14 +385,24 @@ mod tests {
     }
 
     #[test]
-    fn sidecar_unlocks_power_and_fan_control() {
+    fn the_sidecar_unlocks_power_draw_but_never_fan_control() {
         let caps = WindowsHost {
             sidecar_available: true,
             ..WindowsHost::new()
         }
         .capabilities();
-        assert!(caps.has(Capability::PowerDraw));
-        assert!(caps.has(Capability::FanControl));
+        assert!(
+            caps.has(Capability::PowerDraw),
+            "the sidecar measures package power"
+        );
+        // Fan speeds become readable, but no code writes a fan (ADR 0054), so
+        // the capability that names the write stays unavailable, for being
+        // unwritten rather than for needing a plugin.
+        assert!(!caps.has(Capability::FanControl));
+        assert_eq!(
+            caps.reason(Capability::FanControl),
+            Some(Unavailable::NotImplemented)
+        );
     }
 
     #[test]

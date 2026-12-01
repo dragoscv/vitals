@@ -6010,6 +6010,7 @@ name = "vitals-helper"
 version = "1.7.0"
 dependencies = [
  "anyhow",
+ "interprocess",
  "serde",
  "serde_json",
  "tracing",
@@ -6017,6 +6018,7 @@ dependencies = [
  "vitals-core",
  "vitals-ipc",
  "vitals-win",
+ "widestring",
  "windows-service",
 ]
 

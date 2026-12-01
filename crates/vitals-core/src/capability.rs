@@ -59,6 +59,15 @@ pub enum Capability {
     /// Close an individual network connection.
     CloseConnection,
     GpuOverclock,
+    /// Control of a case/CPU fan or pump's duty cycle.
+    ///
+    /// A *write* capability: reading a header's RPM is [`Thermals`], but
+    /// commanding a duty changes the machine, and on a board whose header
+    /// drives a pump a wrong value throttles or stops the processor. No code in
+    /// Vitals writes a fan yet (ADR 0054), so this is never advertised as
+    /// available; see [`Capability::unbuilt_write_reason`].
+    ///
+    /// [`Thermals`]: Self::Thermals
     FanControl,
     DiskCleanup,
 }
@@ -95,6 +104,25 @@ impl Capability {
             self,
             Self::GpuOverclock | Self::FanControl | Self::DiskCleanup
         )
+    }
+
+    /// The reason to report for a capability whose *write* Vitals has not
+    /// built, or `None` when this capability is not such a case.
+    ///
+    /// `FanControl` is the one it exists for. The board's fan speeds are *read*
+    /// (through the optional sensors service), but no code writes a fan
+    /// (ADR 0054), so the capability that names a write must be reported
+    /// [`Unavailable::NotImplemented`] — never `NeedsPlugin`, because
+    /// installing a plugin cannot supply a writer that does not exist, and
+    /// never as available, because a button that does nothing is the failure
+    /// this module exists to prevent. A future writer removes its arm here in
+    /// the same commit that adds the write.
+    #[must_use]
+    pub const fn unbuilt_write_reason(self) -> Option<Unavailable> {
+        match self {
+            Self::FanControl => Some(Unavailable::NotImplemented),
+            _ => None,
+        }
     }
 }
 
@@ -212,6 +240,12 @@ pub struct Capabilities {
     pub unavailable: Vec<(Capability, Unavailable)>,
 }
 
+/// The capabilities whose write Vitals has not built (ADR 0054).
+///
+/// One place, so [`Capabilities::report_unbuilt_writes`] and a future writer
+/// move together: adding a write removes its entry here in the same commit.
+const UNWRITTEN_WRITES: &[Capability] = &[Capability::FanControl];
+
 impl Capabilities {
     #[must_use]
     pub fn new() -> Self {
@@ -259,6 +293,26 @@ impl Capabilities {
             .filter(|(_, why)| why.is_actionable())
             .collect()
     }
+
+    /// Re-reports every capability whose write Vitals has not built as
+    /// [`Unavailable::NotImplemented`], removing it from `available` first.
+    ///
+    /// Applied last by a backend, after it has said what it thinks, so the
+    /// "a merely unwritten capability is never advertised as available" rule
+    /// cannot be forgotten at a call site. The set is
+    /// [`Capability::unbuilt_write_reason`]; today that is `FanControl` (ADR
+    /// 0054).
+    #[must_use]
+    pub fn report_unbuilt_writes(mut self) -> Self {
+        for &cap in UNWRITTEN_WRITES {
+            if let Some(why) = cap.unbuilt_write_reason() {
+                self.available.retain(|c| *c != cap);
+                self.unavailable.retain(|(c, _)| *c != cap);
+                self.unavailable.push((cap, why));
+            }
+        }
+        self
+    }
 }
 
 #[cfg(test)]
@@ -297,6 +351,27 @@ mod tests {
         assert_eq!(
             caps.reason(Capability::FanControl),
             Some(Unavailable::NotSupportedOnPlatform)
+        );
+    }
+
+    #[test]
+    fn fan_control_is_never_advertised_as_built_yet() {
+        // The write does not exist (ADR 0054), so no matter what a backend
+        // said, the capability that names it must come out unavailable for
+        // being unwritten — not available, and not merely plugin-gated.
+        assert_eq!(
+            Capability::FanControl.unbuilt_write_reason(),
+            Some(Unavailable::NotImplemented)
+        );
+        assert_eq!(Capability::Thermals.unbuilt_write_reason(), None);
+
+        let caps = Capabilities::new()
+            .with(Capability::FanControl)
+            .report_unbuilt_writes();
+        assert!(!caps.has(Capability::FanControl));
+        assert_eq!(
+            caps.reason(Capability::FanControl),
+            Some(Unavailable::NotImplemented)
         );
     }
 }

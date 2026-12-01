@@ -517,6 +517,10 @@ pub fn helper_args(install: bool, setup: Option<&std::path::Path>) -> String {
     }
 }
 
+/// The planning half of the fan write path — what *would* be written, never a
+/// write. Decision and boundary: `docs/adr/0054-fan-control-write-path.md`.
+pub mod fan_plan;
+
 /// Exit codes of the helper, shared with the app that interprets them.
 pub mod exit {
     pub const OK: i32 = 0;
