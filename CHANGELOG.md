@@ -9,6 +9,21 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Fans can be driven by readings from outside the machine. A room thermometer
+  reaching Vitals over the network is listed with its age and its source, and a
+  reading that has stopped — or a value that was never there — is treated as
+  unknown rather than as a zero, so an automation on a dead sensor holds still
+  instead of driving the fans. A profile may be drawn against the _rise above the
+  room_ rather than against absolute temperature, which is what a liquid cooler
+  actually responds to: in a cooler room the fan slows down with it, because the
+  same 60 °C means something different in an 18 °C room and a 30 °C one.
+  Scenarios link a reading to a profile, with a margin so a room sitting on the
+  threshold cannot set and reset the fans all evening, an optional schedule, and
+  a rule that a scenario may only apply a profile you have accepted. Every
+  refusal is named on the page. Nothing writes to a fan yet: the apply control is
+  disabled and says why. The Thermals page also reports, from what it has
+  measured, whether more fan speed was buying any temperature at all.
+
 - The iPhone widget can be aimed at a machine and led by a reading of its own.
   App Store review rejected 1.3.0 under guideline 4.4 — "there are insufficient
   features or functionality in your widgets" — and the widget was one fixed view

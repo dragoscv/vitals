@@ -77,6 +77,10 @@ const loadHistory = once(async () => {
 const loadPerformance = once(async () => {
   const m = await import('./features/performance');
   m.registerPerformanceStrings();
+  // Automation is a panel of this page rather than a route of its own, so its
+  // strings load with the page: a namespace nobody registers is a page of keys.
+  const automation = await import('./features/automation');
+  automation.registerAutomationStrings();
   return m;
 });
 const loadProcesses = once(async () => {

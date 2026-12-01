@@ -15,15 +15,21 @@ import { makeSystem } from '@/features/dashboard/test-fixtures';
 
 import {
   FAN_GAP_MS,
+  FAN_RPM_BUCKETS,
   FanRecordCollector,
+  bucketIndex,
   parseFanRecords,
   recordFrame,
+  saturation,
   summariseFan,
   type FanRecord,
   type FanSample,
 } from './fanHistory';
 import { setActiveFanLabels } from './fanLabels';
 import { SENSOR_CPU } from './sensorIds';
+
+/** The histogram arrays every record carries, all empty. */
+const zeros = (): number[] => new Array<number>(FAN_RPM_BUCKETS).fill(0);
 
 const sample = (header: string, rpm: number, celsius: number | null = null): FanSample => ({
   header,
@@ -48,6 +54,8 @@ describe('recordFrame', () => {
       celsiusMin: 0,
       celsiusMax: 0,
       celsiusSum: 0,
+      bucketSamples: zeros(),
+      bucketCelsiusSum: zeros(),
     });
   });
 
@@ -119,6 +127,8 @@ describe('summariseFan', () => {
     celsiusMin: 0,
     celsiusMax: 0,
     celsiusSum: 0,
+    bucketSamples: zeros(),
+    bucketCelsiusSum: zeros(),
     ...overrides,
   });
 
@@ -204,8 +214,144 @@ function hourRecord(): FanRecord {
     celsiusMin: 0,
     celsiusMax: 0,
     celsiusSum: 0,
+    bucketSamples: zeros(),
+    bucketCelsiusSum: zeros(),
   };
 }
+
+describe('the temperature-against-speed histogram', () => {
+  it('puts a sample in the bucket its speed falls in, clamped at the top', () => {
+    // The clamp is the rule that keeps the arrays a fixed size however fast a
+    // fan runs: 99 999 RPM must land in the last bucket, not create a 500th one.
+    expect(bucketIndex(0)).toBe(0);
+    expect(bucketIndex(199)).toBe(0);
+    expect(bucketIndex(200)).toBe(1);
+    expect(bucketIndex(3_800)).toBe(FAN_RPM_BUCKETS - 1);
+    expect(bucketIndex(99_999)).toBe(FAN_RPM_BUCKETS - 1);
+    expect(bucketIndex(Number.NaN)).toBe(0);
+  });
+
+  it('records the temperature against the speed it was seen at', () => {
+    const records = recordFrame({}, 1_000, [sample('Fan 1', 1_000, 50)]);
+
+    expect(records['Fan 1']?.bucketSamples[bucketIndex(1_000)]).toBe(1);
+    expect(records['Fan 1']?.bucketCelsiusSum[bucketIndex(1_000)]).toBe(50);
+  });
+
+  it('leaves the histogram alone for a sample with no temperature', () => {
+    // The rpm is counted, the pairing is not invented: a bucket with a speed and
+    // no temperature would poison the one average this histogram exists for.
+    const records = recordFrame({}, 1_000, [sample('Fan 1', 1_000, null)]);
+
+    expect(records['Fan 1']?.bucketSamples).toEqual(zeros());
+    expect(records['Fan 1']?.bucketCelsiusSum).toEqual(zeros());
+  });
+
+  it('never grows the arrays past their fixed length', () => {
+    let records = recordFrame({}, 0, [sample('Fan 1', 99_999, 40)]);
+    records = recordFrame(records, 1_000, [sample('Fan 1', 99_999, 41)]);
+
+    expect(records['Fan 1']?.bucketSamples).toHaveLength(FAN_RPM_BUCKETS);
+  });
+
+  it('reads a record written before the histogram existed instead of dropping it', () => {
+    // Throwing away counters someone had already accumulated is a worse failure
+    // than a missing histogram, so an absent one reads as empty.
+    const { bucketSamples: _s, bucketCelsiusSum: _c, ...older } = hourRecord();
+    const parsed = parseFanRecords({ 'Fan 1': older });
+
+    expect(parsed['Fan 1']?.samples).toBe(3_601);
+    expect(parsed['Fan 1']?.bucketSamples).toEqual(zeros());
+  });
+
+  it('reads a malformed histogram as empty rather than as someone\u2019s numbers', () => {
+    const parsed = parseFanRecords({
+      'Fan 1': { ...hourRecord(), bucketSamples: [1, 2], bucketCelsiusSum: ['x'] },
+    });
+
+    expect(parsed['Fan 1']?.bucketSamples).toEqual(zeros());
+  });
+});
+
+describe('saturation', () => {
+  /** A record whose histogram is given directly, so the buckets are the subject. */
+  const withBuckets = (pairs: readonly (readonly [number, number, number])[]): FanRecord => {
+    const bucketSamples = zeros();
+    const bucketCelsiusSum = zeros();
+    for (const [rpm, celsius, count] of pairs) {
+      const index = bucketIndex(rpm);
+      bucketSamples[index] = count;
+      bucketCelsiusSum[index] = celsius * count;
+    }
+    return { ...hourRecord(), bucketSamples, bucketCelsiusSum };
+  };
+
+  it('says more airflow bought nothing when the warmer speeds were as cool', () => {
+    const verdict = saturation(
+      withBuckets([
+        [1_000, 50, 60],
+        [2_000, 50, 60],
+      ]),
+    );
+
+    expect(verdict.verdict).toBe('flat');
+    expect(verdict.celsiusPer1000Rpm).toBe(0);
+  });
+
+  it('says the airflow was cooling when the warmer speed was cooler', () => {
+    const verdict = saturation(
+      withBuckets([
+        [1_000, 62, 60],
+        [2_000, 55, 60],
+      ]),
+    );
+
+    expect(verdict.verdict).toBe('airflow-cools');
+    expect(verdict.celsiusPer1000Rpm).toBe(-7);
+  });
+
+  it('refuses a verdict from one bucket rather than printing a confident zero', () => {
+    const verdict = saturation(withBuckets([[1_000, 50, 600]]));
+
+    expect(verdict.verdict).toBe('too-little-data');
+    expect(verdict.celsiusPer1000Rpm).toBeNull();
+  });
+
+  it('refuses a verdict from two buckets that are the same speed', () => {
+    // 1000 and 1200 RPM are one bucket apart
+    const verdict = saturation(
+      withBuckets([
+        [1_000, 50, 60],
+        [1_200, 52, 60],
+      ]),
+    );
+
+    expect(verdict.verdict).toBe('too-little-data');
+  });
+
+  it('ignores a bucket with too few samples to speak for its speed', () => {
+    const verdict = saturation(
+      withBuckets([
+        [1_000, 50, 60],
+        [3_000, 60, 2],
+      ]),
+    );
+
+    expect(verdict.verdict).toBe('too-little-data');
+  });
+
+  it('calls a strong rise what it is: the load, not the fan', () => {
+    const verdict = saturation(
+      withBuckets([
+        [800, 40, 60],
+        [2_800, 78, 60],
+      ]),
+    );
+
+    expect(verdict.verdict).toBe('load-dominated');
+    expect(verdict.celsiusPer1000Rpm).toBe(19);
+  });
+});
 
 describe('FanRecordCollector', () => {
   const frame = (rpm: number, temperature: number | null, timestampMs: number) => ({

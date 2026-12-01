@@ -67,6 +67,23 @@ const MAX_CELSIUS = 150;
 /** A duty is a whole percentage; more precision than that is noise. */
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
+/**
+ * What a curve's x-axis means.
+ *
+ * `absolute` is the part's own temperature and is what every curve written
+ * before this existed means, so it is the default and stays the default.
+ *
+ * `delta-above-ambient` is how far the part is above the room. It exists
+ * because of how a liquid cooler actually works: a radiator moves heat into the
+ * air in proportion to the difference between the two, so the same 60 °C means
+ * very different things in a 30 °C room and a 18 °C one — and a curve drawn
+ * against the absolute number cannot tell them apart. A curve on this basis
+ * reaches every step at the same *rise over the room*, so a cooler room cools
+ * the fan down with it, which is what a person lowering the speed by hand was
+ * doing anyway.
+ */
+export type CurveBasis = 'absolute' | 'delta-above-ambient';
+
 const isFinite = (value: number): boolean => Number.isFinite(value);
 
 /** One point of a curve: at this temperature, at least this much. */
@@ -86,6 +103,10 @@ export interface FanProfile {
   /** Keyed by the header as the board reports it, the same key the labels use. */
   readonly curves: Readonly<Record<string, FanCurve>>;
   readonly createdAt: number;
+  /** Absent means `absolute`, so a profile written before this is unchanged. */
+  readonly basis?: CurveBasis;
+  /** The ambient reading a `delta-above-ambient` profile is measured against. */
+  readonly ambientId?: string | null;
 }
 
 export type FanProfiles = readonly FanProfile[];
@@ -104,11 +125,23 @@ export type ProfileProblem =
   | { readonly code: 'empty-name' }
   | { readonly code: 'no-curves' }
   | { readonly code: 'empty-curve'; readonly header: string }
-  | { readonly code: 'pump-beneath-floor'; readonly header: string };
+  | { readonly code: 'pump-beneath-floor'; readonly header: string }
+  | { readonly code: 'delta-without-ambient' };
 
 /** The floor for a header of this kind. */
 export function floorForKind(kind: HeaderKind): number {
   return kind === 'pump' ? PUMP_FLOOR_PERCENT : MIN_PERCENT;
+}
+
+/** The basis a profile uses, with the default made explicit. */
+export function basisOf(profile: FanProfile): CurveBasis {
+  return profile.basis ?? 'absolute';
+}
+
+/** The ambient reading a profile is measured against, or null. */
+export function ambientOf(profile: FanProfile): string | null {
+  const id = profile.ambientId ?? null;
+  return id === null || id.trim() === '' ? null : id;
 }
 
 /** The floor for one header, from the mark alone. */
@@ -247,6 +280,31 @@ export function plannedDuty(
 }
 
 /**
+ * What a profile would command right now, in the basis it was written in.
+ *
+ * This is the entry point a writer or an automation should call: it resolves
+ * `delta-above-ambient` against the ambient reading the profile names, so the
+ * caller does not have to know which basis a profile uses.
+ *
+ * A basis of `delta-above-ambient` needs BOTH numbers, and a missing either one
+ * is `null` — writing nothing rather than treating a missing room as 0 °C, which
+ * would make every delta enormous and drive the fans to maximum exactly when the
+ * room sensor had failed.
+ */
+export function plannedDutyOnBasis(
+  profile: FanProfile,
+  header: string,
+  partCelsius: number | null,
+  ambientCelsius: number | null,
+  labels: FanLabelMap,
+): number | null {
+  if (basisOf(profile) === 'absolute') return plannedDuty(profile, header, partCelsius, labels);
+  if (partCelsius === null || ambientCelsius === null) return null;
+  if (!isFinite(partCelsius) || !isFinite(ambientCelsius)) return null;
+  return plannedDuty(profile, header, partCelsius - ambientCelsius, labels);
+}
+
+/**
  * A stable fingerprint of *what would be written*, for binding a consent.
  *
  * The name is deliberately not part of it: a name is not sent to the hardware,
@@ -254,7 +312,7 @@ export function plannedDuty(
  * written is.
  */
 export function profileDigest(profile: FanProfile): string {
-  const text = Object.keys(profile.curves)
+  const curves = Object.keys(profile.curves)
     .sort()
     .map((header) => {
       const curve = profile.curves[header];
@@ -264,6 +322,18 @@ export function profileDigest(profile: FanProfile): string {
       return `${header}=${points}`;
     })
     .join('|');
+
+  // The basis and the ambient are part of what is written, so they belong in the
+  // fingerprint — but only when they differ from the default. An `absolute`
+  // profile with no ambient is exactly what every profile written before this
+  // existed is, and folding a constant into its digest would invalidate the
+  // consent its owner had already given it.
+  const basis = basisOf(profile);
+  const ambient = ambientOf(profile);
+  const text =
+    basis === 'absolute' && ambient === null
+      ? curves
+      : `basis=${basis};ambient=${ambient ?? ''}|${curves}`;
 
   // FNV-1a, chosen because it is eight lines with no dependency and a collision
   // here costs a re-read of a dialog, not a wrong fan speed. It is a guard
@@ -296,6 +366,12 @@ export function validateProfile(profile: FanProfile, labels: FanLabelMap): Profi
   const problems: ProfileProblem[] = [];
 
   if (profile.name.trim() === '') problems.push({ code: 'empty-name' });
+
+  // A delta curve with no ambient named can never be evaluated, so it is not a
+  // profile a scenario may point at: it would hold every fan wherever it was.
+  if (basisOf(profile) === 'delta-above-ambient' && ambientOf(profile) === null) {
+    problems.push({ code: 'delta-without-ambient' });
+  }
 
   const headers = Object.keys(profile.curves).sort();
   if (headers.length === 0) problems.push({ code: 'no-curves' });

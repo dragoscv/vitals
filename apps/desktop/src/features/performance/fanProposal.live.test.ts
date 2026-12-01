@@ -55,34 +55,16 @@ function measuredHeaders(): ProposalInput[] | null {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
 
   const records = parseFanRecords((parsed as Record<string, unknown>)['fan-records']);
-  const headers = Object.keys(records).sort();
-  if (headers.length === 0) return null;
-
-  return headers.map((header) => {
+  const inputs: ProposalInput[] = [];
+  for (const header of Object.keys(records).sort()) {
     const record = records[header];
-    return {
-      header,
-      displayName: header,
-      kind: 'fan' as const,
-      // `summariseFan` takes a record that the parser has already validated.
-      summary: summariseFan(
-        record ?? {
-          firstMs: 0,
-          lastMs: 0,
-          samples: 0,
-          rpmMin: 0,
-          rpmMax: 0,
-          rpmSum: 0,
-          lastRpm: 0,
-          changes: 0,
-          celsiusSamples: 0,
-          celsiusMin: 0,
-          celsiusMax: 0,
-          celsiusSum: 0,
-        },
-      ),
-    };
-  });
+    // No fabricated fallback: a header without a usable record is skipped, and
+    // the suite's guard already covers the case where none is usable at all.
+    if (record === undefined) continue;
+    inputs.push({ header, displayName: header, kind: 'fan', summary: summariseFan(record) });
+  }
+
+  return inputs.length === 0 ? null : inputs;
 }
 
 const live = measuredHeaders();

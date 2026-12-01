@@ -1,0 +1,50 @@
+export { AutomationsPanel, type AutomationsPanelProps } from './panels/AutomationsPanel';
+export { registerAutomationStrings, AUTOMATION_NS, bundles } from './strings';
+export {
+  DEFAULT_MAX_AGE_MS,
+  EMPTY_REGISTRY,
+  ageMs,
+  freshReadings,
+  freshValue,
+  isFresh,
+  parseRegistry,
+  registryForStorage,
+  upsertReading,
+  type ExternalReading,
+  type ExternalRegistry,
+  type SensorSource,
+  type SensorUnit,
+} from './externalSensors';
+export { coolantProxyCelsius, deltaAbove, slopePerMinute, type TemperatureSample } from './derived';
+export {
+  DEFAULT_GUARD,
+  evaluateAll,
+  evaluateScenario,
+  minuteOfDay,
+  parseScenarios,
+  pumpHeaderCount,
+  scenarioWrites,
+  templateScenario,
+  validateScenario,
+  withinSchedule,
+  type Comparison,
+  type Scenario,
+  type ScenarioContext,
+  type ScenarioDecision,
+  type ScenarioGuard,
+  type ScenarioProblem,
+  type ScenarioReason,
+  type ScenarioReasonCode,
+  type ScenarioRun,
+  type ScenarioTrigger,
+  type ScheduleWindow,
+} from './scenario';
+export {
+  EXTERNAL_SENSORS_KEY,
+  SCENARIOS_KEY,
+  externalRegistry,
+  getExternalRegistry,
+  subscribeExternalRegistry,
+  useExternalSensors,
+  type ExternalSensorController,
+} from './useExternalSensors';

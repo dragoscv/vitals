@@ -44,6 +44,7 @@ import { getFanRecords, summariseFan, subscribeFanRecords, type FanSummary } fro
 import { useFanLabels } from '../useFanLabels';
 import { SENSOR_BATTERY, SENSOR_CPU, diskSensorId, gpuSensorId } from '../sensorIds';
 import { FanProfilesPanel } from './FanProfilesPanel';
+import { AutomationsPanel } from '../../automation/panels/AutomationsPanel';
 
 import { PERFORMANCE_NS } from '../strings';
 
@@ -281,6 +282,11 @@ export function ThermalsPanel({
       {/* Profiles, consents and the journal. Rendered even with no measurements
           so the page explains what a profile is before it can propose one. */}
       {hydrated && <FanProfilesPanel system={system} labels={labels} locale={locale} />}
+
+      {/* External readings and the rules that watch them. Rendered after the
+          profiles, because a rule may only point at a profile the person has
+          already accepted. */}
+      {hydrated && <AutomationsPanel system={system} labels={labels} locale={locale} />}
 
       <Gaps
         cpuMeasured={system.cpu.temperature !== null}

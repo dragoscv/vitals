@@ -68,6 +68,38 @@ export const FAN_GAP_MS = 5_000;
 /** Below this span a rate is not worth printing; an hour is one honest unit. */
 const MIN_SPAN_FOR_RATE_MS = 60_000;
 
+/**
+ * The airflow histogram: which temperature was seen at which speed.
+ *
+ * Eleven totals answer "how fast does it go" and "how often does it move", and
+ * neither can answer the question the owner actually asked — whether a faster fan
+ * was buying anything. That is a question about a *pair* of numbers, so this
+ * keeps a small fixed histogram of rpm against temperature instead of a series:
+ * a bucket per 200 RPM, and in each bucket how many samples landed there and
+ * what they added up to in degrees.
+ *
+ * Twenty buckets covers 0–4000 RPM, which is every fan this is likely to meet;
+ * anything faster lands in the last one, so the arrays are a fixed size and the
+ * record cannot grow with how long the machine runs. The cost is stated plainly:
+ * this is a correlation over the machine's own behaviour and not a controlled
+ * experiment, because the load moved the fan and the temperature at the same
+ * time. It can show that extra airflow was *not* buying anything, which is the
+ * useful direction; it can never prove that it was.
+ */
+export const FAN_RPM_BUCKET = 200;
+export const FAN_RPM_BUCKETS = 20;
+
+/** The bucket a speed lands in, clamped so the histogram cannot grow. */
+export function bucketIndex(rpm: number): number {
+  if (!Number.isFinite(rpm) || rpm <= 0) return 0;
+  return Math.min(FAN_RPM_BUCKETS - 1, Math.floor(rpm / FAN_RPM_BUCKET));
+}
+
+/** The speed a bucket stands for, its lower edge. */
+export function bucketRpm(index: number): number {
+  return index * FAN_RPM_BUCKET;
+}
+
 /** The accumulated counters for one header. */
 export interface FanRecord {
   readonly firstMs: number;
@@ -84,6 +116,10 @@ export interface FanRecord {
   readonly celsiusMin: number;
   readonly celsiusMax: number;
   readonly celsiusSum: number;
+  /** Samples per speed bucket; always `FAN_RPM_BUCKETS` long. */
+  readonly bucketSamples: readonly number[];
+  /** Sum of the temperatures observed in each bucket, of the same length. */
+  readonly bucketCelsiusSum: readonly number[];
 }
 
 export type FanRecords = Readonly<Record<string, FanRecord>>;
@@ -99,11 +135,37 @@ export interface FanSample {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+/** A fresh, empty histogram. */
+function emptyBuckets(): number[] {
+  return new Array<number>(FAN_RPM_BUCKETS).fill(0);
+}
+
+/**
+ * A record's histogram, or empty buckets when it has none.
+ *
+ * A record written before the histogram existed has no such fields, and
+ * dropping it would throw away every counter the machine had already
+ * accumulated — the one outcome worse than a missing histogram. So an absent or
+ * malformed histogram reads as empty, and `parseFanRecords` keeps the record.
+ */
+function readBuckets(value: unknown, length: number): number[] {
+  if (!Array.isArray(value) || value.length !== length) return emptyBuckets();
+  return value.every(isFiniteNumber) ? [...value] : emptyBuckets();
+}
+
 function addSample(record: FanRecord | undefined, timestampMs: number, sample: FanSample) {
   const rpm = sample.rpm;
   const celsius = sample.celsius;
 
   if (record === undefined) {
+    const samples = emptyBuckets();
+    const sums = emptyBuckets();
+    if (celsius !== null) {
+      const bucket = bucketIndex(rpm);
+      samples[bucket] = 1;
+      sums[bucket] = celsius;
+    }
+
     return {
       firstMs: timestampMs,
       lastMs: timestampMs,
@@ -117,6 +179,8 @@ function addSample(record: FanRecord | undefined, timestampMs: number, sample: F
       celsiusMin: celsius ?? 0,
       celsiusMax: celsius ?? 0,
       celsiusSum: celsius ?? 0,
+      bucketSamples: samples,
+      bucketCelsiusSum: sums,
     } satisfies FanRecord;
   }
 
@@ -124,6 +188,16 @@ function addSample(record: FanRecord | undefined, timestampMs: number, sample: F
   const moved = Math.abs(rpm - record.lastRpm);
   const deadband = Math.max(CHANGE_DEADBAND_RPM, record.lastRpm * CHANGE_DEADBAND_FRACTION);
   const changed = withinWatch && moved >= deadband;
+
+  // A histogram is a fresh pair of arrays, like every other field: the record is
+  // replaced, never mutated, so the collector's identity check keeps working.
+  const bucketSamples = [...record.bucketSamples];
+  const bucketCelsiusSum = [...record.bucketCelsiusSum];
+  if (celsius !== null) {
+    const bucket = bucketIndex(rpm);
+    bucketSamples[bucket] = (bucketSamples[bucket] ?? 0) + 1;
+    bucketCelsiusSum[bucket] = (bucketCelsiusSum[bucket] ?? 0) + celsius;
+  }
 
   return {
     firstMs: record.firstMs,
@@ -138,6 +212,8 @@ function addSample(record: FanRecord | undefined, timestampMs: number, sample: F
     celsiusMin: celsius === null ? record.celsiusMin : Math.min(record.celsiusMin, celsius),
     celsiusMax: celsius === null ? record.celsiusMax : Math.max(record.celsiusMax, celsius),
     celsiusSum: record.celsiusSum + (celsius ?? 0),
+    bucketSamples,
+    bucketCelsiusSum,
   } satisfies FanRecord;
 }
 
@@ -196,6 +272,83 @@ export function summariseFan(record: FanRecord): FanSummary {
     celsiusMax: hasTemperature ? record.celsiusMax : null,
     celsiusAvg: hasTemperature ? record.celsiusSum / record.celsiusSamples : null,
     changesPerHour: spanMs >= MIN_SPAN_FOR_RATE_MS ? record.changes / hours : null,
+  };
+}
+
+/** The least evidence a bucket needs before it may speak for its speed. */
+const MIN_BUCKET_SAMPLES = 5;
+
+/** Below this the two buckets are the same speed with extra steps. */
+const MIN_BUCKET_SPAN_RPM = 400;
+
+/**
+ * What the histogram says about whether more airflow was buying anything.
+ *
+ * The three verdicts, and the honesty each one owes:
+ *
+ * - `airflow-cools` — the warmer buckets were measured *cooler*. The fan was
+ *   gaining something.
+ * - `flat` — the warmer buckets were measured at about the same temperature.
+ *   In the range this fan actually ran, more speed did not buy temperature, and
+ *   that is the case a quieter curve is safe.
+ * - `load-dominated` — the warmer buckets were measured warmer. This is the
+ *   ordinary confound and it means nothing on its own: the machine turned the
+ *   fan up *because* it was working harder, so of course it was hotter. It is
+ *   reported rather than hidden, because a person reading "the fan helps" out of
+ *   a positive number has learned the opposite of the truth.
+ *
+ * `too-little-data` when fewer than two speed buckets have enough samples, or
+ * when they are close enough to be one speed. A verdict from one bucket would be
+ * a verdict about nothing, and printing "flat" from a single speed is exactly
+ * the kind of confident sentence this app refuses to make.
+ */
+export type FanSaturationVerdict = 'airflow-cools' | 'flat' | 'load-dominated' | 'too-little-data';
+
+export interface FanSaturation {
+  readonly verdict: FanSaturationVerdict;
+  /** The slower of the two buckets used, its lower edge in RPM. */
+  readonly lowRpm: number;
+  readonly lowCelsius: number;
+  readonly highRpm: number;
+  readonly highCelsius: number;
+  /** Degrees per 1000 RPM between them, or null when there was no pair. */
+  readonly celsiusPer1000Rpm: number | null;
+}
+
+export function saturation(record: FanRecord): FanSaturation {
+  const usable: { rpm: number; celsius: number }[] = [];
+
+  for (let index = 0; index < Math.min(record.bucketSamples.length, FAN_RPM_BUCKETS); index += 1) {
+    const count = record.bucketSamples[index] ?? 0;
+    const sum = record.bucketCelsiusSum[index] ?? 0;
+    if (count < MIN_BUCKET_SAMPLES) continue;
+    usable.push({ rpm: bucketRpm(index), celsius: sum / count });
+  }
+
+  const low = usable[0];
+  const high = usable[usable.length - 1];
+
+  if (low === undefined || high === undefined || high.rpm - low.rpm < MIN_BUCKET_SPAN_RPM) {
+    return {
+      verdict: 'too-little-data',
+      lowRpm: low?.rpm ?? 0,
+      lowCelsius: low?.celsius ?? 0,
+      highRpm: high?.rpm ?? 0,
+      highCelsius: high?.celsius ?? 0,
+      celsiusPer1000Rpm: null,
+    };
+  }
+
+  const per1000 = ((high.celsius - low.celsius) / (high.rpm - low.rpm)) * 1_000;
+  const rounded = Math.round(per1000 * 10) / 10;
+
+  return {
+    verdict: rounded <= -0.5 ? 'airflow-cools' : rounded <= 1.5 ? 'flat' : 'load-dominated',
+    lowRpm: low.rpm,
+    lowCelsius: Math.round(low.celsius * 10) / 10,
+    highRpm: high.rpm,
+    highCelsius: Math.round(high.celsius * 10) / 10,
+    celsiusPer1000Rpm: rounded,
   };
 }
 
@@ -258,6 +411,8 @@ export function parseFanRecords(value: unknown): FanRecords {
       celsiusMin: numbers[9] as number,
       celsiusMax: numbers[10] as number,
       celsiusSum: numbers[11] as number,
+      bucketSamples: readBuckets(fields['bucketSamples'], FAN_RPM_BUCKETS),
+      bucketCelsiusSum: readBuckets(fields['bucketCelsiusSum'], FAN_RPM_BUCKETS),
     };
   }
 

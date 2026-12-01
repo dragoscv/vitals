@@ -17,12 +17,14 @@ import {
   MIN_PERCENT,
   PUMP_FLOOR_PERCENT,
   acceptanceCovers,
+  basisOf,
   clampPercent,
   createProfile,
   dutyFor,
   floorFor,
   normalisePoints,
   plannedDuty,
+  plannedDutyOnBasis,
   profileDigest,
   validateProfile,
   type Acceptance,
@@ -227,5 +229,87 @@ describe('validateProfile names what is wrong', () => {
     expect(validateProfile(quiet, labels)).toEqual([
       { code: 'pump-beneath-floor', header: 'System 4 Pump' },
     ]);
+  });
+});
+
+describe('a curve measured against the room instead of against zero', () => {
+  it('reads an absolute profile exactly as it always did', () => {
+    const absolute = profile({ 'CPU Fan': [{ celsius: 40, percent: 60 }] });
+
+    expect(basisOf(absolute)).toBe('absolute');
+    // The room is irrelevant to an absolute curve, and passing one changes
+    // nothing — which is what makes the two bases able to share a code path.
+    expect(plannedDutyOnBasis(absolute, 'CPU Fan', 40, 22, {})).toBe(60);
+    expect(plannedDutyOnBasis(absolute, 'CPU Fan', 40, 5, {})).toBe(60);
+  });
+
+  it('subtracts the room for a delta profile, so a cooler room runs the fan slower', () => {
+    const delta: FanProfile = {
+      ...profile({
+        'CPU Fan': [
+          { celsius: 20, percent: 40 },
+          { celsius: 40, percent: 100 },
+        ],
+      }),
+      basis: 'delta-above-ambient',
+      ambientId: 'room',
+    };
+
+    // 62 °C at 22 °C room = delta 40 → full; the same part in a 42 °C room is
+    // the identical absolute reading and does not happen, because the curve
+    // reads the difference.
+    expect(plannedDutyOnBasis(delta, 'CPU Fan', 62, 22, {})).toBe(100);
+    // 62 °C in a 52 °C room is a delta of 10 → the floor.
+    expect(plannedDutyOnBasis(delta, 'CPU Fan', 62, 52, {})).toBe(40);
+  });
+
+  it('writes nothing for a delta profile when either number is missing', () => {
+    const delta: FanProfile = {
+      ...profile({ 'CPU Fan': [{ celsius: 20, percent: 50 }] }),
+      basis: 'delta-above-ambient',
+      ambientId: 'room',
+    };
+
+    expect(plannedDutyOnBasis(delta, 'CPU Fan', 62, null, {})).toBeNull();
+    expect(plannedDutyOnBasis(delta, 'CPU Fan', null, 22, {})).toBeNull();
+  });
+
+  it('keeps the pump floor under a delta curve, like every other path', () => {
+    const labels = labelsWithPump('System 4 Pump');
+    const delta: FanProfile = {
+      ...profile({ 'System 4 Pump': [{ celsius: 5, percent: 0 }] }),
+      basis: 'delta-above-ambient',
+      ambientId: 'room',
+    };
+
+    expect(plannedDutyOnBasis(delta, 'System 4 Pump', 10, 9, labels)).toBe(PUMP_FLOOR_PERCENT);
+  });
+
+  it('leaves an unchanged profile’s fingerprint alone, so a given consent survives', () => {
+    // This is the rule that makes the upgrade safe: every profile that existed
+    // before the basis did is `absolute` with no ambient, and folding those
+    // defaults into the digest would invalidate consent nobody re-gave.
+    const before = profile({ 'CPU Fan': [{ celsius: 40, percent: 30 }] });
+    const spelledOut: FanProfile = { ...before, basis: 'absolute', ambientId: null };
+
+    expect(profileDigest(spelledOut)).toBe(profileDigest(before));
+  });
+
+  it('changes the fingerprint once the basis or the room is actually set', () => {
+    const before = profile({ 'CPU Fan': [{ celsius: 40, percent: 30 }] });
+
+    expect(profileDigest({ ...before, basis: 'delta-above-ambient' })).not.toBe(
+      profileDigest(before),
+    );
+    expect(profileDigest({ ...before, ambientId: 'room' })).not.toBe(profileDigest(before));
+  });
+
+  it('refuses a delta profile that names no room, because it could never be evaluated', () => {
+    const orphan: FanProfile = {
+      ...profile({ 'CPU Fan': [{ celsius: 20, percent: 50 }] }),
+      basis: 'delta-above-ambient',
+    };
+
+    expect(validateProfile(orphan, {})).toEqual([{ code: 'delta-without-ambient' }]);
   });
 });
