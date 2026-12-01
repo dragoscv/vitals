@@ -20,6 +20,8 @@ use serde::Serialize;
 use serde_json::Value;
 use vitals_core::agents::{AgentqAction, AgentsSnapshot};
 
+use crate::fleet::FleetView;
+
 /// What the host must provide for `/api/v1/agents` to answer.
 ///
 /// Both methods block (the desktop may read agentq's directory cold, and an
@@ -38,6 +40,17 @@ pub trait AgentsProvider: Send + Sync {
     /// runs (a short reason, a malformed resource), [`ActionError::Unavailable`]
     /// when agentq cannot be started on this host.
     fn act(&self, action: AgentqAction) -> Result<ActionOutcome, ActionError>;
+
+    /// The fleet-stop state a non-desktop client reads: the latch and the
+    /// recent recorded stops.
+    ///
+    /// Defaults to reading this machine's own agentq state, which is what the
+    /// desktop's provider wants. A host that keeps no AI page is never asked
+    /// (the route answers 404 first); a test overrides this so the served view
+    /// is fixed rather than whatever the machine happens to hold.
+    fn fleet(&self) -> FleetView {
+        crate::fleet::view()
+    }
 }
 
 /// The result of an action agentq ran. `ok: false` is still a 200: agentq

@@ -126,6 +126,7 @@ export default defineConfig({
             'guides/remote-access',
             'guides/cli',
             'guides/integrations',
+            'guides/fleet-stop',
             'guides/troubleshooting',
           ],
         },

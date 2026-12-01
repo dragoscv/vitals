@@ -13,6 +13,7 @@
 //! | `GET /api/v1/host`     | Host facts                                      |
 //! | `GET /api/v1/agents`   | The AI page: agentq queues and AI sessions      |
 //! | `POST /api/v1/agents/actions` | An agentq action (control scope)         |
+//! | `GET /api/v1/agents/fleet` | The fleet-stop latch and recent stops (read) |
 //! | `POST /mcp`            | The read-only MCP server, for AI agents         |
 //! | `GET /api/v1/health`   | Liveness, unauthenticated                       |
 //! | `POST /api/v1/pair`    | Six-digit code for a token, unauthenticated     |
@@ -41,6 +42,7 @@
 pub mod agents;
 pub mod auth;
 pub mod control;
+pub mod fleet;
 pub mod lan;
 mod mcp;
 pub mod mdns;
@@ -53,6 +55,7 @@ pub mod state;
 pub use agents::{ActionError, ActionOutcome, AgentsProvider};
 pub use auth::{Scope, Token, TokenSet};
 pub use control::{ControlError, ControlRequest, Controller};
+pub use fleet::FleetView;
 pub use lan::{Interface, interfaces, pairing_qr_svg, pairing_url};
 pub use mdns::{Advertisement, advertise};
 pub use pairing::{IssuedCode, PairingDesk, PairingStatus};

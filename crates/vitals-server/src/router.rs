@@ -347,6 +347,7 @@ fn router_with_closing(state: ApiState, closing: watch::Receiver<bool>) -> Route
         .route("/api/v1/control", axum::routing::post(control))
         .route("/api/v1/agents", get(agents))
         .route("/api/v1/agents/actions", axum::routing::post(agents_action))
+        .route("/api/v1/agents/fleet", get(agents_fleet))
         // The read-only MCP server the desktop and the CLI also serve on
         // stdio. Behind the same auth layer, and refused without a token
         // even on loopback: see `mcp.rs` for why.
@@ -948,6 +949,31 @@ fn agents_not_offered() -> Response {
         }),
     )
         .into_response()
+}
+
+/// The fleet-stop latch and the recent recorded stops, for a client that is
+/// not the desktop (the phone, the hub).
+///
+/// Read scope: a paired device may see whether the fleet has been told to stop
+/// and what the last stops did, and nothing here can arm or clear the latch —
+/// that stays a control action on the AI page. `available: false` is the
+/// honest answer on a machine that keeps no agentq state, never an `armed:
+/// false` that reads like "the fleet is running".
+///
+/// Only a host that offers the AI page answers; anything else is 404, exactly
+/// as `/api/v1/agents`. Reads `agentq status -All` and measures every chat, so
+/// it runs on the blocking pool.
+async fn agents_fleet(State(state): State<ApiState>) -> Response {
+    let Some(provider) = state.agents.clone() else {
+        return agents_not_offered();
+    };
+    match tokio::task::spawn_blocking(move || provider.fleet()).await {
+        Ok(view) => Json(view).into_response(),
+        Err(error) => {
+            tracing::warn!(%error, "fleet provider panicked");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
 }
 
 fn agents_need_a_token() -> Response {

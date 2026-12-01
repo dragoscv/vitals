@@ -260,6 +260,7 @@ const GUARDED_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v1/control"),
     ("GET", "/api/v1/agents"),
     ("POST", "/api/v1/agents/actions"),
+    ("GET", "/api/v1/agents/fleet"),
     ("POST", "/mcp"),
     ("GET", "/metrics"),
 ];

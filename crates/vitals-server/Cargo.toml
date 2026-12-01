@@ -13,6 +13,9 @@ description = "The local HTTP API: REST, SSE, WebSocket and Prometheus, over the
 vitals-core = { workspace = true }
 vitals-mqtt = { workspace = true }
 vitals-mcp = { workspace = true }
+# The fleet-stop view (S29-04) reads this machine's agentq latch and history,
+# which `vitals-agents` owns. A machine with no agentq answers `available: false`.
+vitals-agents = { workspace = true }
 
 axum = { workspace = true }
 tokio = { workspace = true }
@@ -33,8 +36,6 @@ mdns-sd = { workspace = true }
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "signal"] }
 vitals-core = { workspace = true, features = ["fixtures"] }
-# The provers serve this machine's real agentq state at /api/v1/agents.
-vitals-agents = { workspace = true }
 
 [target.'cfg(windows)'.dev-dependencies]
 vitals-win = { workspace = true }

@@ -11,12 +11,12 @@ use std::sync::{Arc, Mutex};
 
 use vitals_core::agents::{
     AgentClient, AgentSession, AgentqAction, AgentqResource, AgentqTicket, AgentsSnapshot,
-    Liveness, ResourceKind, SessionState,
+    FleetStopRecord, FleetStopStatus, Liveness, ResourceKind, SessionState,
 };
 use vitals_server::state::ServerLock;
 use vitals_server::{
-    ActionError, ActionOutcome, AgentsProvider, ApiState, FrameSource, Scope, Token, TokenSet,
-    serve,
+    ActionError, ActionOutcome, AgentsProvider, ApiState, FleetView, FrameSource, Scope, Token,
+    TokenSet, serve,
 };
 
 const READ: &str = "agents-read-token";
@@ -26,6 +26,10 @@ const CONTROL: &str = "agents-control-token";
 struct Fake {
     snapshots: AtomicUsize,
     acted: Mutex<Vec<AgentqAction>>,
+    /// What `/api/v1/agents/fleet` serves. `None` is the default an empty
+    /// machine reports (the view is `available: false`), so a test sets it
+    /// only when it means to assert on the rows.
+    fleet: Mutex<Option<FleetView>>,
 }
 
 impl AgentsProvider for Fake {
@@ -48,6 +52,10 @@ impl AgentsProvider for Fake {
             code: Some(0),
             output: r"noted by C:\Users\dragos\.copilot\bin\agentq.ps1".into(),
         })
+    }
+
+    fn fleet(&self) -> FleetView {
+        self.fleet.lock().unwrap().clone().unwrap_or_default()
     }
 }
 
@@ -417,4 +425,100 @@ async fn a_paired_token_still_reads_agents_over_loopback_when_the_bypass_is_on()
     let (status, body) = request(&h.base, "GET", "/api/v1/agents", Some(READ), None).await;
     assert_eq!(status, 200, "{body}");
     assert!(body.contains("fix the thing"), "{body}");
+}
+
+// ── `/api/v1/agents/fleet` (S29-04) ────────────────────────────────────
+//
+// The route lets a client that is not the desktop — the phone, the hub — see
+// whether the fleet has been told to stop and what the last stops did. It is
+// read scope: nothing here arms or clears the latch.
+
+/// A machine that has stopped the fleet: the latch is armed and two stops are
+/// recorded, the newer one scoped to a repository.
+fn fleet_view() -> FleetView {
+    FleetView {
+        available: true,
+        status: Some(FleetStopStatus {
+            armed: true,
+            armed_at: Some("2026-12-01T08:12:00Z".into()),
+            reason: Some("machine restart".into()),
+            lanes_held: 2,
+            active_chats: 4,
+        }),
+        history: vec![
+            FleetStopRecord {
+                at: "2026-12-01T08:12:00Z".into(),
+                scope: "all".into(),
+                target: None,
+                reason: "machine restart".into(),
+                reached: 8,
+                active_before: 22,
+            },
+            FleetStopRecord {
+                at: "2026-11-30T19:40:00Z".into(),
+                scope: "repo".into(),
+                target: Some("vitals".into()),
+                reason: "update".into(),
+                reached: 3,
+                active_before: 5,
+            },
+        ],
+    }
+}
+
+#[tokio::test]
+async fn an_anonymous_request_to_the_fleet_route_is_refused_with_the_same_401_as_any_other() {
+    let h = start(true).await;
+    let (fleet_status, fleet_body) =
+        request(&h.base, "GET", "/api/v1/agents/fleet", None, None).await;
+    let (other_status, other_body) = request(&h.base, "GET", "/api/v1/snapshot", None, None).await;
+    assert_eq!((fleet_status, other_status), (401, 401));
+    // Byte-identical: the difference between a 401 on one route and on
+    // another would tell an unpaired caller which routes exist.
+    assert_eq!(fleet_body, other_body);
+}
+
+#[tokio::test]
+async fn a_read_token_receives_the_latch_and_the_last_stops() {
+    let h = start(true).await;
+    *h.fake.fleet.lock().unwrap() = Some(fleet_view());
+    let (status, body) = request(&h.base, "GET", "/api/v1/agents/fleet", Some(READ), None).await;
+    assert_eq!(status, 200, "{body}");
+    let json: serde_json::Value = serde_json::from_str(&body).expect("json");
+    assert_eq!(json["available"], true);
+    assert_eq!(json["status"]["armed"], true);
+    // camelCase, so the generated client parses it: `armedAt`, not `armed_at`.
+    assert_eq!(json["status"]["armedAt"], "2026-12-01T08:12:00Z");
+    assert_eq!(json["status"]["activeChats"], 4);
+    let history = json["history"].as_array().expect("history is an array");
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[1]["scope"], "repo");
+    assert_eq!(history[1]["reached"], 3);
+    // "three of five were working": the press records both halves.
+    assert_eq!(history[1]["activeBefore"], 5);
+    // The shape still decodes as the type a client is generated from.
+    let back: FleetView = serde_json::from_str(&body).expect("decodes as FleetView");
+    assert_eq!(back.history.len(), 2);
+}
+
+#[tokio::test]
+async fn a_machine_with_no_agentq_state_reports_unavailable_not_an_unarmed_latch() {
+    // The default fake stands in for a machine with no agentq. The point is
+    // that `available: false` and `armed: false` are different facts, and a
+    // client must branch on `available` or it will report a machine that
+    // keeps no agentq state as "the fleet is running".
+    let h = start(true).await;
+    let (status, body) = request(&h.base, "GET", "/api/v1/agents/fleet", Some(READ), None).await;
+    assert_eq!(status, 200, "{body}");
+    let json: serde_json::Value = serde_json::from_str(&body).expect("json");
+    assert_eq!(json["available"], false);
+    assert!(json["status"].is_null(), "{body}");
+    assert_eq!(json["history"].as_array().map(Vec::len), Some(0));
+}
+
+#[tokio::test]
+async fn a_host_without_an_ai_page_answers_404_for_the_fleet_route() {
+    let h = start(false).await;
+    let (status, _) = request(&h.base, "GET", "/api/v1/agents/fleet", Some(READ), None).await;
+    assert_eq!(status, 404);
 }
