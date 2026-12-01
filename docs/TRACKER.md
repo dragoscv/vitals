@@ -9872,6 +9872,13 @@ AI page`, scope `all`) and appended a real history row 15 s later -
   both locales, which reads as a partial ripple. Reworded to name one version;
   `check-apple-hold` and `check-store-listing` are both exit 0.
 
+- A clean export of HEAD (`git archive HEAD | tar -x` into an empty directory)
+  compiles: `cargo check --all-targets -p vitals-agents -p vitals-server
+-p vitals-desktop` finished `EXIT=0` in 9m14s. The working tree, the cloud
+  gate and the patched gate lane all build a tree that includes uncommitted
+  files, so only an export proves that nothing committed depends on something
+  that was never committed - which is exactly what defect (a) above was.
+
 ## S29 - the fan programme, and why it is ordered the way it is
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
