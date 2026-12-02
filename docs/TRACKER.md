@@ -10326,3 +10326,8 @@ tests rather than by memory.
   that would have judged it was cancelled, and every run after it skipped
   `End-to-end (web)` as docs-only. Rather than claim it green, `e2e/a11y.spec.ts`
   was launched as a cloud job (`20261202-001620-1a8b` on `ws-vitals-win`).
+- That job came back green, and the verdict is its own log: 19 tests, 8 workers,
+  `19 passed (11.1s)`, exit 0 - all sixteen screens plus the diagnosis dialog, the
+  HUD overlay and the phone page (`runs/20261202-001623-f333ce.log`). This is the
+  verdict the colour fix never had: the same spec is what went red on 58 nodes of
+  one button, and no CI run had judged it since.
