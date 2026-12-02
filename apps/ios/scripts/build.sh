@@ -9,6 +9,8 @@
 #                             Apple Watch app is embedded and built with it)
 #   scripts/build.sh uitest   generate + run the XCUITest smoke tests on a
 #                             fresh Simulator (VitalsUITests)
+#   scripts/build.sh devipa   archive + development-signed Vitals .ipa for a
+#                             registered device (direct install; store bypass)
 #   scripts/build.sh upload   archive, sign (automatic, API key) and upload to App Store Connect
 #   scripts/build.sh screenshots   App Store screenshots from the Simulator (Sample PC, EN + RO, iPhone + Watch)
 #
@@ -92,6 +94,45 @@ case "$MODE" in
     # iPhone build without it would ship a phone app whose watch half is gone.
     [ -d "$APP/Watch/VitalsMonitorWatch.app" ] || { echo "watch app not embedded in $APP/Watch" >&2; exit 1; }
     log "OK: $APP (+ Watch/VitalsMonitorWatch.app)"
+    ;;
+  devipa)
+    # A development-signed, directly installable Vitals .ipa (registered
+    # devices only), for when the App Store cannot serve it (the EU DSA trader
+    # gate keeps it out of the EU storefronts). Same bundle ids and
+    # entitlements as the store build. EXPORT_METHOD=debugging (default,
+    # development profile) or release-testing (ad-hoc). Automatic signing, so
+    # Xcode mints the profiles through the API key and registers the device.
+    EXPORT_METHOD="${EXPORT_METHOD:-debugging}"
+    [ -f ./.iosenv ] && . ./.iosenv
+    : "${DEVELOPMENT_TEAM:?}" "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${ASC_KEY_PATH:?}" "${BUILD_NUMBER:?}"
+    generate
+    build_keychain
+    AUTH=(-allowProvisioningUpdates
+      -authenticationKeyPath "$ASC_KEY_PATH"
+      -authenticationKeyID "$ASC_KEY_ID"
+      -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+    rm -rf "$OUT/Vitals.xcarchive" "$OUT/devexport"
+    log "archive (build $BUILD_NUMBER, $EXPORT_METHOD)"
+    xcodebuild -project Vitals.xcodeproj -scheme Vitals -configuration Release \
+      -destination 'generic/platform=iOS' -derivedDataPath "$OUT/dd" \
+      -archivePath "$OUT/Vitals.xcarchive" "${AUTH[@]}" \
+      DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+      OTHER_CODE_SIGN_FLAGS="--keychain $HOME/Library/Keychains/codai-build.keychain-db" archive -quiet
+    cat > "$OUT/DevExportOptions.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>$EXPORT_METHOD</string>
+  <key>teamID</key><string>$DEVELOPMENT_TEAM</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+PLIST
+    log "export ($EXPORT_METHOD)"
+    xcodebuild -exportArchive -archivePath "$OUT/Vitals.xcarchive" \
+      -exportOptionsPlist "$OUT/DevExportOptions.plist" -exportPath "$OUT/devexport" "${AUTH[@]}"
+    cp "$OUT/devexport/"*.ipa "$OUT/vitals-dev.ipa"
+    log "OK: $OUT/vitals-dev.ipa ($(du -h "$OUT/vitals-dev.ipa" | cut -f1))"
     ;;
   upload)
     # The driver ships the ids and the key path in this 0600 file rather than
