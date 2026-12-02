@@ -38,7 +38,7 @@ import { proposeProfile, type ProposalInput } from './fanProposal';
 function countersPath(): string {
   const appData = process.env['APPDATA'];
   if (appData === undefined) return '';
-  return join(appData, 'app.vitals.desktop', 'settings.json');
+  return join(appData, 'app.vitals.ios', 'settings.json');
 }
 
 /** The measured headers, or null when this machine has none to offer. */

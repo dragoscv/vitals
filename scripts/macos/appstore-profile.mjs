@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fetches (creating once) the Mac App Store provisioning profile for
-// app.vitals.desktop and writes it where tauri.appstore.conf.json embeds it.
+// app.vitals.ios and writes it where tauri.appstore.conf.json embeds it.
 //
 //   node scripts/macos/appstore-profile.mjs [out-path]
 //
@@ -16,7 +16,7 @@ const { asc } = await import(
   pathToFileURL(join(homedir(), '.copilot', 'bin', 'apple-asc.mjs')).href
 );
 
-const BUNDLE = 'app.vitals.desktop';
+const BUNDLE = 'app.vitals.ios';
 const NAME = 'Vitals Mac App Store';
 const out = resolve(process.argv[2] ?? 'apps/desktop/src-tauri/macos/embedded.provisionprofile');
 

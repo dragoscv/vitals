@@ -12,6 +12,7 @@ pub mod benchmarks;
 pub mod channels;
 pub mod commands;
 pub mod crashlog;
+pub mod data_migration;
 #[cfg(windows)]
 pub mod devclean;
 pub mod distribution;
@@ -125,6 +126,11 @@ pub fn run() {
     if !vitals_win::crash::register_restart("--minimized") {
         tracing::warn!("Windows refused the restart-after-crash registration");
     }
+
+    // Before the webview and its store load: move the frontend's files if this
+    // install predates the identifier change (ADR 0057), so settings and the
+    // dashboard layout are not seen as lost after the update.
+    data_migration::run_if_needed();
 
     tauri::Builder::default()
         // Single instance must be registered first so a second launch is

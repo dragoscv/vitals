@@ -22,7 +22,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TAURI="$ROOT/apps/desktop/src-tauri"
 OUT="$ROOT/target-mac/appstore"
 APPLE_ID=6827932703
-BUNDLE_ID=app.vitals.desktop
+BUNDLE_ID=app.vitals.ios
 log() { printf '== %s\n' "$*"; }
 mkdir -p "$OUT"
 

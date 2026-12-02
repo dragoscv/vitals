@@ -1,5 +1,5 @@
 {
-  "_comment": "App Store Connect copy for the Mac App Store edition (app 6827932703, bundle app.vitals.desktop). Applied by scripts/ios-store.mjs --platform macos. EN and RO move together. The store build is sandboxed: it cannot list or control other apps' processes or read temperature sensors, so the copy promises only what that build shows; the free direct download from the website does the rest. Limits: subtitle 30, promotional 170, keywords 100 bytes, description 4000.",
+  "_comment": "App Store Connect copy for the Mac App Store edition (app 6827932703, bundle app.vitals.ios). Applied by scripts/ios-store.mjs --platform macos. EN and RO move together. The store build is sandboxed: it cannot list or control other apps' processes or read temperature sensors, so the copy promises only what that build shows; the free direct download from the website does the rest. Limits: subtitle 30, promotional 170, keywords 100 bytes, description 4000.",
   "versionString": "1.2.0",
   "supportUrl": "https://vitals.dragoscatalin.ro/guides/",
   "marketingUrl": "https://vitals.dragoscatalin.ro/",

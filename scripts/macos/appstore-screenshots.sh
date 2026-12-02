@@ -44,7 +44,7 @@ for w in list where (w[kCGWindowOwnerPID as String] as? Int32) == pid {
 }
 SWIFT
 
-DATA="$HOME/Library/Application Support/app.vitals.desktop"
+DATA="$HOME/Library/Application Support/app.vitals.ios"
 mkdir -p "$DATA"
 n=0
 for locale in en ro; do
