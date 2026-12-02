@@ -198,7 +198,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.is_release == 'true'
     runs-on: windows-latest
-    timeout-minutes: 60
+    # 60 was sized against a warm `windows-test` cache. A tag whose tree is
+    # ahead of that cache (a new crate, a changed Cargo.lock) compiles the
+    # difference cold, and the gate is ~11 sub-gates run in one process, so
+    # on 2026-12-02 it ran 57 min and was cut off HERE as `cancelled`, twice,
+    # with the cache actually restored. The in-script per-gate deadline
+    # (30 min, scripts/verify.ps1) is what turns a stuck gate red; this job
+    # timeout only has to be above their SUM. Being generous also converts an
+    # opaque `cancelled` into a success or a named failing gate in the run
+    # summary (2329ea6d), which is the diagnosable outcome.
+    timeout-minutes: 150
     # Identical to ci.yml's top-level env. rust-cache hashes every CARGO_* and
     # RUST* variable into its key, so any difference here and the tag would
     # miss the warm `windows-test` cache main keeps and compile cold.
