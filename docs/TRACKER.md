@@ -10358,3 +10358,75 @@ tests rather than by memory.
   HUD overlay and the phone page (`runs/20261202-001623-f333ce.log`). This is the
   verdict the colour fix never had: the same spec is what went red on 58 nodes of
   one button, and no CI run had judged it since.
+
+### 2026-12-02 — the open rows closed, and the four blocked rows re-checked at the stores
+
+Every row that was `in-progress` is closed, each with its own proof, and the
+four rows that are `blocked` were re-read against the live stores rather than
+against a log. The tracker now reads `{done: 396, blocked: 4, dropped: 5}` with
+no `in-progress` and no `todo` row left.
+
+**Closed as done.**
+
+- **S27-05 (the overlay system).** Every item the owner agreed on 2026-11-29 is
+  delivered — multi-monitor placement and duplication, a name per panel,
+  configurable metrics, sparklines, export and import, hide-all, grid snapping, a
+  per-panel font and spacing scale, and the right-click menu (hide, lock,
+  duplicate, open in Vitals). Re-proved here: the whole desktop suite, 192 files
+  and 2093 tests passed with 5 skipped, exit 0. NPU, FPS and input lag are not
+  delivered and will not be until a source exists to measure them; a reading with
+  no source is `None`, never a zero (ADR-0032 rejected input lag).
+- **S29-03 (the fan decision layer).** ADR 0054, whose own `Tracker:` line is
+  this row, scopes it to the decision layer — the named curve per header, the
+  pump floor, no-reading-no-decision, the acceptance bound to its numbers, the
+  journal and the proposal built from the S29-04 counters — and all of it is
+  delivered. The write is deliberately not built, and ADR 0054 gives its four
+  prerequisites in order; the first of them was S29-11.
+- **S29-11 (the privileged foundation).** Its scope was "build the foundation
+  and stop before any hardware write": the helper service host with a named pipe,
+  a length-prefixed frame codec with a 64 KiB maximum, a validating protocol and
+  a client, plus the Super-I/O duty table and a planner that refuses rather than
+  guesses, and `Capability::FanControl` no longer advertised as available.
+  Re-proved here: `cargo test -p vitals-helper -p vitals-sensors -p vitals-core`
+  = 15 / 37 / 9 / 211 passed, exit 0. The register write, the pipe DACL narrowed
+  to the invoking user and the service registration stay not built, each an
+  owner-at-the-machine step (ADR 0054).
+
+**Re-checked, and still blocked on a third party.**
+
+- **S23-16 (Mac App Store).** Read from the App Store Connect API, not a log:
+  the Mac app `6827932703` carries one version, 1.2.0, in `appStoreState`
+  `REJECTED` (created 2026-10-28), and D6 holds no new Mac submission until Apple
+  answers 4.3 / 4.2.6. The Resolution Center text is console-only, so the API
+  cannot show whether Apple has answered. A paste-ready follow-up, and the
+  account-level context the 4.3 trigger turns on, is in
+  [`docs/store/app-review-reply-mac-1.2.0.md`](store/app-review-reply-mac-1.2.0.md).
+- **S24-10 (Apple P1 + Mac battery).** The iPhone app `6827931747` is 1.6.0
+  `READY_FOR_SALE`, so the widget revision this half delivered is live. The Mac
+  half needs a reading from a Mac that has a battery; `vmui-mac` is a GCE guest
+  without one, so it is the owner's hardware.
+- **S24-07 (declarations).** The file-side declarations and the App Store App
+  Privacy answers are done. The Play **Data Safety** form has **no Play
+  Developer API surface** — it is console-only — and `scripts/play-rollout.mjs`
+  reads only the production track and needs a Play-scoped token this machine does
+  not hold (run here 2026-12-02: exit 0, no reading). So a live read needs the
+  owner signed into the Play Console, and a reviewer demo account needs the
+  owner's own vmui server ([`docs/store/demo-vmui-reviewer-account.md`](store/demo-vmui-reviewer-account.md)).
+- **S26-40 (unsigned installer).** `gh secret list --json name` still reports the
+  twelve secrets and **no** `WINDOWS_CERTIFICATE` or
+  `WINDOWS_CERTIFICATE_PASSWORD`, so the unsigned path is still the only one. The
+  SignPath application pack is written
+  ([`docs/store/signpath-foundation-application.md`](store/signpath-foundation-application.md)),
+  and section 7 there is the on-acceptance checklist; the only change on the day
+  is the two secrets.
+
+**Freshness sweep of the closed rows (S26-29's class).** All 396 `done` rows were
+read for their newest date: 305 carry one, 91 are early hand-written rows with
+none, and **no** `done` row's newest date is more than 120 days old (the oldest is
+2026-09-10). A closed row is history, so an old date is allowed; the point of the
+sweep was to find a closed row still claiming something a store could have moved
+on from, and there is none.
+
+**Added, so the last phase is not lost.** Row **S29-12** records the fan PWM
+write itself — ADR 0054's prerequisites 2 to 4 — as `todo`, the one piece the
+programme deliberately left unbuilt.
