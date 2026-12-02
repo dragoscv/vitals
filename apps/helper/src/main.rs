@@ -18,36 +18,34 @@
 //!
 //! ## What this binary is today
 //!
-//! The **service host and its command pipe**, and nothing else yet. It is not
-//! registered with the Service Control Manager, does not install itself and
-//! does not elevate: run it and it prints one line, binds
-//! `\\.\pipe\vitals-helper` and answers the protocol in
-//! [`vitals_helper::protocol`]. Every command but `ping` is validated and then
-//! refused as not yet implemented — the dispatcher has no arms that touch the
-//! machine.
+//! The **service host, its command pipe and the fan arm**, and it installs
+//! itself: `vitals-helper install [--user-sid <SID>]` registers a `LocalSystem`
+//! service and records the SID the pipe is narrowed to; `uninstall` removes
+//! both. `serve` runs it in a console for development.
 //!
-//! ## Why a fan write is not in this slice
+//! ## The fan write (ADR 0054)
 //!
-//! [ADR 0054](../../../docs/adr/0054-fan-control-write-path.md) makes the
-//! privileged write the *last* of four prerequisites, after the decision
-//! layer, a Super-I/O PWM writer validated on the real board, a restore path
-//! and an honest capability. The **first** prerequisite is this host:
-//! "the helper's service host and pipe server (`apps/helper`), with a DACL
-//! that grants the invoking user alone, and a dispatcher for the handful of
-//! commands it accepts. Until it exists, `SetFanDuty` has nowhere to arrive."
+//! A `SetFanDuty` command arrives on the pipe, the library validates it, and
+//! `fan::act` carries it out through the **shared** Super-I/O writer in
+//! `vitals-sensors` — one planner, one register table, so the helper and the
+//! sensor binary cannot drift. Every write is journalled and undone on service
+//! stop, on the next start (recovering a crash) and on uninstall.
 //!
-//! So this slice builds the arrival point and nothing that could reach the
-//! hardware: no Super-I/O port is opened, no register is written, no
-//! `DeviceIoControl` is issued and no service is installed. A write is a
-//! later, separate step that needs the owner at the machine, because on his
-//! board the header named `System 4 Pump` drives the processor's pump and a
-//! wrong value there is not a noisy fan but a machine that throttles.
+//! A pipe write cannot lower a header and cannot know it is a pump: the command
+//! carries a name and a percentage, so every write is treated as a fan at the
+//! 20 % floor and a lowering is refused. Raising is always allowed, which is
+//! what a calibration needs. On the board this was written for the header named
+//! `System 4 Pump` drives the processor's pump, and a wrong value there is not
+//! a noisy fan but a machine that throttles.
 
 use anyhow::Result;
-// Windows-only: the import is used solely by the `#[cfg(windows)]` main, so on
-// the Linux clippy leg it is an unused import and `-D warnings` fails the job.
+
 #[cfg(windows)]
-use vitals_helper::pipe;
+mod fan;
+#[cfg(windows)]
+mod install;
+#[cfg(windows)]
+mod service;
 
 fn init_tracing() {
     tracing_subscriber::fmt()
@@ -60,17 +58,78 @@ fn init_tracing() {
 
 #[cfg(windows)]
 fn main() -> Result<()> {
-    init_tracing();
-    tracing::info!(
-        model_version = vitals_core::MODEL_VERSION,
-        "vitals helper starting"
-    );
-    println!(
-        "vitals-helper {}: service host (NOT installed as a service), listening on {}",
-        env!("CARGO_PKG_VERSION"),
-        pipe::pipe_path()
-    );
-    pipe::serve()
+    std::process::exit(run(&std::env::args().skip(1).collect::<Vec<_>>()));
+}
+
+#[cfg(windows)]
+fn run(args: &[String]) -> i32 {
+    use vitals_helper::pipe;
+
+    const USAGE: &str =
+        "usage: vitals-helper <service|serve|install [--user-sid <S-1-5-...>]|uninstall|version>";
+    match args.first().map(String::as_str) {
+        Some("version" | "--version" | "-V") => {
+            println!("vitals-helper {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
+        Some("service") if args.len() == 1 => {
+            init_tracing();
+            tracing::info!(
+                model_version = vitals_core::MODEL_VERSION,
+                "vitals helper starting"
+            );
+            match service::run_dispatcher() {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("vitals-helper: {e}");
+                    1
+                }
+            }
+        }
+        Some("serve") if args.len() == 1 => {
+            init_tracing();
+            println!(
+                "vitals-helper {}: serving on {}",
+                env!("CARGO_PKG_VERSION"),
+                pipe::pipe_path()
+            );
+            match pipe::serve(fan::act) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("vitals-helper: {e}");
+                    1
+                }
+            }
+        }
+        Some("install") => {
+            let sid = match &args[1..] {
+                [] => None,
+                [flag, sid] if flag == "--user-sid" => Some(sid.as_str()),
+                _ => {
+                    eprintln!("{USAGE}");
+                    return 2;
+                }
+            };
+            match install::install(sid) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("vitals-helper: {e}");
+                    1
+                }
+            }
+        }
+        Some("uninstall") if args.len() == 1 => match install::uninstall() {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("vitals-helper: {e}");
+                1
+            }
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            2
+        }
+    }
 }
 
 #[cfg(not(windows))]

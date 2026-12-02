@@ -521,6 +521,19 @@ pub fn helper_args(install: bool, setup: Option<&std::path::Path>) -> String {
 /// write. Decision and boundary: `docs/adr/0054-fan-control-write-path.md`.
 pub mod fan_plan;
 
+/// The `PawnIO` driver client and the Super-I/O reader/writer.
+///
+/// Windows-only, and usable only with elevation (the driver refuses an
+/// unelevated handle). These live in the **library** rather than the binary so
+/// the elevated helper service and the sensor binary share one writer instead
+/// of two that drift — the decision is recorded in
+/// `docs/adr/0054-fan-control-write-path.md`. Linking them is not running
+/// them: the desktop app carries the module but cannot open the device.
+#[cfg(windows)]
+pub mod pawnio;
+#[cfg(windows)]
+pub mod superio;
+
 /// Exit codes of the helper, shared with the app that interprets them.
 pub mod exit {
     pub const OK: i32 = 0;

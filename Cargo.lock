@@ -6017,6 +6017,7 @@ dependencies = [
  "tracing-subscriber",
  "vitals-core",
  "vitals-ipc",
+ "vitals-sensors",
  "vitals-win",
  "widestring",
  "windows-service",

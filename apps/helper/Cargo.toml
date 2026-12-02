@@ -24,6 +24,9 @@ path = "src/main.rs"
 [dependencies]
 vitals-core = { workspace = true }
 vitals-ipc = { workspace = true }
+# The Super-I/O writer, shared with the sensor binary (ADR 0054). The library
+# (`vitals_helper`) stays free of it — only the privileged binary links it.
+vitals-sensors = { workspace = true }
 
 serde = { workspace = true }
 serde_json = { workspace = true }

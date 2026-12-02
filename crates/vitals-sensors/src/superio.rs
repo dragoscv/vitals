@@ -27,7 +27,7 @@
 //! PWM for a header (a bit in `0x13`) and then writes the header's manual duty
 //! (the low seven bits of its control register), returning the two bytes that
 //! [`SuperIo::restore_duty`] writes back. It performs no I/O of its own beyond
-//! that — the planner in [`vitals_sensors::fan_plan`] decides *what* to write,
+//! that — the planner in [`crate::fan_plan`] decides *what* to write,
 //! refuses anything it cannot justify, and this module only carries it out on a
 //! bus it already had to lock. Every other write here is still a protocol
 //! write (config-mode entry and exit, logical device and bank selection, and
@@ -39,8 +39,10 @@
 
 use std::time::Duration;
 
-use vitals_sensors::fan_plan::{PWM_DUTY_MASK, Plan};
-use vitals_sensors::{
+use serde::{Deserialize, Serialize};
+
+use crate::fan_plan::{PWM_DUTY_MASK, Plan};
+use crate::{
     Fan, ITE_FAN_16BIT_ENABLE, ITE_FAN_HIGH, ITE_FAN_HIGH_ALT6, ITE_FAN_LOW, ITE_FAN_LOW_ALT6,
     LPCIO_MODULE_SHA256, NUVOTON_FAN_COUNT, SuperIoFamily, ite_chip, ite_fan_enabled, ite_rpm,
     nuvoton_chip, nuvoton_rpm, sha256_hex,
@@ -222,7 +224,7 @@ impl SuperIo {
 }
 
 /// What [`SuperIo::restore_duty`] writes back, captured before a write.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FanRestore {
     /// The header, for a log line.
     pub header: String,

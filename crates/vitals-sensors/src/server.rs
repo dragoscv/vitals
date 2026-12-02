@@ -29,7 +29,7 @@ use windows::Win32::System::Pipes::{
 use windows::core::HSTRING;
 
 use crate::sensor::Sensor;
-use crate::superio::SuperIo;
+use vitals_sensors::superio::SuperIo;
 
 /// SYSTEM and Administrators full; interactive and authenticated users read
 /// only. Outbound-only pipe, so "read" is all a client can do anyway — the

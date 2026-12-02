@@ -43,14 +43,64 @@ pub fn pipe_path_for(name: &str) -> String {
     format!(r"\\.\pipe\{name}")
 }
 
+/// The command pipe's DACL, narrower when an installing user is recorded.
+///
+/// SYSTEM and Administrators always get full access. When a well-formed SID is
+/// recorded, **only that user** joins them — the rule ADR 0054 asks for
+/// ("a DACL that grants the invoking user alone"). Without one the coarse
+/// fallback grants every Interactive User, which is the pre-install state; it
+/// is stated rather than implied so the gap is visible.
+///
+/// Never `OW` (the attach pipe's rule): this pipe is created *by the service*,
+/// so its owner is SYSTEM and owner rights would lock out the very user the
+/// pipe is for. `interprocess` sets `PIPE_REJECT_REMOTE_CLIENTS`, so even the
+/// coarse grant cannot be reached from another machine.
+#[must_use]
+pub fn command_pipe_sddl(installing_user_sid: Option<&str>) -> String {
+    match installing_user_sid {
+        Some(sid) if is_wellformed_sid(sid) => {
+            format!("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;{sid})")
+        }
+        _ => "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;IU)".to_owned(),
+    }
+}
+
+/// Whether `sid` is a plausible `S-1-…` string, so a junk line in the SID file
+/// cannot inject an ACE (an SDDL is a string language; `Everyone`, `WD` and
+/// malformed input must not reach it).
+#[must_use]
+pub fn is_wellformed_sid(sid: &str) -> bool {
+    sid.starts_with("S-1-")
+        && sid.len() <= 184
+        && sid
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b == b'-' || b == b'S')
+}
+
+/// The installing user's SID, read from the install directory, or `None`.
+///
+/// The path is admin-only (Program Files), so the unelevated user the service
+/// acts for cannot rewrite the SID the pipe is narrowed to.
+#[must_use]
+pub fn read_installing_user_sid() -> Option<String> {
+    let dir = crate::install_dir()?;
+    let text = std::fs::read_to_string(dir.join(crate::PIPE_USER_SID_FILE)).ok()?;
+    let sid = text.trim().to_owned();
+    is_wellformed_sid(&sid).then_some(sid)
+}
+
 /// Starts the command server and serves until the process ends.
+///
+/// `actor` is given first refusal on every validated command, so the privileged
+/// binary can carry out the ones the library cannot (see
+/// [`vitals_helper::protocol::Actor`]).
 ///
 /// # Errors
 /// On Windows, binding `\\.\pipe\vitals-helper` failed — most often because
 /// another instance already owns the name. On every other platform, always:
 /// the command pipe is Windows-only.
-pub fn serve() -> Result<()> {
-    platform::serve()
+pub fn serve(actor: crate::protocol::Actor) -> Result<()> {
+    platform::serve(actor)
 }
 
 #[cfg(windows)]
@@ -70,18 +120,7 @@ mod platform {
     use vitals_ipc::{Command, CommandResult};
 
     use crate::framing;
-    use crate::protocol;
-
-    /// The command pipe's DACL. SYSTEM and Administrators get full access, as
-    /// do Interactive Users — the app runs unelevated in the user's session
-    /// and must reach the service. Nothing is granted to Everyone, Anonymous
-    /// or the network; `interprocess` sets `PIPE_REJECT_REMOTE_CLIENTS`, so an
-    /// interactive grant cannot be reached from another machine.
-    ///
-    /// Not `OW` (the attach pipe's rule): this pipe is created *by the
-    /// service*, so its owner is SYSTEM, and owner rights would lock the very
-    /// user the pipe is for out of it.
-    const COMMAND_PIPE_SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;IU)";
+    use crate::protocol::{self, Actor};
 
     /// The client asks the server to identify it and nothing more, so the
     /// elevated helper can never impersonate the app's token.
@@ -97,12 +136,12 @@ mod platform {
         name.to_owned().to_ns_name::<GenericNamespaced>()
     }
 
-    fn listener_options(name: Name<'static>) -> io::Result<ListenerOptions<'static>> {
+    fn listener_options(name: Name<'static>, sddl: &str) -> io::Result<ListenerOptions<'static>> {
         use interprocess::os::windows::local_socket::ListenerOptionsExt as _;
         use interprocess::os::windows::security_descriptor::SecurityDescriptor;
-        let sddl = widestring::U16CString::from_str(COMMAND_PIPE_SDDL)
+        let wide = widestring::U16CString::from_str(sddl)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
-        let descriptor = SecurityDescriptor::deserialize(&sddl)?;
+        let descriptor = SecurityDescriptor::deserialize(&wide)?;
         Ok(ListenerOptions::new()
             .name(name)
             .security_descriptor(descriptor))
@@ -135,7 +174,8 @@ mod platform {
         /// because a server already owns the name, which for a service pipe is
         /// the anti-squatting guarantee rather than a fault.
         pub fn bind(name: &str) -> Result<Self> {
-            let listener = listener_options(resolve(name)?)
+            let sddl = super::command_pipe_sddl(super::read_installing_user_sid().as_deref());
+            let listener = listener_options(resolve(name)?, &sddl)
                 .context("building the command pipe's security descriptor")?
                 .create_sync()
                 .with_context(|| format!("binding {}", super::pipe_path_for(name)))?;
@@ -155,7 +195,7 @@ mod platform {
         /// # Errors
         /// Only if a worker thread cannot be spawned; an individual client
         /// that fails is logged and does not stop the loop.
-        pub fn serve(self) -> Result<()> {
+        pub fn serve(self, actor: Actor) -> Result<()> {
             loop {
                 match self.listener.accept() {
                     Ok(stream) => {
@@ -163,7 +203,7 @@ mod platform {
                         thread::Builder::new()
                             .name(format!("helper-pipe-{name}"))
                             .spawn(move || {
-                                if let Err(error) = serve_stream(stream) {
+                                if let Err(error) = serve_stream(stream, actor) {
                                     tracing::warn!(%error, "helper pipe client ended with an error");
                                 }
                             })
@@ -182,22 +222,22 @@ mod platform {
         /// # Errors
         /// Accepting the connection failed, or the connected client ended with
         /// a transport error.
-        pub fn accept_one(&self) -> Result<()> {
+        pub fn accept_one(&self, actor: Actor) -> Result<()> {
             let stream = self.listener.accept().context("accepting a client")?;
-            serve_stream(stream)
+            serve_stream(stream, actor)
         }
     }
 
     /// Serves one connection: read a frame, answer it, repeat until the client
     /// leaves. A clean close is an ordinary end, not an error.
-    fn serve_stream(mut stream: interprocess::local_socket::Stream) -> Result<()> {
+    fn serve_stream(mut stream: interprocess::local_socket::Stream, actor: Actor) -> Result<()> {
         loop {
             let request = match framing::read_frame(&mut stream) {
                 Ok(payload) => payload,
                 Err(framing::FrameError::Eof) => return Ok(()),
                 Err(error) => return Err(error.into()),
             };
-            let reply = protocol::handle_request(&request);
+            let reply = protocol::handle_request_with(&request, actor);
             let encoded = serde_json::to_vec(&reply).context("encoding the reply")?;
             framing::write_frame(&mut stream, &encoded).context("writing the reply")?;
         }
@@ -260,8 +300,8 @@ mod platform {
     }
 
     /// Starts the production server on [`super::PIPE_NAME`].
-    pub fn serve() -> Result<()> {
-        Server::bind(super::PIPE_NAME)?.serve()
+    pub fn serve(actor: Actor) -> Result<()> {
+        Server::bind(super::PIPE_NAME)?.serve(actor)
     }
 
     #[cfg(test)]
@@ -282,7 +322,7 @@ mod platform {
                     return;
                 }
             };
-            let worker = std::thread::spawn(move || server.accept_one());
+            let worker = std::thread::spawn(move || server.accept_one(|_| None));
 
             let mut client = match Client::connect(&name) {
                 Ok(client) => client,
@@ -346,7 +386,7 @@ mod platform {
     ///
     /// # Errors
     /// Always: the command pipe is Windows-only.
-    pub fn serve() -> Result<()> {
+    pub fn serve(_actor: crate::protocol::Actor) -> Result<()> {
         anyhow::bail!("the helper's command pipe is Windows-only")
     }
 
@@ -360,6 +400,42 @@ mod platform {
             // there is no pipe to exercise and the test says so.
             eprintln!("skipped: the helper's command pipe is Windows-only");
             assert!(Server::bind("vitals-helper").is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod acl_tests {
+    use super::*;
+
+    #[test]
+    fn a_recorded_user_sid_is_the_only_extra_principal() {
+        let sddl = command_pipe_sddl(Some("S-1-5-21-1-2-3-1001"));
+        assert!(sddl.contains("(A;;GA;;;S-1-5-21-1-2-3-1001)"), "{sddl}");
+        assert!(
+            !sddl.contains(";;;IU)"),
+            "no broad interactive grant: {sddl}"
+        );
+        assert!(sddl.contains("(A;;GA;;;SY)"), "{sddl}");
+        assert!(sddl.contains("(A;;GA;;;BA)"), "{sddl}");
+    }
+
+    #[test]
+    fn a_missing_or_junk_sid_falls_back_to_the_coarse_rule() {
+        assert!(command_pipe_sddl(None).ends_with("(A;;GA;;;IU)"));
+        for junk in [
+            "Everyone",
+            "WD",
+            "S-1-5-21; (A;;GA;;;WD)",
+            "",
+            "S-2-1",
+            "AN",
+        ] {
+            let sddl = command_pipe_sddl(Some(junk));
+            assert!(
+                sddl.ends_with("(A;;GA;;;IU)") && !sddl.contains(junk) || junk.is_empty(),
+                "{junk:?} leaked into {sddl}"
+            );
         }
     }
 }

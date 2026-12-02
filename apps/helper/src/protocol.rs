@@ -98,6 +98,14 @@ impl Validated {
     }
 }
 
+/// A command the unprivileged library cannot carry out but the privileged
+/// binary that links it can.
+///
+/// The library deliberately holds no driver code, so a command that touches
+/// the machine is handed to an [`Actor`] the binary supplies. Returning
+/// `None` means "not mine" and the command falls through to [`dispatch`].
+pub type Actor = fn(&Validated) -> Option<CommandResult>;
+
 /// Parses one request payload.
 ///
 /// The `op` tag is read first so an unknown command is reported as exactly
@@ -172,18 +180,25 @@ pub fn dispatch(validated: &Validated) -> CommandResult {
     }
 }
 
-/// The whole inbound path: parse, validate, dispatch.
+/// The whole inbound path: parse, validate, then let `actor` try first.
 ///
 /// This is what the pipe server calls on every frame.
-pub fn handle_request(bytes: &[u8]) -> CommandResult {
+pub fn handle_request_with(bytes: &[u8], actor: Actor) -> CommandResult {
     let command = match parse_request(bytes) {
         Ok(command) => command,
         Err(refusal) => return refusal.to_result(),
     };
     match validate(command) {
-        Ok(validated) => dispatch(&validated),
+        Ok(validated) => actor(&validated).unwrap_or_else(|| dispatch(&validated)),
         Err(refusal) => refusal.to_result(),
     }
+}
+
+/// [`handle_request_with`] with no actor: every command falls to [`dispatch`],
+/// which implements only `ping`. Kept for callers that hold no privileged
+/// arms.
+pub fn handle_request(bytes: &[u8]) -> CommandResult {
+    handle_request_with(bytes, |_| None)
 }
 
 /// The `percent` field of any command that carries one, for range checking.

@@ -15,7 +15,7 @@ use windows::Win32::System::Threading::{
     GetActiveProcessorCount, GetActiveProcessorGroupCount, GetCurrentThread, SetThreadGroupAffinity,
 };
 
-use crate::pawnio::PawnIo;
+use vitals_sensors::pawnio::PawnIo;
 
 /// Embedded rather than shipped beside the exe: one file to copy, and no
 /// window in which a module on disk can be swapped between the hash check and

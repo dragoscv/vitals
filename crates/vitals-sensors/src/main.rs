@@ -9,15 +9,11 @@
 #[cfg(windows)]
 mod install;
 #[cfg(windows)]
-mod pawnio;
-#[cfg(windows)]
 mod sensor;
 #[cfg(windows)]
 mod server;
 #[cfg(windows)]
 mod service;
-#[cfg(windows)]
-mod superio;
 
 const USAGE: &str = "usage: vitals-sensors <service|read|fan-probe|\
 set-fan --header \"Fan N\" --percent P [--kind fan|pump] [--hold-ms N]|\
@@ -90,7 +86,7 @@ fn read_once() -> i32 {
         s.read()
     });
     if let Ok(reading) = r.as_mut() {
-        match superio::SuperIo::open() {
+        match vitals_sensors::superio::SuperIo::open() {
             Ok(Some(chip)) => {
                 reading.super_io = Some(chip.name().to_owned());
                 match chip.fans() {
@@ -198,7 +194,7 @@ fn lowering_is_refused(
 fn fan_probe() -> i32 {
     use vitals_sensors::exit;
 
-    let io = match superio::SuperIo::open() {
+    let io = match vitals_sensors::superio::SuperIo::open() {
         Ok(Some(io)) => io,
         Ok(None) => {
             eprintln!("fan-probe: no supported Super-I/O chip");
@@ -237,7 +233,7 @@ fn set_fan(args: &[String]) -> i32 {
             return exit::USAGE;
         }
     };
-    let io = match superio::SuperIo::open() {
+    let io = match vitals_sensors::superio::SuperIo::open() {
         Ok(Some(io)) => io,
         Ok(None) => {
             eprintln!("set-fan: no supported Super-I/O chip");
