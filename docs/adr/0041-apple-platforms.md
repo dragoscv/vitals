@@ -68,7 +68,18 @@ the kernel and Vitals itself are refused.
   sandbox forbids signalling other processes and reading SMC sensors. That
   build reports those capabilities as `Unavailable::AppSandbox` and the UI
   says so, rather than hiding them. Apple refuses a duplicate app name within
-  one account, so this listing is called "Vitals: Mac System Monitor".
+  one account, so this listing was originally called "Vitals: Mac System
+  Monitor".
+
+  Amended 2026-12-02: App Review rejected that name four times under
+  guideline 5.2.5 — the word "Mac" in the app NAME is treated as an
+  inappropriate use of an Apple trademark (the subtitle and description may
+  name the platform descriptively). The owner chose "Vitals: System Monitor"
+  (with the Romanian "Vitals: Monitor de sistem"), which is the risk this ADR
+  already recorded: the iPhone record owns that name, and Apple refuses a
+  duplicate within one account, so the rename may be refused at the App Store
+  Connect PATCH (409). If it is, a further distinct name is needed; the
+  bundle name stays "Vitals Monitor".
 
   Amended 2026-10-28 (S23-07): the store build is also compiled **without
   the self-updater** (`--no-default-features --features app-store`), not
