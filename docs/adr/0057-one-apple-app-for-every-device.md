@@ -66,6 +66,48 @@ Ship Apple as **one multiplatform app**:
 
 ## What changes in the tree
 
+The full inventory, from `rg -n "app\.vitals\.ios|app\.vitals\.desktop|group\.app\.vitals\.ios"`
+over tracked files. **Live config** (must change):
+
+- `apps/ios/project.yml` (12 hits) — bundle ids, entitlements and the app group.
+- `scripts/ios-build.ps1`, `scripts/ios-appstore-profiles.mjs`,
+  `apps/ios/scripts/build.sh`, `apps/ios/scripts/screenshots.sh`.
+- `apps/ios/Vitals/App.swift`, `apps/ios/Vitals/Model/PairingStore.swift`,
+  `apps/ios/VitalsCore/Sources/VitalsCore/SharedSnapshot.swift` — the app group
+  the app reads and writes.
+- `apps/desktop/src-tauri/tauri.conf.json` (the `identifier`),
+  `apps/desktop/src-tauri/macos/Entitlements.appstore.plist`.
+- `scripts/macos/build-appstore.sh`, `scripts/macos/appstore-screenshots.sh`,
+  `scripts/macos/appstore-profile.mjs`.
+- `apps/desktop/store/macos-listing.json` (the bundle id in the listing copy).
+
+**History and prose stay** (a rename here would rewrite the record of what
+shipped): `docs/**` (including this ADR, the runbook, `docs/releasing.md`,
+`docs/research/`, the multicast request), `docs/VITALS.ledger.jsonl`,
+`PRIVACY.md` and `apps/site/src/content/docs/**/privacy.md`. The privacy pages
+name the bundle id as an identifier a reader may see; that is corrected when the
+new id is the live one, not before.
+
+### The Windows data directory moves with the identifier — migrate it
+
+This ADR's first draft missed it, and the inventory caught it: the Tauri
+`identifier` is **also** the Windows app-data key. Settings, history and the
+lastmod/log files live under `%APPDATA%\<identifier>\` — today
+`%APPDATA%\app.vitals.desktop\` (the live test
+`apps/desktop/src/features/performance/fanProposal.live.test.ts` reads exactly
+that path). Changing the identifier to `app.vitals` therefore relocates the data
+directory, and an existing install would come up empty — settings, dashboard and
+history gone from its point of view.
+
+So the code slice carries a **one-time migration**: at first run under the new
+identifier, if `%APPDATA%\app.vitals\` is absent and `%APPDATA%\app.vitals.desktop\`
+exists, copy the known files across (`settings.json`, `dashboard.json`,
+`app-history.json`, the history SQLite database and its `-wal`/`-shm`, and the
+widget files) before anything reads them. `installMode: currentUser` (ADR 0053)
+means the data lives in `%APPDATA%` and not beside the binary, so a normal
+upgrade does not move it — only the identifier change does, which is why the
+switch and the migration are one slice.
+
 - `apps/ios/project.yml` — `PRODUCT_BUNDLE_IDENTIFIER` `app.vitals.ios` →
   `app.vitals` (and the two `.watchkitapp`/`.widget` children), every
   `group.app.vitals.ios` → `group.app.vitals`, and the `UIApplicationShortcutItemType`
@@ -87,8 +129,10 @@ Ship Apple as **one multiplatform app**:
    assign the group to the App ID, generate the four profiles.
 3. **Console (owner):** create the new multiplatform app record.
 4. **Code:** the bundle-id/app-group change in the files above, in one commit,
-   with `scripts/check-drift.ps1` and the string search over `app.vitals.ios` and
-   `app.vitals.desktop` as the proof that nothing is left pointing at the old ids.
+   **including the Windows data-directory migration** (above), with
+   `scripts/check-drift.ps1` and the string search over `app.vitals.ios` and
+   `app.vitals.desktop` as the proof that nothing live is left pointing at the old
+   ids; `fanProposal.live.test.ts` moves to the new path in the same commit.
 5. **Build/upload (guest):** archive and upload to the new record.
 6. **Listings:** merge both listing files into the one record.
 7. **Submit**, and only then let the old records lapse.

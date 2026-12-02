@@ -45,7 +45,37 @@ break the current iOS build for no gain. So: console first, then code, then gues
 
 ## 3. Code — the bundle-id and app-group change (repository)
 
-One commit, touching:
+One commit. The exact files (from
+`rg -n "app\.vitals\.ios|app\.vitals\.desktop|group\.app\.vitals\.ios"`):
+
+**Live config — change:**
+
+| File                                                                                                                                   | What                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/ios/project.yml`                                                                                                                 | `PRODUCT_BUNDLE_IDENTIFIER` on all four targets, `group.app.vitals.ios` → `group.app.vitals`, `UIApplicationShortcutItemType`, `WKCompanionAppBundleIdentifier` |
+| `apps/ios/Vitals/App.swift`, `apps/ios/Vitals/Model/PairingStore.swift`, `apps/ios/VitalsCore/Sources/VitalsCore/SharedSnapshot.swift` | the app-group string the app reads/writes                                                                                                                       |
+| `apps/ios/scripts/build.sh`, `apps/ios/scripts/screenshots.sh`                                                                         | simulator bundle ids                                                                                                                                            |
+| `scripts/ios-build.ps1`, `scripts/ios-appstore-profiles.mjs`                                                                           | bundle id / app-group match keys                                                                                                                                |
+| `apps/desktop/src-tauri/tauri.conf.json`                                                                                               | `identifier`                                                                                                                                                    |
+| `apps/desktop/src-tauri/macos/Entitlements.appstore.plist`                                                                             | the app group                                                                                                                                                   |
+| `scripts/macos/build-appstore.sh`, `scripts/macos/appstore-screenshots.sh`, `scripts/macos/appstore-profile.mjs`                       | bundle id / profile keys                                                                                                                                        |
+| `apps/desktop/store/macos-listing.json`                                                                                                | the bundle id in the copy                                                                                                                                       |
+| `apps/desktop/src/features/performance/fanProposal.live.test.ts`                                                                       | the `%APPDATA%` path (see the migration below)                                                                                                                  |
+
+**History/prose — do NOT change:** `docs/**` (this runbook, ADR 0057,
+`docs/releasing.md`, `docs/research/`, the multicast request, the ledger),
+`PRIVACY.md`, `apps/site/src/content/docs/**/privacy.md`. A rename there would
+rewrite the record of what shipped.
+
+### The Windows data directory moves — migrate it
+
+The Tauri `identifier` is also the Windows app-data key: settings, history and
+logs live under `%APPDATA%\<identifier>\` (today `%APPDATA%\app.vitals.desktop\`).
+Changing it to `app.vitals` relocates that directory, so an upgraded install must
+**migrate**: on first run, if `%APPDATA%\app.vitals\` is absent and
+`%APPDATA%\app.vitals.desktop\` exists, copy `settings.json`, `dashboard.json`,
+`app-history.json`, the history SQLite database (+ `-wal`/`-shm`) and the widget
+files across before anything reads them.
 
 - `apps/ios/project.yml` — `PRODUCT_BUNDLE_IDENTIFIER` `app.vitals.ios` →
   `app.vitals`; the two children → `app.vitals.watchkitapp`, `app.vitals.widget`;
