@@ -21,7 +21,11 @@ MODE="${1:-build}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TAURI="$ROOT/apps/desktop/src-tauri"
 OUT="$ROOT/target-mac/appstore"
-APPLE_ID=6827932703
+# The App Store Connect record that owns app.vitals.ios - the iOS app, which
+# also carries the macOS and tvOS platforms (S30-01, universal purchase, ADR
+# 0057). The old Mac-only record 6827932703 named app.vitals.desktop and no
+# longer receives these builds.
+APPLE_ID=6827931747
 BUNDLE_ID=app.vitals.ios
 log() { printf '== %s\n' "$*"; }
 mkdir -p "$OUT"
