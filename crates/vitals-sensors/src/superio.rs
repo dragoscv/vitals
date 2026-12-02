@@ -21,12 +21,25 @@
 //! which is what `LpcIO`'s documentation asks callers to hold, so every
 //! transaction here is inside it too.
 //!
+//! # The one write this module performs that is not protocol
+//!
+//! [`SuperIo::write_duty`] writes a fan PWM control register: it arms software
+//! PWM for a header (a bit in `0x13`) and then writes the header's manual duty
+//! (the low seven bits of its control register), returning the two bytes that
+//! [`SuperIo::restore_duty`] writes back. It performs no I/O of its own beyond
+//! that — the planner in [`vitals_sensors::fan_plan`] decides *what* to write,
+//! refuses anything it cannot justify, and this module only carries it out on a
+//! bus it already had to lock. Every other write here is still a protocol
+//! write (config-mode entry and exit, logical device and bank selection, and
+//! register *indexes*).
+//!
 //! Register maps: Linux `it87.c` / `nct6775.c` and `LibreHardwareMonitor`'s
 //! `IT87XX.cs` / `Nct677X.cs`, restricted to the chips whose fan counters
 //! need no per-board divisor (see `vitals_sensors::ite_chip`).
 
 use std::time::Duration;
 
+use vitals_sensors::fan_plan::{PWM_DUTY_MASK, Plan};
 use vitals_sensors::{
     Fan, ITE_FAN_16BIT_ENABLE, ITE_FAN_HIGH, ITE_FAN_HIGH_ALT6, ITE_FAN_LOW, ITE_FAN_LOW_ALT6,
     LPCIO_MODULE_SHA256, NUVOTON_FAN_COUNT, SuperIoFamily, ite_chip, ite_fan_enabled, ite_rpm,
@@ -100,6 +113,72 @@ impl SuperIo {
         self.name
     }
 
+    /// Arms software PWM for the plan's header and writes its manual duty,
+    /// returning the two bytes that undo it for [`Self::restore_duty`].
+    ///
+    /// The plan must have been produced by a planner for *this* chip: a plan
+    /// for another family names registers this chip does not have. The order is
+    /// not cosmetic — a duty written while the chip still drives the header
+    /// changes nothing, so the arm bit goes first.
+    ///
+    /// # Errors
+    /// The bus was busy, the header name is not `Fan N`, the plan carries no
+    /// arm register, or a register read or write failed.
+    pub fn write_duty(&self, plan: &Plan) -> Result<FanRestore, String> {
+        let index = header_index(&plan.header)
+            .ok_or_else(|| format!("{} is not a `Fan N` header", plan.header))?;
+        let arm_register = plan
+            .arm
+            .ok_or_else(|| format!("no arm register for {} on {}", plan.family, self.name))?;
+        let _bus = self.mutex.lock()?;
+        let regs = Hwm {
+            dev: &self.dev,
+            base: self.base,
+        };
+        let arm_before = regs.read(arm_register)?;
+        let pwm_before = regs.read(plan.register)?;
+        regs.write_reg(arm_register, arm_before | (1u8 << index))?;
+        regs.write_reg(plan.register, plan.value & PWM_DUTY_MASK)?;
+        Ok(FanRestore {
+            header: plan.header.clone(),
+            arm_register,
+            pwm_register: plan.register,
+            arm_before,
+            pwm_before,
+        })
+    }
+
+    /// Puts the header back: the PWM register first, so a header the chip was
+    /// driving resumes the chip's own curve, then the arm register.
+    ///
+    /// # Errors
+    /// The bus was busy, or a register write failed.
+    pub fn restore_duty(&self, restore: &FanRestore) -> Result<(), String> {
+        let _bus = self.mutex.lock()?;
+        let regs = Hwm {
+            dev: &self.dev,
+            base: self.base,
+        };
+        regs.write_reg(restore.pwm_register, restore.pwm_before)?;
+        regs.write_reg(restore.arm_register, restore.arm_before)
+    }
+
+    /// The header's current PWM control byte, so a caller can refuse to lower
+    /// a duty before it arms anything: bit 7 set means the chip's own curve is
+    /// driving the header, and the low seven bits are the manual duty it would
+    /// take over from.
+    ///
+    /// # Errors
+    /// The bus was busy, or the register read failed.
+    pub fn read_pwm(&self, plan: &Plan) -> Result<u8, String> {
+        let _bus = self.mutex.lock()?;
+        let regs = Hwm {
+            dev: &self.dev,
+            base: self.base,
+        };
+        regs.read(plan.register)
+    }
+
     /// One read of every connected fan header.
     pub fn fans(&self) -> Result<Vec<Fan>, String> {
         let _bus = self.mutex.lock()?;
@@ -140,6 +219,32 @@ impl SuperIo {
         }
         Ok(out)
     }
+}
+
+/// What [`SuperIo::restore_duty`] writes back, captured before a write.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FanRestore {
+    /// The header, for a log line.
+    pub header: String,
+    /// The register whose bit armed software PWM for the header.
+    pub arm_register: u8,
+    /// The PWM control register that was written.
+    pub pwm_register: u8,
+    /// The arm register's value before the write.
+    pub arm_before: u8,
+    /// The PWM register's value before the write — bit 7 set means the chip's
+    /// own curve was driving the header, so a restore hands it back rather
+    /// than leaving it frozen at a value nobody chose.
+    pub pwm_before: u8,
+}
+
+/// A header's zero-based index from its `Fan N` name, matching the read path.
+fn header_index(header: &str) -> Option<usize> {
+    header
+        .strip_prefix("Fan ")?
+        .parse::<usize>()
+        .ok()?
+        .checked_sub(1)
 }
 
 fn fan(index: usize, rpm: f32) -> Fan {
@@ -297,6 +402,11 @@ impl Hwm<'_> {
     fn read(&self, reg: u8) -> Result<u8, String> {
         self.outb(self.base + INDEX_OFFSET, reg)?;
         self.inb(self.base + DATA_OFFSET)
+    }
+
+    fn write_reg(&self, reg: u8, value: u8) -> Result<(), String> {
+        self.outb(self.base + INDEX_OFFSET, reg)?;
+        self.outb(self.base + DATA_OFFSET, value)
     }
 
     fn select_bank(&self, bank: u8) -> Result<(), String> {

@@ -103,17 +103,28 @@ pub enum HeaderKind {
 /// How a duty percentage maps to the register's byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DutyEncoding {
-    /// `round(percent * 255 / 100)`: `0` = stopped, `255` = full speed.
+    /// `round(percent * 127 / 100)`: the manual duty is the PWM control
+    /// register's low **seven** bits, `0` = stopped and `127` = full speed.
     ///
-    /// Documented for the ITE `IT86xx`/`IT87xx` environment controllers in
-    /// `it87.c` and `LibreHardwareMonitor`, and the convention the fan-control
-    /// tools on the same bus use.
-    PercentTo255,
+    /// `it87.c` reads a manual duty as `reg & 0x7f` (`PWM_FROM_REG`) and
+    /// reserves bit 7 for the chip's own automatic curve (`pwm_mode` returns
+    /// "Automatic" when the bit is set). Writing `percent * 255 / 100` would
+    /// set bit 7 at 100 %, i.e. hand the header *back* to automatic control at
+    /// the moment it is asked for full speed — the opposite of the request.
+    PercentToDuty7,
     /// The sources do not settle the encoding for this family, or the register
     /// map varies between revisions. The planner refuses rather than guess a
     /// factor: a wrong factor here is invisible until something overheats.
     Undocumented,
 }
+
+/// The PWM control register's automatic-curve bit (`it87.c`: `pwm_mode` reads
+/// the header as "Automatic" when it is set, "Manual" when it is clear). A
+/// duty the writer produces must never set it.
+pub const PWM_AUTO_BIT: u8 = 0x80;
+
+/// The mask of a manual duty inside the PWM control register (`PWM_FROM_REG`).
+pub const PWM_DUTY_MASK: u8 = 0x7F;
 
 /// What the byte's two extremes mean on the wire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,9 +148,17 @@ pub struct FanChipSpec {
     /// The chip IDs (`0x20`/`0x21`), for cross-checking against a datasheet.
     /// Documentary: selection is by name, which the read path produces.
     pub ids: &'static [u16],
-    /// The duty register for each header, index 0 = the first header. Empty
-    /// when the map is not established for the family.
+    /// The PWM **control** register for each header, index 0 = the first
+    /// header (`it87.c`: `IT87_REG_PWM`, not the tach counter). Bit 7 selects
+    /// the automatic curve, the low seven bits are the manual duty. Empty when
+    /// the map is not established for the family.
     pub duty_registers: &'static [u8],
+    /// The register whose `header index` bit arms *software* PWM for that
+    /// header (`it87.c`: `IT87_REG_FAN_MAIN_CTRL`, 0x13 — "Enable all fan
+    /// tachometers", and the fandom handoff from on/off to PWM). The writer
+    /// must set the bit before the duty takes effect; `None` when the family
+    /// has no such register and a write therefore cannot be armed.
+    pub pwm_enable_register: Option<u8>,
     /// How a percentage becomes a byte.
     pub encoding: DutyEncoding,
     /// What the byte's extremes mean.
@@ -153,23 +172,54 @@ pub struct FanChipSpec {
 /// to "unknown chip".
 pub const CHIPS: &[FanChipSpec] = &[
     // ITE environment controllers with 16-bit counters — the read path's
-    // `ite_chip` list. Their software PWM outputs are the six bank-0 registers
-    // 0x00..=0x05, one per header, 0-255 with 255 at full speed (`it87.c`;
-    // `LibreHardwareMonitor` `IT87XX`).
+    // `ite_chip` list. Their software PWM control registers are
+    // `IT87_REG_PWM = { 0x15, 0x16, 0x17, 0x7f, 0xa7, 0xaf }` (`it87.c`;
+    // `LibreHardwareMonitor` `IT87XX` `FAN_PWM_CTRL_REG`), one per header, and
+    // a header is armed for software PWM by setting its bit in
+    // `IT87_REG_FAN_MAIN_CTRL` (0x13).
+    //
+    // A previous revision of this table named `0x00..=0x05` as the PWM
+    // registers. That was wrong — those are not the PWM control registers in
+    // any cited source — and a write there would have changed nothing while
+    // looking like it had. Corrected here, cited, and pinned by a test.
     FanChipSpec {
         family: "ITE IT86xx/IT87xx",
         chips: &[
-            "IT8613E", "IT8620E", "IT8625E", "IT8628E", "IT8631E", "IT8638E", "IT8655E", "IT8665E",
-            "IT8686E", "IT8688E", "IT8689E", "IT8696E", "IT8721F", "IT8728F", "IT8771E", "IT8772E",
-            "IT8792E", "IT87952E",
+            "IT8613E", "IT8620E", "IT8628E", "IT8631E", "IT8638E", "IT8655E", "IT8686E", "IT8688E",
+            "IT8689E", "IT8696E", "IT8721F", "IT8728F", "IT8771E", "IT8772E",
         ],
         ids: &[
-            0x8613, 0x8620, 0x8625, 0x8628, 0x8631, 0x8638, 0x8655, 0x8665, 0x8686, 0x8688, 0x8689,
-            0x8696, 0x8721, 0x8728, 0x8771, 0x8772, 0x8733, 0x8695,
+            0x8613, 0x8620, 0x8628, 0x8631, 0x8638, 0x8655, 0x8686, 0x8688, 0x8689, 0x8696, 0x8721,
+            0x8728, 0x8771, 0x8772,
         ],
-        duty_registers: &[0x00, 0x01, 0x02, 0x03, 0x04, 0x05],
-        encoding: DutyEncoding::PercentTo255,
+        duty_registers: &[0x15, 0x16, 0x17, 0x7f, 0xa7, 0xaf],
+        pwm_enable_register: Some(0x13),
+        encoding: DutyEncoding::PercentToDuty7,
         polarity: DutyPolarity::HighIsFullSpeed,
+    },
+    // ITE IT8665E/IT8625E move the fourth, fifth and sixth PWM control
+    // registers (`it87.c`: `IT87_REG_PWM_8665`), so they are a separate table
+    // rather than the shared one with an off-by-one that a write would hide.
+    FanChipSpec {
+        family: "ITE IT8665E/IT8625E",
+        chips: &["IT8625E", "IT8665E"],
+        ids: &[0x8625, 0x8665],
+        duty_registers: &[0x15, 0x16, 0x17, 0x1e, 0x1f, 0x92],
+        pwm_enable_register: Some(0x13),
+        encoding: DutyEncoding::PercentToDuty7,
+        polarity: DutyPolarity::HighIsFullSpeed,
+    },
+    // ITE IT8792E/IT87952E: the community reports 0x13 and 0x14 behaving
+    // differently from the other chips and the granularity is not the same, so
+    // the sources do not settle a map. Refused, not guessed.
+    FanChipSpec {
+        family: "ITE IT8792E/IT87952E",
+        chips: &["IT8792E", "IT87952E"],
+        ids: &[0x8733, 0x8695],
+        duty_registers: &[],
+        pwm_enable_register: None,
+        encoding: DutyEncoding::Undocumented,
+        polarity: DutyPolarity::Undocumented,
     },
     // Nuvoton NCT679x: the fan-count registers are known and read today, but
     // the PWM output registers move between revisions and banks and the cited
@@ -191,6 +241,7 @@ pub const CHIPS: &[FanChipSpec] = &[
         ],
         ids: &[0xC8, 0xC9, 0xD1, 0xD3, 0xD4, 0xD8],
         duty_registers: &[],
+        pwm_enable_register: None,
         encoding: DutyEncoding::Undocumented,
         polarity: DutyPolarity::Undocumented,
     },
@@ -214,6 +265,9 @@ pub enum Refusal {
     EncodingUndocumented { family: &'static str },
     /// The family's PWM polarity is not established.
     PolarityUndocumented { family: &'static str },
+    /// The family has no register that arms software PWM for a header, so a
+    /// duty could not be made to take effect and the write is refused.
+    ArmRegisterUnestablished { family: &'static str },
 }
 
 impl std::fmt::Display for Refusal {
@@ -236,6 +290,12 @@ impl std::fmt::Display for Refusal {
             Self::PolarityUndocumented { family } => {
                 write!(f, "the PWM polarity for {family} is not established")
             }
+            Self::ArmRegisterUnestablished { family } => {
+                write!(
+                    f,
+                    "the register that arms software PWM for {family} is not established"
+                )
+            }
         }
     }
 }
@@ -252,6 +312,11 @@ pub struct Plan {
     pub register: u8,
     pub value: u8,
     pub polarity: DutyPolarity,
+    /// The register whose `header index` bit arms software PWM for the header
+    /// (`IT87_REG_FAN_MAIN_CTRL`, 0x13), or `None` when the family has none.
+    /// The writer sets that bit *before* writing `value`, because a duty the
+    /// chip is not asked to use is a write that changes nothing.
+    pub arm: Option<u8>,
     /// The duty the plan came from; `None` for a restore, which re-writes a
     /// captured byte rather than a percentage.
     pub percent: Option<u8>,
@@ -347,8 +412,9 @@ impl FanPlanner {
             chip: self.chip,
             header: header.to_owned(),
             register,
-            value: encode_percent(duty_percent),
+            value: encode_duty(duty_percent),
             polarity: self.spec.polarity,
+            arm: self.spec.pwm_enable_register,
             percent: Some(duty_percent),
         })
     }
@@ -374,6 +440,7 @@ impl FanPlanner {
             register,
             value: original_value,
             polarity: self.spec.polarity,
+            arm: self.spec.pwm_enable_register,
             percent: None,
         })
     }
@@ -413,6 +480,11 @@ impl FanPlanner {
                 family: self.spec.family,
             });
         }
+        if self.spec.pwm_enable_register.is_none() {
+            return Err(Refusal::ArmRegisterUnestablished {
+                family: self.spec.family,
+            });
+        }
         Ok(())
     }
 }
@@ -426,12 +498,14 @@ fn header_index(header: &str) -> Option<usize> {
     n.checked_sub(1)
 }
 
-/// A duty percentage as a 0-255 byte, rounding to nearest.
+/// A duty percentage as the PWM control register's low seven bits, rounding to
+/// nearest.
 ///
-/// `100 -> 255`, `20 -> 51`; the arithmetic is in `u32` so no step can overflow
-/// a `u8` before the final, in-range cast.
-fn encode_percent(percent: u8) -> u8 {
-    ((u32::from(percent) * 255 + 50) / 100) as u8
+/// `100 -> 127`, `20 -> 25`. Bit 7 ([`PWM_AUTO_BIT`]) is never set, so the
+/// value is always a manual duty; the arithmetic is in `u32` so no step can
+/// overflow a `u8` before the final, in-range cast. See [`DutyEncoding`].
+fn encode_duty(percent: u8) -> u8 {
+    ((u32::from(percent) * u32::from(PWM_DUTY_MASK) + 50) / 100) as u8
 }
 
 /// The single place a fan write could be added, and it refuses.
@@ -488,17 +562,43 @@ mod tests {
         let low = planner
             .plan("Fan 1", MIN_PERCENT)
             .expect("floor is allowed");
-        assert_eq!(low.register, 0x00, "Fan 1 is the first PWM register");
-        assert_eq!(low.value, 51, "20 % of 255 rounds to 51");
+        assert_eq!(low.register, 0x15, "Fan 1's PWM control register (it87.c)");
+        assert_eq!(low.value, 25, "20 % of 127 rounds to 25");
         assert_eq!(low.percent, Some(MIN_PERCENT));
         assert_eq!(low.polarity, DutyPolarity::HighIsFullSpeed);
+        assert_eq!(low.arm, Some(0x13), "Fan 1 is armed by bit 0 of 0x13");
 
         let high = planner
             .plan("Fan 6", MAX_PERCENT)
             .expect("ceiling is allowed");
-        assert_eq!(high.register, 0x05, "Fan 6 is the sixth PWM register");
-        assert_eq!(high.value, 255, "100 % is a full byte");
+        assert_eq!(high.register, 0xaf, "Fan 6's PWM control register (it87.c)");
+        assert_eq!(high.value, 127, "100 % is the seventh-bit ceiling");
         assert_eq!(high.chip, KNOWN);
+    }
+
+    #[test]
+    fn a_duty_never_sets_the_automatic_curve_bit() {
+        // `it87.c` reads bit 7 of the PWM register as "the chip drives it".
+        // A duty that set it would hand the header back to automatic control.
+        let planner = FanPlanner::with_platform(KNOWN, PlanPlatform::Windows).expect("known chip");
+        for percent in MIN_PERCENT..=MAX_PERCENT {
+            let value = planner.plan("Fan 1", percent).expect("in range").value;
+            assert_eq!(value & PWM_AUTO_BIT, 0, "{percent}% set the auto bit");
+            assert!(value <= PWM_DUTY_MASK, "{percent}% exceeded the duty mask");
+        }
+    }
+
+    #[test]
+    fn a_family_whose_arm_register_is_unsettled_is_refused() {
+        // IT8792E/IT87952E: the sources disagree on 0x13/0x14, so a write is
+        // refused rather than aimed at a register nobody agreed on.
+        let planner = FanPlanner::with_platform("IT8792E", PlanPlatform::Windows).expect("listed");
+        assert_eq!(
+            planner.plan("Fan 1", 50),
+            Err(Refusal::EncodingUndocumented {
+                family: "ITE IT8792E/IT87952E"
+            })
+        );
     }
 
     #[test]
@@ -596,7 +696,7 @@ mod tests {
             restore.value, 0x9C,
             "the captured byte is written back verbatim"
         );
-        assert_eq!(restore.register, 0x02, "Fan 3 is the third PWM register");
+        assert_eq!(restore.register, 0x17, "Fan 3's PWM control register");
         assert_eq!(restore.percent, None, "a restore is not a duty");
         assert_eq!(restore.header, "Fan 3");
     }

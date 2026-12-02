@@ -1,8 +1,10 @@
 //! `vitals-sensors.exe` — read-only CPU temperature, package power and board
-//! fan speed service.
+//! fan speed service, plus the two privileged fan commands a human runs by hand
+//! (`fan-probe`, `set-fan`) while a board's write path is being validated.
 //!
-//! Commands: `service` | `read` | `install [--pawnio-setup <path>]` |
-//! `uninstall` | `version`.
+//! Commands: `service` | `read` | `fan-probe` |
+//! `set-fan --header "Fan N" --percent P [--kind fan|pump] [--hold-ms N] |
+//! `install [--pawnio-setup <path>] | `uninstall` | `version`.
 
 #[cfg(windows)]
 mod install;
@@ -17,8 +19,9 @@ mod service;
 #[cfg(windows)]
 mod superio;
 
-const USAGE: &str =
-    "usage: vitals-sensors <service|read|install [--pawnio-setup <path>]|uninstall|version>";
+const USAGE: &str = "usage: vitals-sensors <service|read|fan-probe|\
+set-fan --header \"Fan N\" --percent P [--kind fan|pump] [--hold-ms N]|\
+install [--pawnio-setup <path>]|uninstall|version>";
 
 #[cfg(not(windows))]
 fn main() {
@@ -52,6 +55,8 @@ fn run(args: &[String]) -> i32 {
             }
         },
         Some("read") => read_once(),
+        Some("fan-probe") if args.len() == 1 => fan_probe(),
+        Some("set-fan") => set_fan(&args[1..]),
         Some("install") => {
             let setup = match &args[1..] {
                 [] => None,
@@ -105,5 +110,295 @@ fn read_once() -> i32 {
         exit::NOT_ELEVATED
     } else {
         exit::FAILED
+    }
+}
+
+/// The arguments `set-fan` accepts, after parsing.
+#[cfg(windows)]
+#[derive(Debug, PartialEq, Eq)]
+struct SetFan {
+    header: String,
+    percent: u8,
+    kind: vitals_sensors::fan_plan::HeaderKind,
+    hold_ms: u64,
+    allow_lower: bool,
+}
+
+/// Parses `set-fan` arguments. Pure, so the contract is pinned by a test on
+/// any host rather than only where the driver exists.
+#[cfg(windows)]
+fn parse_set_fan(args: &[String]) -> Result<SetFan, String> {
+    use vitals_sensors::fan_plan::HeaderKind;
+
+    let mut header = None;
+    let mut percent = None;
+    let mut kind = HeaderKind::Fan;
+    let mut hold_ms = 5_000_u64;
+    let mut allow_lower = false;
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--header" => header = Some(it.next().ok_or("--header needs a value")?.clone()),
+            "--percent" => {
+                percent = Some(
+                    it.next()
+                        .ok_or("--percent needs a value")?
+                        .parse::<u8>()
+                        .map_err(|e| format!("--percent: {e}"))?,
+                );
+            }
+            "--kind" => {
+                kind = match it.next().ok_or("--kind needs a value")?.as_str() {
+                    "fan" => HeaderKind::Fan,
+                    "pump" => HeaderKind::Pump,
+                    other => return Err(format!("--kind {other} is not fan or pump")),
+                };
+            }
+            "--hold-ms" => {
+                hold_ms = it
+                    .next()
+                    .ok_or("--hold-ms needs a value")?
+                    .parse::<u64>()
+                    .map_err(|e| format!("--hold-ms: {e}"))?;
+            }
+            "--allow-lower" => allow_lower = true,
+            other => return Err(format!("unexpected argument {other}")),
+        }
+    }
+    Ok(SetFan {
+        header: header.ok_or("--header is required")?,
+        percent: percent.ok_or("--percent is required")?,
+        kind,
+        hold_ms,
+        allow_lower,
+    })
+}
+
+/// Whether taking a header from `before` (its current PWM byte) down to `value`
+/// must be refused. A pump is **never** lowered — on the board this was written
+/// for the pump sits over the processor, and a pump turned down is a machine
+/// that throttles — and a fan is only lowered when the caller asked, so a
+/// calibration write cannot silently quieten a header the person believes is
+/// breathing.
+#[cfg(windows)]
+fn lowering_is_refused(
+    kind: vitals_sensors::fan_plan::HeaderKind,
+    before: u8,
+    value: u8,
+    allow_lower: bool,
+) -> bool {
+    use vitals_sensors::fan_plan::{HeaderKind, PWM_DUTY_MASK};
+    let lower = value < (before & PWM_DUTY_MASK);
+    lower && (kind == HeaderKind::Pump || !allow_lower)
+}
+
+/// Read-only: names the chip and every header it counts. The calibration step
+/// that has to run before any write.
+#[cfg(windows)]
+fn fan_probe() -> i32 {
+    use vitals_sensors::exit;
+
+    let io = match superio::SuperIo::open() {
+        Ok(Some(io)) => io,
+        Ok(None) => {
+            eprintln!("fan-probe: no supported Super-I/O chip");
+            return exit::FAILED;
+        }
+        Err(e) => {
+            eprintln!("fan-probe: {e} (run from an elevated console)");
+            return exit::FAILED;
+        }
+    };
+    println!("chip: {}", io.name());
+    match io.fans() {
+        Ok(fans) => {
+            for f in fans {
+                println!("{} {} rpm", f.name, f.rpm.round());
+            }
+        }
+        Err(e) => eprintln!("fans: {e}"),
+    }
+    exit::OK
+}
+
+/// Privileged, one header at a time: arm software PWM, write a manual duty,
+/// hold so the change is visible, then always restore. The single-header shape
+/// is deliberate — a person watches one fan at a time.
+#[cfg(windows)]
+fn set_fan(args: &[String]) -> i32 {
+    use vitals_sensors::exit;
+    use vitals_sensors::fan_plan::FanPlanner;
+
+    let opts = match parse_set_fan(args) {
+        Ok(opts) => opts,
+        Err(e) => {
+            eprintln!("set-fan: {e}");
+            eprintln!("{USAGE}");
+            return exit::USAGE;
+        }
+    };
+    let io = match superio::SuperIo::open() {
+        Ok(Some(io)) => io,
+        Ok(None) => {
+            eprintln!("set-fan: no supported Super-I/O chip");
+            return exit::FAILED;
+        }
+        Err(e) => {
+            eprintln!("set-fan: {e} (run from an elevated console)");
+            return exit::FAILED;
+        }
+    };
+    let planner = match FanPlanner::new(io.name()) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("set-fan: {e}");
+            return exit::FAILED;
+        }
+    };
+    let plan = match planner.plan_for(&opts.header, opts.kind, opts.percent) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("set-fan: {e}");
+            return exit::FAILED;
+        }
+    };
+    let before = match io.read_pwm(&plan) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("set-fan: {e}");
+            return exit::FAILED;
+        }
+    };
+    if lowering_is_refused(opts.kind, before, plan.value, opts.allow_lower) {
+        eprintln!(
+            "set-fan: refusing to lower {} to {}% (currently {:#04x}); a pump is never lowered \
+             and a fan needs --allow-lower",
+            opts.header, opts.percent, before
+        );
+        return exit::FAILED;
+    }
+    eprintln!(
+        "set-fan: {} on {} ({}) — arming bit 0 of {:#04x}, writing {:#04x} (was {:#04x})",
+        opts.header,
+        io.name(),
+        plan.family,
+        plan.arm.unwrap_or(0),
+        plan.value,
+        before
+    );
+    let restore = match io.write_duty(&plan) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("set-fan: {e}");
+            return exit::FAILED;
+        }
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(opts.hold_ms);
+    loop {
+        match io.fans() {
+            Ok(fans) => {
+                if let Some(f) = fans.iter().find(|f| f.name == opts.header) {
+                    println!("{} {} rpm", f.name, f.rpm.round());
+                }
+            }
+            Err(e) => eprintln!("set-fan: read failed: {e}"),
+        }
+        if std::time::Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    match io.restore_duty(&restore) {
+        Ok(()) => {
+            eprintln!(
+                "set-fan: restored {} to {:#04x}",
+                restore.header, restore.pwm_before
+            );
+            exit::OK
+        }
+        Err(e) => {
+            eprintln!("set-fan: RESTORE FAILED: {e}");
+            exit::FAILED
+        }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use vitals_sensors::fan_plan::HeaderKind;
+
+    fn args(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn set_fan_parses_every_flag_with_its_defaults() {
+        let minimal = parse_set_fan(&args(&["--header", "Fan 3", "--percent", "60"]))
+            .expect("the two required flags are enough");
+        assert_eq!(minimal.header, "Fan 3");
+        assert_eq!(minimal.percent, 60);
+        assert_eq!(minimal.kind, HeaderKind::Fan);
+        assert_eq!(minimal.hold_ms, 5_000);
+        assert!(!minimal.allow_lower);
+
+        let full = parse_set_fan(&args(&[
+            "--header",
+            "Fan 5",
+            "--percent",
+            "100",
+            "--kind",
+            "pump",
+            "--hold-ms",
+            "250",
+            "--allow-lower",
+        ]))
+        .expect("every flag together");
+        assert_eq!(full.kind, HeaderKind::Pump);
+        assert_eq!(full.hold_ms, 250);
+        assert!(full.allow_lower);
+    }
+
+    #[test]
+    fn set_fan_requires_a_header_and_a_percent() {
+        assert!(parse_set_fan(&[]).is_err(), "nothing given");
+        assert!(
+            parse_set_fan(&args(&["--header", "Fan 1"])).is_err(),
+            "a percent is required too"
+        );
+        assert!(
+            parse_set_fan(&args(&["--percent", "50"])).is_err(),
+            "a header is required"
+        );
+        assert!(
+            parse_set_fan(&args(&["--kind", "pumptom"])).is_err(),
+            "an unknown kind"
+        );
+        assert!(
+            parse_set_fan(&args(&["--nope"])).is_err(),
+            "an unknown flag"
+        );
+    }
+
+    #[test]
+    fn lowering_is_refused_for_a_pump_always_and_a_fan_unless_asked() {
+        // `before` 0x80 means the chip's own curve was driving the header and
+        // the manual duty stood at 0; 25 is above 0, so this is a raise.
+        assert!(!lowering_is_refused(HeaderKind::Pump, 0x80, 25, false));
+        // 0x60 is a manual duty of 96; 25 is below it, so a lowering.
+        assert!(lowering_is_refused(HeaderKind::Pump, 0x60, 25, false));
+        assert!(
+            lowering_is_refused(HeaderKind::Pump, 0x60, 25, true),
+            "a pump is never lowered, even when asked"
+        );
+        assert!(lowering_is_refused(HeaderKind::Fan, 0x60, 25, false));
+        assert!(
+            !lowering_is_refused(HeaderKind::Fan, 0x60, 25, true),
+            "a fan may be lowered when the caller asked"
+        );
+        assert!(
+            !lowering_is_refused(HeaderKind::Fan, 0x10, 25, false),
+            "raising is always allowed"
+        );
     }
 }
