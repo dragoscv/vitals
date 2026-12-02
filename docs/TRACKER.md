@@ -10278,3 +10278,51 @@ item no machine here can produce - a reading from a Mac that has a battery.
   -> `{"versionString":"1.6.0","appStoreState":"READY_FOR_SALE","releaseType":"AFTER_APPROVAL","createdDate":"2026-11-18T12:21:57-08:00"}`.
 - `.../appStoreVersions/30bf891a-.../build` ->
   `{"version":"505","processingState":"VALID","uploadedDate":"2026-11-28T21:58:28-08:00"}`.
+
+### S29-09, third wave: two guards that could not see the change they were meant to catch (2026-12-02)
+
+The mobile copies of the danger red were compared with each other and with
+nothing else, so a change that kept the two equal could still drift from the
+desktop token they are meant to match. `scripts/check-drift.ps1` now pins both
+to a recorded value and fails when either moves, which was proven by moving
+_both_ files at once and watching it fail while naming both. The rule itself is
+written down in `docs/releasing.md` under "A token's contrast is a release-time
+rule", with the measured numbers and the three places the check lives, because a
+guard nobody can find is a guard nobody obeys.
+
+The release driver in `@codwen/standard` gained a `--via-ci` mode: it runs the
+same pre-flight and stops at the tag, because the tag push is what starts that
+repository's `Publish` workflow, and a local run holds no npm identity for the
+`@codwen` scope to publish with. Handing over the tag is only safe because the
+workflow now owns the two artefacts a local run would otherwise have created on
+its own: it reads the registry shasum back and compares it with the tarball it
+packed, then creates the GitHub release from the CHANGELOG section through the
+driver's own parser. The step plan is a pure function, so the mode is pinned by
+tests rather than by memory.
+
+#### Verification log, 2026-12-02 (S29-09, third wave)
+
+- `node --test` in `@codwen/standard` -> 289 tests, 0 failures. The same suite,
+  run from a `git archive` of the pushed commit `ccab864` together with
+  `node bin/codwen.mjs validate`, prints `OK: catalog ok (65 facets, 8 profiles)`
+  - that is the content `origin/main` carries, confirmed by `git ls-remote`.
+- `actionlint .github/workflows/publish.yml` -> clean, after two shellcheck
+  findings were removed rather than silenced: `ls` over a glob of tarballs, and
+  `${...}` inside the embedded JavaScript template literals.
+- Mutation, three times, each restored byte-exactly (sha256 checked before and
+  after): a local upload step added back into the `--via-ci` plan, the default
+  plan tagging before its registry check, and the upload step renamed. The third
+  is why the assertion pins the _prefix_ of a local npm action instead of one
+  step name - a rename survived the first version of the test.
+- `node bin/codwen.mjs publish --via-ci` (dry run) -> the plan prints as
+  `preflight -> tag -> ci-publish`, the pre-flight reports `clean`, and nothing
+  is published; that is the mode's whole contract in one command.
+- `scripts/check-drift.ps1` -> 0 failure(s), 0 warning(s); mutation on the mobile
+  pin (both reds moved to `#ee343c`) -> exit 2 naming both files, then clean
+  again after the byte-exact restore.
+- `scripts/check-tracker.ps1` -> 0 problem(s), with this row's CSV cell written
+  from the ledger instead of by hand.
+- The a11y job had not been judged by any CI run since the colour fix: the run
+  that would have judged it was cancelled, and every run after it skipped
+  `End-to-end (web)` as docs-only. Rather than claim it green, `e2e/a11y.spec.ts`
+  was launched as a cloud job (`20261202-001620-1a8b` on `ws-vitals-win`).
