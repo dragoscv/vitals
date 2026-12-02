@@ -1024,7 +1024,14 @@ foreach ($tv in @(
     }
 }
 
-# The two mobile palettes: a deliberate exception, compared with EACH OTHER.
+# The two mobile palettes: a deliberate exception, compared with EACH OTHER and
+# with the value recorded here. Comparing them only with each other cannot see
+# the one case that matters for a deliberate exception: BOTH moving together.
+# The recorded value is the desktop red before the contrast fix
+# (oklch(0.62 0.22 25) = #ee343b), kept because Android picks a readable
+# foreground per use and iOS reads this colour as text on dark backgrounds,
+# where darkening it would cost contrast rather than gain it.
+$mobileDangerRecorded = '#ee343b'
 $ktRel = 'apps/android/shared-ui/src/main/kotlin/app/vitals/ui/Palette.kt'
 $swiftRel = 'apps/ios/Vitals/Design.swift'
 $ktHex = $null
@@ -1041,6 +1048,12 @@ if ($swiftText) {
 }
 if ($ktHex -and $swiftHex -and $ktHex -ne $swiftHex) {
     $failures.Add("the two mobile palettes disagree: Palette.kt is $ktHex but Design.swift is $swiftHex — a metric has one colour on every surface")
+}
+if ($ktHex -and $ktHex -ne $mobileDangerRecorded) {
+    $failures.Add("${ktRel}: the mobile danger red is $ktHex, not the recorded $mobileDangerRecorded — moving it is a decision (it is text on iOS and a computed foreground on Android), so if this is deliberate, record the new value in this script in the same commit")
+}
+if ($swiftHex -and $swiftHex -ne $mobileDangerRecorded) {
+    $failures.Add("${swiftRel}: the mobile danger red is $swiftHex, not the recorded $mobileDangerRecorded — moving it is a decision (it is text on iOS and a computed foreground on Android), so if this is deliberate, record the new value in this script in the same commit")
 }
 if ($ktHex -and $swiftHex -and $uiHex -and $ktHex -ne $uiHex) {
     # Recorded, not a failure: the mobile red is read as text, not as a labelled

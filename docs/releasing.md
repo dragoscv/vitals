@@ -370,6 +370,33 @@ Exit codes say both what it found and how much of the check could run:
 surfaces; `100` a partial run (a live store surface needed a credential) with
 nothing stale; `101`–`199` a partial run with that many `STALE` surfaces.
 
+### A token's contrast is a release-time rule
+
+A colour a release ships can fail WCAG 2.2 AA in a way no gate in
+`scripts/verify.ps1` sees, because the number only exists once a browser paints
+the two colours together. Measured on 2026-12-01: white on the danger surface
+(`--color-status-danger`) was 4.04:1 where an 11 px label needs 4.5:1, and the
+end-to-end a11y job found it on 58 nodes of a single button.
+
+The fix turned out to be a pairing rule rather than a colour, and it is worth
+knowing before touching either token, because the two themes want opposite reds.
+The label on that surface is `--color-fg-on-danger`, white in **both** themes
+because the surface is dark in both, whereas `--color-fg-on-accent` turns near
+black in the dark theme because the dark accent is a light green. With one
+shared danger red the window is empty: at `oklch(0.62 0.22 25)` white measures
+4.06 and that near-black 4.85, and at `oklch(0.58 0.22 25)` white measures 4.79
+and the near-black 4.11. So a change to either token has to move its partner
+with it, and the arithmetic is `brand/scripts/kit/colour.mjs`.
+
+Three guards hold it, and all three run before a release: the pair is declared
+in `brand/contrast-pairs.json`, a fast test
+(`packages/ui/src/lib/dangerContrast.test.ts`) computes the ratio from the real
+token strings and fails naming the measured number, and `scripts/check-drift.ps1`
+compares the five copies of the red — both Tizen files must equal the token,
+while the Android and iOS values are pinned to their own recorded value, because
+Android computes a readable foreground per use and iOS reads the colour as text
+on dark backgrounds.
+
 ## The release-notes gate
 
 `scripts/release-doctor.mjs` is the broad sweep; `scripts/check-release-notes.mjs`
