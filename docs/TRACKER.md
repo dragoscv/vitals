@@ -10455,19 +10455,30 @@ Microsoft Store is one identity and Google Play is one app (`app.vitals`, phone,
 Wear and TV), but Apple carried **two** App Store Connect records — the iPhone app
 `6827931747` (`app.vitals.ios`) and the Mac app `6827932703`
 (`app.vitals.desktop`). The owner asked for one app and one name for every Apple
-device. ADR 0057 records the decision: a single bundle id `app.vitals`, one app
-group `group.app.vitals`, and a single multiplatform record covering iPhone,
-iPad, Mac (and Apple TV when a tvOS target exists).
+device.
 
-**The fact that shapes it.** Apple cannot merge two records and cannot move a live
-app to a new bundle id, so the new record is a new app; the current iOS record is
-abandoned, and its ratings, reviews and installed base do not transfer. That cost
-is the owner''s decision, taken on 2026-12-02, and it is why the work is ordered
-console-first: the App ID and the app group must exist before any code change means
-anything.
+**The draft was wrong, and Apple's own dialog corrected it.** The first ADR 0057
+assumed this meant a **new** app on the bundle id `app.vitals`, abandoning the live
+iOS record. Opening **Add Platform** on the iOS record shows the supported path:
+_"include the macOS, tvOS, and visionOS versions of your app within an existing
+iOS app"_, and Apple's help page confirms a macOS/tvOS version added to an existing
+app _"uses the same Apple ID, SKU, and bundle ID as the iOS app"_. Two records
+cannot be merged, but they do not need to be — keep one, add platforms to it.
 
-**Delivered now (slice 1).** `docs/adr/0057-one-apple-app-for-every-device.md`
-(the decision and its cost), the runbook `docs/store/apple-unified-app.md` (the
-console, code and guest steps in order), and the ADR 0041 amendment pointing here.
-The remaining slices need the owner''s console (the App ID, the app group and the
-new record) and the macOS guest for the build.
+**What was done in App Store Connect (2026-12-02).** Add Platform → **macOS and
+tvOS** on the iOS record `6827931747`. tvOS was added on the first try; the first
+macOS attempt returned _"unexpected error with adding your platform"_ and a retry
+succeeded. The sidebar now lists iOS, macOS and tvOS. The iOS record keeps its
+bundle id `app.vitals.ios`, its **reviews** and its installed base.
+
+**Corrected decision (ADR 0057, rewritten).** The unified app is the iOS record
+itself; the Mac build adopts **`app.vitals.ios`** and keeps the app group
+`group.app.vitals.ios`; the old Mac record `6827932703` comes off sale. Once two
+platform versions are approved the app is a **universal purchase** and can no
+longer be split. Deliverables so far: the rewritten ADR, the runbook
+`docs/store/apple-unified-app.md`, and the ADR 0041 amendment. Remaining: the owner
+takes the old Mac off sale; the code changes the Mac bundle id `app.vitals.desktop`
+→ `app.vitals.ios` (with a one-time `%APPDATA%` migration, because the Tauri
+identifier is also the data-directory key); the guest builds and uploads macOS
+(and a tvOS target) under `app.vitals.ios`; the macOS/tvOS listings are filled and
+the app is submitted.
