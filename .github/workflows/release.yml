@@ -198,16 +198,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.is_release == 'true'
     runs-on: windows-latest
-    # 60 was sized against a warm `windows-test` cache. A tag whose tree is
-    # ahead of that cache (a new crate, a changed Cargo.lock) compiles the
-    # difference cold, and the gate is ~11 sub-gates run in one process, so
-    # on 2026-12-02 it ran 57 min and was cut off HERE as `cancelled`, twice,
-    # with the cache actually restored. The in-script per-gate deadline
-    # (30 min, scripts/verify.ps1) is what turns a stuck gate red; this job
-    # timeout only has to be above their SUM. Being generous also converts an
-    # opaque `cancelled` into a success or a named failing gate in the run
-    # summary (2329ea6d), which is the diagnosable outcome.
-    timeout-minutes: 150
+    # The lane budgets in `.devcloud/profile.json` are sized for a 16-vCPU
+    # dedicated VM (`c4d-standard-16`, rust lane 60 min); this job runs the
+    # same lane on a 4-vCPU `windows-latest`, so it is slower for the same
+    # work. 60 was too tight (2026-12-02: the gate ran 57 min and the job was
+    # cut off as an opaque `cancelled`, twice). The clippy cache restore above
+    # removes the largest cold cost; 90 leaves headroom above the ~25-30 min a
+    # warm run needs while still catching a genuinely stuck lane. The in-script
+    # per-gate deadline (30 min, scripts/verify.ps1) turns a stuck gate red, so
+    # this only has to exceed one gate's honest time, not the sum.
+    timeout-minutes: 90
     # Identical to ci.yml's top-level env. rust-cache hashes every CARGO_* and
     # RUST* variable into its key, so any difference here and the tag would
     # miss the warm `windows-test` cache main keeps and compile cold.
@@ -265,10 +265,25 @@ jobs:
         with:
           toolchain: 1.99.0
 
-      # Restore-only: main's CI owns this entry; a tag must not overwrite it.
+      # Restore-only: main's CI owns these entries; a tag must not overwrite them.
+      #
+      # TWO restores, and the reason is a measured one. The rust lane runs BOTH
+      # `cargo clippy --workspace --all-targets` and `cargo test --workspace`, and
+      # CI keeps those two artefact sets under DIFFERENT shared keys (the lint job
+      # writes `windows-clippy`, the test job writes `windows-test`). Restoring the
+      # test key alone left clippy to compile its dependencies cold: on 2026-12-02
+      # a 4-vCPU `windows-latest` runner spent ~57 min on a lane whose own budget
+      # (`.devcloud/profile.json`) is 60 min for a 16-vCPU dedicated VM, and the
+      # job's 60-minute timeout cut it off as an opaque `cancelled`. Warming both
+      # is what lets the lane run in minutes rather than an hour.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           shared-key: windows-test
+          save-if: false
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          shared-key: windows-clippy
           save-if: false
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
