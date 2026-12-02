@@ -44,6 +44,9 @@
 //! wrong value there is not a noisy fan but a machine that throttles.
 
 use anyhow::Result;
+// Windows-only: the import is used solely by the `#[cfg(windows)]` main, so on
+// the Linux clippy leg it is an unused import and `-D warnings` fails the job.
+#[cfg(windows)]
 use vitals_helper::pipe;
 
 fn init_tracing() {
