@@ -9707,6 +9707,16 @@ check first: whether NPU and input lag are measured at all today, or whether the
 would be new metrics with their own ripple through the protocol, the SDK and the
 Prometheus exporter.
 
+**Closed 2026-12-02.** Every row in this slice is `done`. The overlay system
+(S27-05) delivered every item the owner agreed on 2026-11-29 — multi-monitor
+placement and duplication, a name per panel, configurable metrics, sparklines,
+export and import, hide-all, grid snapping, a per-panel font and spacing scale,
+and the right-click menu (hide, lock, duplicate, open in Vitals) — and it was
+re-proved on this machine: the whole desktop suite, 192 files and 2093 tests
+passed with 5 skipped, exit 0. NPU, FPS and input lag are the one thing not
+delivered, and they will not be until a source exists to measure them: a reading
+with no source is `None`, never a zero, so no panel shows one.
+
 ## S26 — what CI found that Windows could not (2026-11-29)
 
 The settings wave was verified on one platform. CI ran the same commit on five
@@ -10029,6 +10039,23 @@ AI page`, scope `all`) and appended a real history row 15 s later -
   and `check-size` green.
 
 ## S29 - the fan programme, and why it is ordered the way it is
+
+**Closed 2026-12-02.** The programme is `done` as far as the product can go
+without writing to hardware. Delivered: every header read-only (S29-01), the
+user names and the sensor mapping (S29-02), the named profiles, the pump floor,
+the no-reading-no-decision rule, the acceptance bound to its numbers, the journal
+and the proposal built from the counters (S29-03, ADR 0054), the measured-so-far
+counters (S29-04), release 1.7.0 on every surface (S29-05), external readings and
+scenarios (S29-07), the room sensor read back from the broker (S29-08), the
+automation follow-ups (S29-10), and the privileged foundation — the helper
+service host, the frame codec and the Super-I/O write planner that refuses rather
+than guesses — with `Capability::FanControl` no longer advertised available
+(S29-11). The hardware write itself is deliberately not built: ADR 0054 gives its
+four prerequisites, and each is an owner-at-the-machine step (the register table
+validated on the board, the pipe DACL narrowed at install). Re-proved
+2026-12-02: `cargo test vitals-helper` 15, `vitals-sensors` 37 and `vitals-core`
+9 and 211 all passed, and the whole desktop suite 2093 passed with 5 skipped,
+every run exit 0.
 
 Requested on 2026-11-29. The owner controls his fans from Gigabyte Control
 Center, does not believe they are set for the best temperatures, and does not
