@@ -60,7 +60,7 @@ const en = {
     searchOnline: 'Search online',
     exportCsv: 'Export the list as CSV',
     exportJson: 'Export the list as JSON',
-    exportFailed: 'Export',
+    exportFailed: 'Could not export the list.',
   },
 
   empty: {
@@ -140,7 +140,7 @@ const ro = {
     searchOnline: 'Caută online',
     exportCsv: 'Exportă lista ca CSV',
     exportJson: 'Exportă lista ca JSON',
-    exportFailed: 'Export',
+    exportFailed: 'Nu am putut exporta lista.',
   },
 
   empty: {
