@@ -24,7 +24,7 @@ What has already happened, and what this document is:
 ## The account-level trigger (4.3)
 
 The same 4.3 / 4.2.6 message reached **three other apps of the same account in
-the same minute** (codai for iPhone, MixAI TV for Mac, MixAI Music for Mac) —
+the same minute** (Codwen for iPhone, MixAI TV for Mac, MixAI Music for Mac) —
 nine new records submitted in twelve days. Guideline 4.3 is about an account's
 submission pattern, so the trigger is the account, not anything in Vitals
 (`docs/TRACKER.md`, entry "2026-11-11").

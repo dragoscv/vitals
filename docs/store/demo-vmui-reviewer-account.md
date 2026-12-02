@@ -40,7 +40,7 @@ already written in `apps/android/play/README.md`.
     `false` — the reviewer can review everything except the Health tab without
     the demo.
 
-- **The mobile apps have no codai account path.** The Android app's only
+- **The mobile apps have no Codwen account path.** The Android app's only
   network-capable parts are Google ML Kit (the QR scanner) and the Health tab
   that reads the user's own vmui; neither is a sign-in:
   - `apps/android/play/README.md`, Data safety: "Does the app collect or share
