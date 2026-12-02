@@ -49,7 +49,21 @@ pub fn install(user_sid: Option<&str>) -> Result<(), String> {
     let target = dir.join(HELPER_EXE);
     let me = std::env::current_exe().map_err(|e| format!("current exe: {e}"))?;
     if !same_file(&me, &target) {
-        std::fs::copy(&me, &target).map_err(|e| format!("copy exe: {e}"))?;
+        // Read the bytes, write them, read them back and compare: the service
+        // must start the file that ran here. `std::fs::copy` alone trusts the
+        // path, and the path can name a different file by the time the service
+        // starts. (Closing the rename race fully needs the mapped image, as the
+        // sensor installer's SEC2-2 does; that hardening is a stated follow-up.)
+        let bytes = std::fs::read(&me).map_err(|e| format!("read this helper: {e}"))?;
+        std::fs::write(&target, &bytes).map_err(|e| format!("copy exe: {e}"))?;
+        let written = std::fs::read(&target).map_err(|e| format!("verify copy: {e}"))?;
+        if vitals_sensors::sha256_hex(&written) != vitals_sensors::sha256_hex(&bytes) {
+            let _ = std::fs::remove_file(&target);
+            return Err(format!(
+                "the copy in {} does not match this helper; nothing was installed",
+                dir.display()
+            ));
+        }
     }
     match &sid {
         Some(sid) => std::fs::write(dir.join(PIPE_USER_SID_FILE), sid)

@@ -38,6 +38,17 @@ fn refused(message: impl Into<String>) -> CommandResult {
     }
 }
 
+/// Whether a pipe write must be refused because it lowers the header.
+///
+/// The command carries a header name and a percentage, never whether the header
+/// drives a pump, so **any** lowering is refused: a pump turned down is not a
+/// noisy fan but a machine that throttles. Raising (or holding) is always
+/// allowed, which is what a calibration needs. Pure, so the rule is pinned by a
+/// test rather than only by reading the request path.
+pub(crate) fn duty_is_refused(before: u8, value: u8) -> bool {
+    value < (before & PWM_DUTY_MASK)
+}
+
 fn set_fan_duty(header: &str, percent: u32) -> CommandResult {
     // `validate` already capped the percentage at 100, so this cannot truncate.
     let percent = u8::try_from(percent).unwrap_or(u8::MAX);
@@ -58,7 +69,7 @@ fn set_fan_duty(header: &str, percent: u32) -> CommandResult {
         Ok(value) => value,
         Err(e) => return refused(format!("read {header}: {e}")),
     };
-    if plan.value < (before & PWM_DUTY_MASK) {
+    if duty_is_refused(before, plan.value) {
         return refused(format!(
             "refusing to lower {header} to {percent}% (currently {before:#04x}): the pipe \
              cannot say whether the header is a pump"
@@ -138,4 +149,26 @@ fn journal_push(entry: &FanRestore) -> Result<(), String> {
         .open(&path)
         .map_err(|e| e.to_string())?;
     writeln!(file, "{line}").map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pipe_write_that_lowers_the_header_is_always_refused() {
+        // 0x80 means the chip's own curve drove the header and the manual duty
+        // stood at 0; 25 is above it, so raising is allowed.
+        assert!(!duty_is_refused(0x80, 25));
+        // 0x60 is a manual duty of 96; 25 is below it, so it is refused — and
+        // there is no "allow" argument, because the pipe cannot say a header is
+        // a pump.
+        assert!(duty_is_refused(0x60, 25));
+        // The automatic bit (0x80) must not mask the manual value beneath it.
+        assert!(duty_is_refused(0xE0, 60), "0xE0's duty is 0x60 = 96");
+        // Holding the exact value is not a lowering.
+        assert!(!duty_is_refused(0x40, 0x40));
+        // Raising is always allowed, from anywhere.
+        assert!(!duty_is_refused(0x00, 127));
+    }
 }
