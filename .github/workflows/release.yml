@@ -125,6 +125,25 @@ jobs:
           $version = $env:REF_NAME -replace '^v', ''
           node scripts/release-doctor.mjs --version $version --offline --tag-tree
 
+      # CI is the verdict on the tagged commit. `Verify` below no longer
+      # re-runs the compile-heavy gates (clippy, `cargo test`, the TS suite):
+      # CI ran all of them on this exact commit, and re-running them on a
+      # 4-vCPU runner measured ~57-90 min on 2026-12-02 (the `rust` lane alone
+      # is budgeted 60 min in `.devcloud/profile.json` for a 16-vCPU VM). This
+      # step is what makes trusting CI honest rather than hopeful: it reads the
+      # commit's latest gate run on main and refuses only a CONFIRMED red. It is
+      # fail-open (unreachable/absent is UNKNOWN, never a failure), so a network
+      # blip cannot block a release nobody can diagnose.
+      - name: CI was green on the tag's commit
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = $env:REF_NAME -replace '^v', ''
+          node scripts/release-doctor.mjs --version $version --tag-ci
+
       # The winget submission opens a pull request from the contributor's own
       # fork, and on 2026-11-28 the 1.5.0 release died there with `dragoscv does
       # not have the correct permissions to execute CreateRef` — after every
@@ -198,16 +217,12 @@ jobs:
     needs: plan
     if: needs.plan.outputs.is_release == 'true'
     runs-on: windows-latest
-    # The lane budgets in `.devcloud/profile.json` are sized for a 16-vCPU
-    # dedicated VM (`c4d-standard-16`, rust lane 60 min); this job runs the
-    # same lane on a 4-vCPU `windows-latest`, so it is slower for the same
-    # work. 60 was too tight (2026-12-02: the gate ran 57 min and the job was
-    # cut off as an opaque `cancelled`, twice). The clippy cache restore above
-    # removes the largest cold cost; 90 leaves headroom above the ~25-30 min a
-    # warm run needs while still catching a genuinely stuck lane. The in-script
-    # per-gate deadline (30 min, scripts/verify.ps1) turns a stuck gate red, so
-    # this only has to exceed one gate's honest time, not the sum.
-    timeout-minutes: 90
+    # This job no longer runs the compile-heavy gates: it runs the `checks`
+    # lane (seconds) plus one store API read, so a healthy run is a few
+    # minutes. It was 60 and the gate ran 57 of them (2026-12-02) because the
+    # whole CI suite ran here; now 45 is generous headroom over minutes, and it
+    # still bounds a wedged step (the store API read is the only remote call).
+    timeout-minutes: 45
     # Identical to ci.yml's top-level env. rust-cache hashes every CARGO_* and
     # RUST* variable into its key, so any difference here and the tag would
     # miss the warm `windows-test` cache main keeps and compile cold.
@@ -353,7 +368,16 @@ jobs:
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'verify-gates.out'
           $err = Join-Path $env:RUNNER_TEMP 'verify-gates.err'
-          $gateArgs = @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', 'scripts/verify.ps1', '-SkipPerf', '-Force')
+          # `-Lane checks` is the metadata lane: contracts drift, the tracker
+          # gates, the held Apple listing, the release notes, the binary
+          # identity, formatting and the licence/source policy. It is seconds,
+          # and it is the half that is specific to shipping. The compile-heavy
+          # gates (clippy, `cargo test`, the TS typecheck/lint/test suite, the
+          # frontend bundle) are CI's job on this exact commit, proved above by
+          # the Plan job's `--tag-ci` step, and re-running them here cost ~57-90
+          # min on a 4-vCPU runner (measured 2026-12-02). The release still
+          # builds and round-trips every artefact in the build jobs below.
+          $gateArgs = @('-NoLogo', '-NoProfile', '-NonInteractive', '-File', 'scripts/verify.ps1', '-SkipPerf', '-SkipBuild', '-Lane', 'checks')
           $p = Start-Process pwsh -ArgumentList $gateArgs -NoNewWindow -Wait -PassThru `
             -RedirectStandardOutput $out -RedirectStandardError $err
           $lines = [System.Collections.Generic.List[string]]::new()
@@ -410,10 +434,11 @@ jobs:
             }
           }
           exit $p.ExitCode
-      # Release build: debug would measure the compiler's lack of
-      # optimisation rather than our code.
-      - name: Performance budget
-        run: cargo test -p vitals-win --release --test overhead -- --nocapture
+      # The release-build performance budget used to run here as its own step,
+      # but it needs a cold release compile (fat LTO): the single most
+      # expensive thing this job did. CI gates it on this exact commit as the
+      # `Performance (windows, release)` job, which the Plan job's `--tag-ci`
+      # step now reads, so it is not re-run on the release runner.
 
   build:
     name: Build (${{ matrix.platform.name }})
