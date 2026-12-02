@@ -265,25 +265,16 @@ jobs:
         with:
           toolchain: 1.99.0
 
-      # Restore-only: main's CI owns these entries; a tag must not overwrite them.
-      #
-      # TWO restores, and the reason is a measured one. The rust lane runs BOTH
-      # `cargo clippy --workspace --all-targets` and `cargo test --workspace`, and
-      # CI keeps those two artefact sets under DIFFERENT shared keys (the lint job
-      # writes `windows-clippy`, the test job writes `windows-test`). Restoring the
-      # test key alone left clippy to compile its dependencies cold: on 2026-12-02
-      # a 4-vCPU `windows-latest` runner spent ~57 min on a lane whose own budget
-      # (`.devcloud/profile.json`) is 60 min for a 16-vCPU dedicated VM, and the
-      # job's 60-minute timeout cut it off as an opaque `cancelled`. Warming both
-      # is what lets the lane run in minutes rather than an hour.
+      # Restore-only, ONE entry: main's CI owns it; a tag must not overwrite it.
+      # Do NOT add a second restore here (e.g. `windows-clippy`): two rust-cache
+      # restores into the same target/ leave an inconsistent tree that cargo
+      # rebuilds, which measured 2026-12-02 as WORSE (a 90-minute gate) than the
+      # single-cache run it replaced (~57 min). The lane's cost is the rust
+      # compile (clippy + tests), and `.devcloud/profile.json` sizes it at 60 min
+      # for a 16-vCPU VM while this job runs on a 4-vCPU runner.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           shared-key: windows-test
-          save-if: false
-
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
-        with:
-          shared-key: windows-clippy
           save-if: false
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
