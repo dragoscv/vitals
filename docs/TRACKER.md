@@ -10447,3 +10447,27 @@ the service. `vitals-sensors` 39 lib + 12 bin tests, `vitals-helper` 17, clippy
 round trip** (ping → ok; `set-fan-duty` → a typed refusal naming PawnIO's Access
 denied unelevated). The row moves to `in-progress`; `Capability::FanControl` and
 `done` wait on the on-board proof, which needs the owner at an elevated console.
+
+## S30 - one Apple app for every device (2026-12-02)
+
+**Why the programme exists.** Vitals is one name on every store except Apple: the
+Microsoft Store is one identity and Google Play is one app (`app.vitals`, phone,
+Wear and TV), but Apple carried **two** App Store Connect records — the iPhone app
+`6827931747` (`app.vitals.ios`) and the Mac app `6827932703`
+(`app.vitals.desktop`). The owner asked for one app and one name for every Apple
+device. ADR 0057 records the decision: a single bundle id `app.vitals`, one app
+group `group.app.vitals`, and a single multiplatform record covering iPhone,
+iPad, Mac (and Apple TV when a tvOS target exists).
+
+**The fact that shapes it.** Apple cannot merge two records and cannot move a live
+app to a new bundle id, so the new record is a new app; the current iOS record is
+abandoned, and its ratings, reviews and installed base do not transfer. That cost
+is the owner''s decision, taken on 2026-12-02, and it is why the work is ordered
+console-first: the App ID and the app group must exist before any code change means
+anything.
+
+**Delivered now (slice 1).** `docs/adr/0057-one-apple-app-for-every-device.md`
+(the decision and its cost), the runbook `docs/store/apple-unified-app.md` (the
+console, code and guest steps in order), and the ADR 0041 amendment pointing here.
+The remaining slices need the owner''s console (the App ID, the app group and the
+new record) and the macOS guest for the build.

@@ -64,6 +64,7 @@ D-numbers refer to the decision table in [`../TRACKER.md`](../TRACKER.md).
 | [0054](0054-fan-control-write-path.md)                               | Fans are named, measured and proposed today; a write comes last and stays off                    | S29-03         |
 | [0055](0055-external-readings-and-scenarios.md)                      | External readings, curves measured against the room, and scenarios that may only apply a profile | S29-07         |
 | [0056](0056-readings-come-back-in.md)                                | Readings come back in: an opt-in MQTT subscription, null-never-zero, able to act on nothing      | S29-07         |
+| [0057](0057-one-apple-app-for-every-device.md)                       | One Apple app for every device: a single bundle id and one record                                | S30-01         |
 
 ## Writing a new one
 

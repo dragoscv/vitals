@@ -81,6 +81,14 @@ the kernel and Vitals itself are refused.
   Connect PATCH (409). If it is, a further distinct name is needed; the
   bundle name stays "Vitals Monitor".
 
+  Amended 2026-12-02, later the same day: the 409 was confirmed in practice —
+  the iPhone record holds "Vitals: System Monitor" — and the owner asked for the
+  Apple side to match the other stores: one app and one name for every device.
+  The two-record model this ADR describes is therefore superseded by
+  [0057](0057-one-apple-app-for-every-device.md), which unifies on the bundle id
+  `app.vitals` and a single multiplatform App Store Connect record. The two
+  current records are abandoned, not migrated.
+
   Amended 2026-10-28 (S23-07): the store build is also compiled **without
   the self-updater** (`--no-default-features --features app-store`), not
   merely configured off. Guideline 2.4.5(vii) forbids an app that can replace
