@@ -10430,3 +10430,20 @@ on from, and there is none.
 **Added, so the last phase is not lost.** Row **S29-12** records the fan PWM
 write itself — ADR 0054's prerequisites 2 to 4 — as `todo`, the one piece the
 programme deliberately left unbuilt.
+
+**S29-12 delivered, verified offline, still gated on the board.** 2026-12-02,
+two commits (`f6fc204f`, `79dbbe00`). The write is built and the register table
+is corrected: `fan_plan.rs` had named `0x00..=0x05` as the ITE PWM registers,
+which no cited source agrees with — it is `IT87_REG_PWM`
+(`0x15,0x16,0x17,0x7f,0xa7,0xaf`, `it87.c`), with the IT8665E/IT8625E variant a
+separate entry and IT8792E/IT87952E refused. The duty is now the seven-bit
+manual value and never sets the automatic-curve bit. The writer lives in the
+`vitals-sensors` library so the helper links one implementation; an `Actor` seam
+keeps driver code out of the library; `apps/helper` carries `SetFanDuty`,
+journals a restore record and restores on start and uninstall; the pipe's DACL
+grants the installing user alone; `vitals-helper install --user-sid` registers
+the service. `vitals-sensors` 39 lib + 12 bin tests, `vitals-helper` 17, clippy
+`-D warnings` clean, `check-drift` 0, `check-tracker` 0, and a **real named-pipe
+round trip** (ping → ok; `set-fan-duty` → a typed refusal naming PawnIO's Access
+denied unelevated). The row moves to `in-progress`; `Capability::FanControl` and
+`done` wait on the on-board proof, which needs the owner at an elevated console.
