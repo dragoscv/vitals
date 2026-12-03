@@ -143,6 +143,13 @@ slice.
    submission until Apple answers the 4.3 Spam / 4.2.6 questions" that rejected
    the old Mac record, so the submit is the owner's call, not a step an agent
    takes on its own.
+   **Decided 2026-12-02 (owner):** the Mac submission goes under the unified
+   record rather than being held for Apple's answer — D6 applied to the retired
+   record `6827932703`, and S23-16 is closed as superseded. That same round the
+   owner chose not to ship the Mac edition yet (its screenshots cannot be taken
+   on `vmui-mac`; see the runbook), so the iPhone half went alone: build 675
+   attached to iOS **1.7.0** and the version **submitted** —
+   `WAITING_FOR_REVIEW`.
 
 ## Consequences
 

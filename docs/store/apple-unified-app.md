@@ -70,6 +70,41 @@ Two routes remain, both the owner's to choose: real captures from a Mac with a
 working display, or a decision to ship the Mac edition without store
 screenshots (which App Store Connect refuses at "Add for Review").
 
+### Owner decision 2026-12-02, and what shipped
+
+Asked directly, the owner chose **not to ship the Mac edition in this round** —
+the platform stays on the record for later — and to **submit under the unified
+record** rather than keep the D6 hold (S23-16), which is now closed as
+superseded. So the D6 rule ("no new Mac submission until Apple answers 4.3 /
+4.2.6") no longer governs: the Mac submission will go to `6827931747`, the same
+app as the iPhone, whenever its screenshots exist. tvOS stays on the record with
+no app behind it, which blocks nothing (a platform with no approved version does
+not force a universal purchase).
+
+The iPhone half of 1.7.0 **did** ship in this round:
+
+- `scripts/ios-build.ps1 -Mode upload -Ref origin/main` archived and uploaded
+  build **675**; `scripts/apple-attach-build.mjs --platform ios --version 1.7.0`
+  attached it.
+- The iPhone 1.7.0 screenshots were carried over from the released 1.6.0 version
+  (download the 1.6.0 assets, re-upload with
+  `scripts/ios-screenshots-upload.mjs <dir> --version 1.7.0`, once for the iPhone
+  set and once with `--watch` for the Apple Watch one — the script infers one
+  display type per run).
+- `scripts/ios-store.mjs --version 1.7.0` applied the listing in both locales,
+  and `scripts/apple-submit.mjs --platform ios --yes` submitted it:
+  **`WAITING_FOR_REVIEW`**.
+
+**One requirement nothing reported until the submit was refused:**
+`privacyPolicyText`. App Store Connect will not accept a review item while an
+app-info localization lacks it, and it says so as an associated error on the
+ITEM, not on the version, so a version whose text, build, screenshots and price
+are all present still cannot be submitted. The field is app-wide, but only the
+**editable** app info can be written — the live one answers "The field 'subtitle'
+can not be modified in the current state". Both halves are now handled:
+`ios-store.mjs` writes it on every editable app info, and `--check` has a
+`privacy policy` row, so the next submission cannot be blocked by it.
+
 ### 2. Code — the Mac bundle id becomes `app.vitals.ios`
 
 One commit. Bundle id `app.vitals.desktop` → `app.vitals.ios`; the app group stays

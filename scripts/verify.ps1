@@ -292,6 +292,14 @@ $checks = @(
     # that moves them would advertise a version App Store Connect is not
     # reviewing. Pure file reads, so it costs the fast lane nothing.
     @{ Name = 'apple: listing held'; Script = 'node scripts/check-apple-hold.mjs' }
+    # No script may address a retired App Store Connect record: when the Mac
+    # became a platform of the iOS app (S30-01, ADR 0057) four scripts still
+    # named the old Mac record, and nothing failed until one of them ran.
+    # The TEST is what runs here, not the gate alone: it proves the fixtures
+    # (an id in code fails, the same id in a comment does not, an OKLCH
+    # coefficient and a Unix timestamp are not ids) and then scans the real
+    # tree, so one entry covers both arms. Pure file reads.
+    @{ Name = 'apple: app ids'; Script = 'node scripts/check-apple-app-ids.test.mjs' }
     # The four surfaces that carry a release's "what's new" text — the MSIX
     # listing, the Play changelog, the CHANGELOG section the release body is
     # rendered from, and the site's terms sentence — must all name the version

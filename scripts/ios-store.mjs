@@ -190,11 +190,23 @@ const version = check ? undefined : selectVersion(platformVersions);
 // later, so the listing keeps a whatsNew for the releases that can carry one.
 const firstReleaseOnPlatform =
   !check && !platformVersions.some((v) => v.attributes.appStoreState === 'READY_FOR_SALE');
-const info = check
-  ? undefined
-  : (await asc('GET', `/v1/apps/${APP}/appInfos`)).data.find(
+// An app carries ONE app info per state — the live one (READY_FOR_SALE) and the
+// one a draft version belongs to (PREPARE_FOR_SUBMISSION) — and the fields here
+// (subtitle, privacy URL, privacy policy text) are app-wide. Only the EDITABLE
+// one can be written: App Store Connect answers the live one with "The field
+// 'subtitle' can not be modified in the current state" (measured 2026-12-02),
+// which is also why the check below reads the same set rather than the live
+// record a submission never looks at.
+const infos = check
+  ? []
+  : (await asc('GET', `/v1/apps/${APP}/appInfos`)).data.filter(
       (i) => i.attributes.appStoreState !== 'READY_FOR_SALE',
     );
+if (!check && infos.length === 0) {
+  throw new Error(
+    'no editable app info: every one is READY_FOR_SALE, so no listing field can change',
+  );
+}
 if (!check) log('version', version.attributes.versionString, version.attributes.appStoreState);
 
 if (check) {
@@ -334,6 +346,40 @@ if (check) {
       Boolean(rda.contactEmail && rda.contactPhone),
     );
 
+    // The app info must carry a privacy policy URL AND text. App Store Connect
+    // refuses the SUBMISSION without them — "You must provide a value for the
+    // attribute 'privacyPolicyText'" — and it reports that as a state error on
+    // the review item, not on the version, so a complete-looking version can
+    // still be unsubmittable (measured 2026-12-02, iOS 1.7.0). Nothing else in
+    // this report would have shown it, which is why the row is here.
+    // Same set the apply path writes: the live app info cannot be modified at
+    // all ("The field 'subtitle' can not be modified in the current state"), so
+    // requiring its privacy text would be a check nobody could satisfy.
+    const infos = (await need(`/v1/apps/${app}/appInfos`)).data.filter(
+      (i) => i.attributes.appStoreState !== 'READY_FOR_SALE',
+    );
+    const missing = [];
+    let locales = 0;
+    for (const info of infos) {
+      const ilocs = (await need(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data;
+      locales += ilocs.length;
+      for (const l of ilocs) {
+        // Both fields are app-wide, so EVERY app info needs them: the live one
+        // is what the storefront shows, the draft one is what a submission is
+        // refused for. The state is in the name so a failure says which.
+        const where = `${l.attributes.locale} (${info.attributes.appStoreState})`;
+        if (!l.attributes.privacyPolicyUrl) missing.push(`${where} url`);
+        if (!l.attributes.privacyPolicyText) missing.push(`${where} text`);
+      }
+    }
+    add(
+      'privacy policy',
+      missing.length === 0
+        ? `${locales} localisation(s) with URL and text`
+        : `MISSING ${missing.join(', ')}`,
+      missing.length === 0 && locales > 0,
+    );
+
     // Price schedule. The schedule object always exists; a set price shows only
     // in its manualPrices, which answer 404 until one is.
     const prices = await call(`/v1/appPriceSchedules/${app}/manualPrices?limit=1`);
@@ -434,26 +480,37 @@ for (const [locale, l] of Object.entries(listing.locales)) {
       },
     });
   }
-  const iattrs = { subtitle: l.subtitle, privacyPolicyUrl: listing.privacyUrl };
-  // Re-read: creating a version localisation creates the app-info one too.
-  const ilocs = (await asc('GET', `/v1/appInfos/${info.id}/appInfoLocalizations`)).data;
-  const i = ilocs.find((x) => x.attributes.locale === locale);
-  if (i) {
-    await asc('PATCH', `/v1/appInfoLocalizations/${i.id}`, {
-      data: { type: 'appInfoLocalizations', id: i.id, attributes: iattrs },
-    });
-  } else {
-    await asc('POST', '/v1/appInfoLocalizations', {
-      data: {
-        type: 'appInfoLocalizations',
-        attributes: {
-          locale,
-          name: listing.names?.[locale] ?? 'Vitals: System Monitor',
-          ...iattrs,
+  // App-info localisations are app-wide, not per version: the privacy policy URL
+  // and its TEXT both belong here, and App Store Connect refuses a submission
+  // without the text even when the version itself is complete (2026-12-02).
+  // The text is carried by the listing that owns the app (the iPhone one).
+  const iattrs = {
+    subtitle: l.subtitle,
+    privacyPolicyUrl: listing.privacyUrl,
+    ...(l.privacyPolicyText ? { privacyPolicyText: l.privacyPolicyText } : {}),
+  };
+  // Re-read per app info: creating a version localisation creates the app-info
+  // one too, and there is one app info per state (see `infos` above).
+  for (const info of infos) {
+    const ilocs = (await asc('GET', `/v1/appInfos/${info.id}/appInfoLocalizations`)).data;
+    const i = ilocs.find((x) => x.attributes.locale === locale);
+    if (i) {
+      await asc('PATCH', `/v1/appInfoLocalizations/${i.id}`, {
+        data: { type: 'appInfoLocalizations', id: i.id, attributes: iattrs },
+      });
+    } else {
+      await asc('POST', '/v1/appInfoLocalizations', {
+        data: {
+          type: 'appInfoLocalizations',
+          attributes: {
+            locale,
+            name: listing.names?.[locale] ?? 'Vitals: System Monitor',
+            ...iattrs,
+          },
+          relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } },
         },
-        relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } },
-      },
-    });
+      });
+    }
   }
   log('localised', locale);
 }
