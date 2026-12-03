@@ -49,7 +49,9 @@ const asc = async (method, path, body) => {
 
 const mac = process.argv.includes('macos');
 const watch = process.argv.includes('--watch');
-const APP = mac ? '6827932703' : '6827931747';
+// One record for both: since S30-01 (ADR 0057) the iOS app carries the macOS
+// platform, so `--macos` only changes the platform and the locale keys below.
+const APP = '6827931747';
 const PLATFORM = mac ? 'MAC_OS' : 'IOS';
 // artefact folder -> ASC locale
 const LOCALES = mac ? { en: 'en-GB', ro: 'ro' } : { 'en-GB': 'en-GB', ro: 'ro' };

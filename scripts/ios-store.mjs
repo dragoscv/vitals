@@ -63,17 +63,17 @@ const log = (...a) => {
 const emit = (...a) => console.log(...a);
 
 // One entry per App Store record this script can touch: `--check` audits one, or
-// both with `--all`, and the apply path edits exactly one. `optional` marks a
-// record whose gaps are reported but never fail a combined run — the Mac app is
-// not on the Mac App Store by decision (D6, a notarised DMG), which
-// scripts/check-store-listing.mjs states the same way.
+// both with `--all`, and the apply path edits exactly one. Both entries name the
+// SAME app because S30-01 (ADR 0057) made the Mac a platform of the iOS record
+// rather than a second app; `platform` is what separates them. `optional` marks
+// a record whose gaps are reported but never fail a combined run, and nothing is
+// optional any more: the Mac edition ships from this release.
 const RECORDS = {
   ios: { app: '6827931747', platform: 'IOS', listing: '../apps/ios/store/listing.json' },
   macos: {
-    app: '6827932703',
+    app: '6827931747',
     platform: 'MAC_OS',
     listing: '../apps/desktop/store/macos-listing.json',
-    optional: true,
   },
 };
 const targets = all ? ['ios', 'macos'] : [mac ? 'macos' : 'ios'];

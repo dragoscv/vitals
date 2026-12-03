@@ -1,4 +1,4 @@
-// Proves the Apple half of a release is genuinely held.
+// Proves no Apple listing names a version the repository has not reached.
 //
 // Vitals ships one version number in six manifests, but the two App Store
 // listing files lag it on purpose. scripts/ios-store.mjs applies a listing to
@@ -11,20 +11,24 @@
 // which were left describing 1.3.0 (iPhone) and 1.2.0 (Mac) — a deliberate
 // hold that lived only in a handoff note until this guard.
 //
-// What is checked, offline: the version a listing carries must be strictly
-// BEHIND the version the repository is being built at, taken from the
-// per-platform manifest — apps/ios/project.yml MARKETING_VERSION for the
-// iPhone listing, apps/desktop/src-tauri/tauri.conf.json for the Mac one.
-// Equality fails: while a submission is held, a listing naming the
-// repository's own version can only have been moved by a well-meaning ripple
-// pass, and its text would be applied to the record still under review. This
-// is a HOLD assertion, not a permanent rule: the day the new version is
-// genuinely submitted to Apple the listing moves with it, and the expectation
-// here is re-decided on purpose.
+// What is checked, offline: the version a listing carries must never be AHEAD
+// of the version the repository is being built at, taken from the per-platform
+// manifest — apps/ios/project.yml MARKETING_VERSION for the iPhone listing,
+// apps/desktop/src-tauri/tauri.conf.json for the Mac one. A listing naming a
+// version the repository has not reached can only have come from a typo or a
+// partial ripple, and ios-store.mjs would PATCH it onto whichever record is
+// editable.
+//
+// Equality is allowed, and is the ordinary shape of a release: when the version
+// is genuinely submitted the listing moves with it. Re-decided 2026-12-02
+// (S30-01): the 1.7.0 release is being submitted to Apple, so both listings
+// name 1.7.0, and the previous strict-behind assertion became a report instead
+// of a verdict. A listing strictly behind still prints as `held` — App Store
+// Connect, not this tree, is what records which version is under review.
 //
 // The version under review is NOT recoverable offline — App Store Connect is
-// the only place that records it — so this proves the relationship (behind),
-// not the absolute number. That is stated rather than guessed.
+// the only place that records it — so this proves the relationship (never
+// ahead), not the absolute number. That is stated rather than guessed.
 //
 //   node scripts/check-apple-hold.mjs          human output, exit 1 when moved
 //   node scripts/check-apple-hold.mjs --json    the same verdict, machine-readable
@@ -142,7 +146,8 @@ const verdicts = LISTINGS.map((listing) => {
       detail: 'the app version could not be read, so the hold cannot be proven',
     };
   }
-  if (compare(carried, listing.app) < 0) {
+  const order = compare(carried, listing.app);
+  if (order < 0) {
     return {
       ...base,
       carried,
@@ -151,12 +156,21 @@ const verdicts = LISTINGS.map((listing) => {
       detail: `describes ${carried} while the app is at ${listing.app}; held for the version App Store Connect is still reviewing`,
     };
   }
+  if (order === 0) {
+    return {
+      ...base,
+      carried,
+      state: 'aligned',
+      ok: true,
+      detail: `describes ${carried}, the version being submitted now`,
+    };
+  }
   return {
     ...base,
     carried,
-    state: 'moved',
+    state: 'ahead',
     ok: false,
-    detail: `names ${carried}, which is not behind the app version ${listing.app}; ${risk}`,
+    detail: `names ${carried}, AHEAD of the app version ${listing.app}: a listing cannot describe a version the repository has not reached; ${risk}`,
   };
 });
 
@@ -172,13 +186,13 @@ if (asJson) {
   );
 } else {
   for (const v of verdicts) {
-    const tag = v.state === 'held' ? 'held' : v.ok ? v.state : 'MOVED';
+    const tag = v.state === 'held' ? 'held' : v.ok ? v.state : 'AHEAD';
     log(`apple hold: ${tag.padEnd(5)} ${v.file} — ${v.detail}`);
   }
   log(
     ok
-      ? 'apple hold: OK — every listing is behind the version the app is being built at'
-      : 'apple hold: FAILED — the Apple submission is no longer held',
+      ? 'apple hold: OK — every listing names the version being submitted, or one behind it'
+      : 'apple hold: FAILED — a listing names a version the app has not reached',
   );
 }
 

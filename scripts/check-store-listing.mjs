@@ -70,12 +70,14 @@ import { asc, ascToken } from './lib/asc.mjs';
 import { playCredentialsAvailable, readProductionTrack } from './play-rollout.mjs';
 
 // The iPhone app is the product: a released version of it that nobody can
-// install is the failure this script exists for. The Mac app is watched too,
-// but it is not on the Mac App Store by decision (D6: it ships a notarised
-// DMG), so a missing availability record there is reported, never failed.
-// Promote that one branch to a failure on the day the Mac store build ships.
+// install is the failure this script exists for. Since S30-01 (ADR 0057) the
+// Mac is not a second record any more — the iOS app 6827931747 carries the
+// macOS platform (universal purchase), so both halves now read the same app.
+// The Mac probe is kept because it is the platform whose store leg was the one
+// missing, and its availability is now a failure rather than a warning: the
+// Mac store build ships from this release.
 const IPHONE = { id: '6827931747', label: 'iPhone' };
-const MAC = { id: '6827932703', label: 'Mac' };
+const MAC = { id: '6827931747', label: 'Mac' };
 const LOOKUP = `https://itunes.apple.com/lookup?id=${IPHONE.id}`;
 const PAGES = [
   `https://apps.apple.com/app/id${IPHONE.id}`,
@@ -302,17 +304,18 @@ if (!hasCredentials) {
 
   await listVersions(IPHONE, versions);
 
-  // Reported, never failed: see the D6 note on MAC above.
+  // Failed, not reported: see the comment on MAC above — the Mac store build
+  // ships from this release, so an app nobody can install there is a finding.
   const macResponse = await request(`/v1/apps/${MAC.id}/appAvailabilityV2`);
   macAvailability.status = macResponse.status;
   if (macResponse.status === 0) {
     couldNotRun.push(`mac appAvailabilityV2: ${macResponse.error}`);
     say('mac availability: could not be read');
   } else if (macResponse.status === 404) {
-    warnings.push(
-      `app ${MAC.id} (${MAC.label}) has no availability record — expected while it is not on the Mac App Store (D6)`,
+    failures.push(
+      `app ${MAC.id} (${MAC.label}) has no availability record — nobody can install the Mac edition`,
     );
-    say(`mac availability: 404 — no record (expected: ${MAC.label} ships a notarised DMG, D6)`);
+    say(`mac availability: 404 — no record (${MAC.label} would be uninstallable from the store)`);
   } else if (macResponse.status !== 200) {
     couldNotRun.push(`mac appAvailabilityV2 returned HTTP ${macResponse.status}`);
     say(`mac availability: HTTP ${macResponse.status} (could not be read)`);
