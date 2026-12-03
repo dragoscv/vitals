@@ -10526,3 +10526,32 @@ fleet-stop button) as `todo` from its 2026-11-30 import, but the button is
 implemented (`crates/vitals-agents/src/fleet.rs` and
 `apps/desktop/src/features/agents/FleetStopButton.tsx`) and the row is `done` in
 the CSV; the ledger is corrected so it carries no false open row.
+
+## Tracker additions and the Microsoft Store wait (2026-12-03)
+
+**Three items that lived only in prose are now rows.** The tracker had no row for
+the watch install, the Microsoft Store certification or the EU trader declaration,
+so each was known only from conversation:
+
+- **S15-10 — the Wear OS build has never run on a real watch.** The wear APK ships
+  with every release but installing it needs Wireless debugging ON on the Galaxy
+  Watch and then `adb connect` + `adb install -r`; only the owner holds the device.
+- **S26-78 — 1.7.0.0 is in Microsoft Store certification, not published.** Read live
+  from Partner Center: "Update in certification", Publishing Status step 2 of 4
+  (Submission 10, last modified 12/02/2026). A submitted package cannot be withdrawn.
+- **S30-02 — trader status under the EU DSA.** Until it is declared the account's
+  apps are absent from EU storefronts; measured with the public iTunes lookup,
+  `resultCount` is 1 for US/GB/CH and 0 for RO/DE/FR/IT/ES/PL/NL. The checklist of
+  what to enter is `docs/store/dsa-trader-declaration.md`.
+
+**S29-05 keeps its status with one surface named.** The 1.7.0 release row is done
+for winget, Chocolatey, Scoop, npm and Google Play, but the Microsoft Store has not
+published yet, so the row now says so and points at S26-78 rather than reading as
+"every surface" without qualification.
+
+**One id was already taken, and the collision was caught by the CSV parser, not by
+a search.** `S26-73` already named the Settings/Accounts desktop slice; its id cell
+is quoted in `docs/tracker.csv`, so a plain substring search for `S26-73,` missed it
+and the first attempt wrote the Store row's ledger entry over that item. The row
+append itself was refused because the parser saw the quoted id, the ledger item was
+restored from its own prior record, and the Store row went to the free id `S26-78`.
