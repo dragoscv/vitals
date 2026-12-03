@@ -23,7 +23,7 @@ const OLD_IDENTIFIER: &str = "app.vitals.desktop";
 const NEW_IDENTIFIER: &str = "app.vitals.ios";
 
 /// The files worth carrying. Anything else under the old directory (the
-/// WebView2 cache) is rebuilt on first run and is deliberately left behind.
+/// `WebView2` cache) is rebuilt on first run and is deliberately left behind.
 const CARRIED: &[&str] = &["settings.json", "dashboard.json"];
 
 /// The base directory the identifier folder sits in, per platform.
