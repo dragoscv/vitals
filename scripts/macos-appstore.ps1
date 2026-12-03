@@ -101,4 +101,14 @@ $cmd = "export PATH=`$HOME/.local/bin:`$HOME/.cargo/bin:/opt/homebrew/bin:`$PATH
 & ssh @ssh $target $cmd *>&1 | Tee-Object -FilePath $log
 $rc = $LASTEXITCODE
 Write-Host "macos-appstore $Mode @ $sha (build $build) -> rc=$rc (log $log)"
+
+# The same step the iPhone driver runs, for the same reason: an upload does not
+# attach itself to a version, and a macOS version whose string App Store Connect
+# created as 1.0 cannot even take a 1.7.0 build until this moves it.
+if ($Mode -eq 'upload' -and $rc -eq 0) {
+  $want = (Get-Content (Join-Path $repo 'apps\desktop\src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version
+  Write-Host "attach: build $build -> macOS $want"
+  & node (Join-Path $repo 'scripts\apple-attach-build.mjs') --platform macos --version $want
+  if ($LASTEXITCODE -ne 0) { $rc = $LASTEXITCODE }
+}
 exit $rc

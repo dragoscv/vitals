@@ -150,4 +150,16 @@ if ($Mode -ne 'upload') {
   $rc = $LASTEXITCODE
 }
 Write-Host "ios-build $Mode @ $sha (build $build) -> rc=$rc (log $log)"
+
+# An upload leaves the build in the account; the version it belongs to still has
+# to be told. That was a manual three-call step until 2026-12-02, and it is
+# exactly the step a release with two platforms forgets — so it happens here,
+# after a successful upload only. A failure to attach is reported as a failure:
+# a build nobody attached is not a release.
+if ($Mode -eq 'upload' -and $rc -eq 0) {
+  $want = (Select-String -Path (Join-Path $repo 'apps\ios\project.yml') -Pattern "^\s*MARKETING_VERSION:\s*'?([^'\r\n#]+?)'?\s*$").Matches[0].Groups[1].Value.Trim()
+  Write-Host "attach: build $build -> iOS $want"
+  & node (Join-Path $repo 'scripts\apple-attach-build.mjs') --platform ios --version $want
+  if ($LASTEXITCODE -ne 0) { $rc = $LASTEXITCODE }
+}
 exit $rc

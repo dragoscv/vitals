@@ -52,15 +52,38 @@ const versions = (
 ).data;
 // The version to fill: the one named, else the only editable one.
 const editable = versions.filter((v) => EDITABLE.includes(v.attributes.appStoreState));
-const version = want
-  ? versions.find((v) => v.attributes.versionString === want)
-  : editable.length === 1
-    ? editable[0]
-    : undefined;
+let version = want ? versions.find((v) => v.attributes.versionString === want) : undefined;
+// App Store Connect gives a NEW platform its own default (macOS was created as
+// 1.0 while the app ships 1.7.0), and a build only attaches to a version whose
+// version string matches what was uploaded. Renaming the single editable version
+// is what carries the record forward, and it is only possible while nothing is
+// attached or submitted — which is exactly when this runs.
+if (!version && want && editable.length === 1) {
+  const from = editable[0];
+  if (dryRun) {
+    console.log(
+      `DRY RUN — would move ${platform} ${from.attributes.versionString} to ${want} and attach`,
+    );
+    process.exit(0);
+  }
+  await asc('PATCH', `/v1/appStoreVersions/${from.id}`, {
+    data: {
+      type: 'appStoreVersions',
+      id: from.id,
+      attributes: { versionString: want },
+    },
+  });
+  console.log(`moved ${platform} ${from.attributes.versionString} to ${want} (${from.id})`);
+  version = {
+    ...from,
+    attributes: { ...from.attributes, versionString: want },
+  };
+}
+if (!version && !want && editable.length === 1) version = editable[0];
 if (!version) {
   throw new Error(
     want
-      ? `${platform} version ${want} not found; found ${list(versions).join(', ') || 'none'}`
+      ? `${platform} version ${want} not found and ${editable.length} editable version(s) to move; found ${list(versions).join(', ') || 'none'}`
       : `${platform} has ${editable.length} editable versions; pass --version <string>: ${list(editable).join(', ') || 'none'}`,
   );
 }
