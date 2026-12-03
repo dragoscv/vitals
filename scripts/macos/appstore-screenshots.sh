@@ -9,6 +9,18 @@
 #
 # Needs a logged-in GUI session (GitHub's macos runners have one; vmui-mac
 # has no GPU and no console user, so it cannot capture).
+#
+# Measured again on 2026-12-02 rather than assumed, because the Mac App Store
+# version of 1.7.0 needs these images and vmui-mac is the only Mac here:
+# - the guest DOES have a console GUI session (`who` -> `dragos console`,
+#   `launchctl print gui/501`), so the reason is not a missing session;
+# - `screencapture` refuses anyway: "could not create image from display" for
+#   the screen and "could not create image from window" for `-l <winid>`;
+# - dumping the framebuffer from the HOST over QEMU QMP ("screendump" on
+#   127.0.0.1:4444) works but returns a blank 1920x1080 frame: one colour,
+#   #E5E5E5, stddev 0, colors 1. The guest's WindowServer draws its windows,
+#   but nothing reaches QEMU's VRAM, so VNC cannot show them either.
+# So this script needs a Mac whose display macOS will actually share.
 set -euo pipefail
 OUT="${1:?usage: $0 <out-dir>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

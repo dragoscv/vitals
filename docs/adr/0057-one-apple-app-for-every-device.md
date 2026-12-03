@@ -122,12 +122,27 @@ slice.
    to `app.vitals.ios`, **including the data-directory migration** above, in one
    commit; prove it with `rg` that nothing live still says `app.vitals.desktop` and
    with `scripts/check-drift.ps1`.
-5. **Guest:** build the macOS app (and a tvOS target) under `app.vitals.ios` and
-   upload; the iOS build is unchanged.
-6. **Listings:** the macOS and tvOS versions inherit metadata from iOS except
-   promotional text, description and screenshots — fill those in.
+   **Done 2026-12-02** (`b4bfb826`, plus the store tooling in `6c68dc86` and
+   `9540d0dd`: every script that named the old Mac record now selects by platform
+   on `6827931747`).
+5. **Guest:** build the macOS app under `app.vitals.ios` and upload; the iOS build
+   is unchanged. **Done 2026-12-02**: macOS build 672 (`VALID`, marketing version
+   1.7.0) uploaded and attached to the macOS version. A **tvOS target does not
+   exist** — the tvOS platform was added to the record, but no tvOS app has been
+   written, so that platform has no version to submit.
+6. **Listings:** the macOS version inherits metadata from iOS except promotional
+   text, description and screenshots. **Done for text 2026-12-02** (both locales
+   applied). **Blocked on screenshots**: the Mac App Store needs at least one per
+   locale, and `vmui-mac` cannot produce one — `screencapture` is refused
+   ("could not create image from display"/"from window") even though the guest has
+   a console GUI session, and a QEMU QMP `screendump` from the host returns a blank
+   frame (one colour, `#E5E5E5`, stddev 0): the guest's WindowServer never writes
+   to QEMU's VRAM. Evidence and the two remaining routes are in the runbook.
 7. **Submit**, and after at least two platforms are approved the app is a universal
-   purchase.
+   purchase. **Held**: owner decision D6 (S23-16) was "no new Mac App Store
+   submission until Apple answers the 4.3 Spam / 4.2.6 questions" that rejected
+   the old Mac record, so the submit is the owner's call, not a step an agent
+   takes on its own.
 
 ## Consequences
 

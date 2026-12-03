@@ -26,6 +26,50 @@ The old Mac app `6827932703` (bundle `app.vitals.desktop`) must be removed from
 sale: it is a rejected first version, so nothing is lost, and Apple transfers no
 reviews between records. Its product page then disappears.
 
+## Done 2026-12-02
+
+- **The macOS build is uploaded and attached.** `scripts/macos-appstore.ps1
+-Mode upload -Ref origin/main` (commit `564cd111`) built the sandboxed,
+  universal `.app`, signed it, packaged `VitalsMonitor_1.7.0_672.pkg` and uploaded
+  it; the App Store Connect API reads it back as a `VALID` macOS build with
+  marketing version **1.7.0** attached to the macOS version (`e825e2fd`, moved
+  from 1.0 to 1.7.0 by `PATCH /v1/appStoreVersions`).
+- **The macOS listing is applied**, both locales: `node scripts/ios-store.mjs
+--platform macos` set the description, keywords, promotional text, subtitle,
+  URLs, copyright, category, content rights, age rating, review contact and the
+  free price schedule. `--check --platform macos` then reported every row set
+  except the screenshots.
+- **The store tooling was corrected for the merged record**: `ios-store.mjs`,
+  `ios-screenshots-upload.mjs`, `check-store-listing.mjs` and
+  `check-apple-hold.mjs` all named the old Mac app `6827932703`; they now name
+  `6827931747` and select by platform. The hold gate's strict-behind assertion
+  became a "never AHEAD" assertion, because a listing that names the version
+  being submitted is the ordinary shape of a release.
+
+### Screenshots: a Mac App Store version needs them, and this VM cannot take them
+
+The store **requires at least one screenshot per locale** for a macOS version —
+`node scripts/ios-store.mjs --check --platform macos` reports `en-GB screenshots
+none`, `ro screenshots none` and exits non-zero. Measured on 2026-12-02, they
+cannot be produced on `vmui-mac`:
+
+- `screencapture` is refused there: `could not create image from display`
+  (full screen) and `could not create image from window` (`-l <winid>`, the mode
+  `appstore-screenshots.sh` uses). The guest has a console GUI session
+  (`who` → `dragos console`, `launchctl print gui/501`), so this is not a
+  missing session — macOS will not hand a screen image to a process outside it.
+- Dumping the framebuffer from the **host** over QEMU QMP (`{"execute":
+"screendump"}` on 127.0.0.1:4444, which works) returns a **blank screen**: the
+  1920x1080 PPM is one colour, `#E5E5E5`, `stddev=0`, `colors=1`. The guest's
+  WindowServer reports a 1920x1080 display and its windows (`Finder`, `Safari`,
+  `loginwindow`), but nothing it draws reaches QEMU's VRAM. So neither QMP nor a
+  VNC client can see this VM's UI, and no guest-side or host-side trick can
+  photograph it.
+
+Two routes remain, both the owner's to choose: real captures from a Mac with a
+working display, or a decision to ship the Mac edition without store
+screenshots (which App Store Connect refuses at "Add for Review").
+
 ### 2. Code — the Mac bundle id becomes `app.vitals.ios`
 
 One commit. Bundle id `app.vitals.desktop` → `app.vitals.ios`; the app group stays
