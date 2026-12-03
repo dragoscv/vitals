@@ -10482,3 +10482,47 @@ takes the old Mac off sale; the code changes the Mac bundle id `app.vitals.deskt
 identifier is also the data-directory key); the guest builds and uploads macOS
 (and a tvOS target) under `app.vitals.ios`; the macOS/tvOS listings are filled and
 the app is submitted.
+
+## Tracker reconciliation (2026-12-03)
+
+The file of record was behind the ledger. Every open row was re-read against the
+live facts and brought in step, and the two now agree: `docs/tracker.csv` is the
+per-item record, `docs/VITALS.ledger.jsonl` the append-only ledger, and
+`docs/VITALS.csv` / `docs/VITALS.md` its generated views.
+
+**S23-16 closed as superseded.** The owner decided on 2026-12-02 (ADR 0057 and
+`docs/store/apple-unified-app.md`) that the Mac submission goes under the unified
+iOS record `6827931747`, so decision D6 no longer governs and the retired Mac
+record `6827932703` (bundle `app.vitals.desktop`) carries no submission. The App
+Store Connect API, read on 2026-12-03, confirms the shape: the unified record's
+iOS 1.7.0 (`25b3b7de`) is `WAITING_FOR_REVIEW` with build 675 `VALID`, its macOS
+1.7.0 (`e825e2fd`) is `PREPARE_FOR_SUBMISSION` with build 672 `VALID`, and the old
+record still shows its single version `REJECTED`.
+
+**S29-12 moved to `blocked`.** The write is landed and verified offline (commits
+`f6fc204f`, `79dbbe00`, `356d937b`, `3fd2ee11` are ancestors of `origin/main`):
+the corrected ITE PWM register table, the seven-bit manual duty that never sets
+the automatic-curve bit, the writer that arms `pwm_enable` first, the restore
+journal, the helper actor and the named-pipe dispatcher whose round trip refused
+a fan lowering with a typed error. What remains — validate the register table on
+the actual board, then expose `Capability::FanControl` only after an end-to-end
+write is proved — needs the owner **at the machine** and cannot be advanced here.
+
+**S30-01 moved to `blocked`.** The iPhone half of 1.7.0 is in review; the Mac
+edition does not ship this round because a macOS version needs at least one
+screenshot per locale and `vmui-mac` cannot take one (`screencapture` refused; a
+QEMU QMP screendump returns a single-colour frame); tvOS stays on the record with
+no app behind it; and the old Mac record is the owner's to take off sale.
+
+**S24-07, S24-10 and S26-40 re-checked, still `blocked`.** Their file-side work is
+complete and their blockers have not moved: the Play console and App Store App
+Privacy forms plus a demo vmui account (owner), a reading from a Mac that has a
+battery (owner hardware), and a code-signing certificate (a commercial OV/EV
+certificate or a SignPath Foundation signature). `gh secret list` still reports no
+`WINDOWS_CERTIFICATE`.
+
+**A false open row was closed in the ledger.** The ledger held **S28-01** (the
+fleet-stop button) as `todo` from its 2026-11-30 import, but the button is
+implemented (`crates/vitals-agents/src/fleet.rs` and
+`apps/desktop/src/features/agents/FleetStopButton.tsx`) and the row is `done` in
+the CSV; the ledger is corrected so it carries no false open row.
