@@ -178,12 +178,18 @@ const auditVersion = (data) => {
 // for review, as on 2026-11-18 — still gets audited instead of exiting on
 // "no editable version", which is what the incident needed and did not get.
 // The limit is 50 so several versions are visible to the ambiguity check.
-const version = check
-  ? undefined
-  : selectVersion(
-      (await asc('GET', `/v1/apps/${APP}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`))
-        .data,
-    );
+const platformVersions = check
+  ? []
+  : (await asc('GET', `/v1/apps/${APP}/appStoreVersions?filter[platform]=${PLATFORM}&limit=50`))
+      .data;
+const version = check ? undefined : selectVersion(platformVersions);
+// The first version of a platform has nothing to describe a change FROM, and
+// App Store Connect says so by refusing the field: "409 STATE_ERROR: Attribute
+// 'whatsNew' cannot be edited at this time" (the macOS platform on 2026-12-02,
+// its first release under the iOS record). Detected here rather than caught
+// later, so the listing keeps a whatsNew for the releases that can carry one.
+const firstReleaseOnPlatform =
+  !check && !platformVersions.some((v) => v.attributes.appStoreState === 'READY_FOR_SALE');
 const info = check
   ? undefined
   : (await asc('GET', `/v1/apps/${APP}/appInfos`)).data.find(
@@ -410,9 +416,10 @@ for (const [locale, l] of Object.entries(listing.locales)) {
     // version, so it is sent only when the listing carries one. Without this
     // line the field is silently ignored: apps/ios/store/listing.json has
     // always had a whatsNew and nothing ever applied it.
-    ...(l.whatsNew ? { whatsNew: l.whatsNew } : {}),
+    ...(l.whatsNew && !firstReleaseOnPlatform ? { whatsNew: l.whatsNew } : {}),
   };
-  // "What's new" is refused on a first version.
+  if (l.whatsNew && firstReleaseOnPlatform)
+    log(`${locale}: whatsNew not sent — first release on ${PLATFORM}`);
   const v = vlocs.find((x) => x.attributes.locale === locale);
   if (v) {
     await asc('PATCH', `/v1/appStoreVersionLocalizations/${v.id}`, {
