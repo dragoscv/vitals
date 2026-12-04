@@ -282,3 +282,46 @@ behaves as declared.
   vmui demo. Its own pairing path is `POST /api/v1/pair`
   (`crates/vitals-server/src/router.rs`; `docs/api/README.md`) and it is off
   until the user turns remote access on in the PC's Settings.
+
+## 6. The host that is used, exposed on 2026-12-04
+
+The public host named as a requirement in section 4 is the owner's **homepi**,
+which already runs the Vatra instance the Health feature was proved against. It
+served tailnet-only on `https://homepi.taild1532d.ts.net:8443`; on 2026-12-04 the
+three routes a reviewer needs were added to the **public** Funnel on port 443,
+each proxied to the same Next.js app on `127.0.0.1:3737`:
+
+- `GET /api/v1/me/health` — the reading;
+- `POST /api/devices/pair` and `GET /api/devices/pair?id=…` — pairing;
+- `POST /api/devices/self/revoke` — disconnect.
+
+The pre-existing public handler, `/hooks/contact`, is untouched. Verify from
+anywhere (the first needs no token):
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://homepi.taild1532d.ts.net/api/v1/me/health   # 401
+```
+
+**Tear it down** (on `homepi`). `tailscale funnel --https=443 off` removes
+_every_ handler on the public 443 listener, `/hooks/contact` included, so
+restore that one afterwards. This exact cycle was run and verified on
+2026-12-04:
+
+```sh
+sudo tailscale funnel --https=443 off
+sudo tailscale funnel --bg --yes --set-path /hooks/contact http://127.0.0.1:3737/api/hooks/contact
+```
+
+The tailnet-only serve on port `8443` is a different listener and is not
+affected.
+
+**Bring the reviewer routes back:**
+
+```sh
+sudo tailscale funnel --bg --yes --set-path /api/v1/me/health         http://127.0.0.1:3737/api/v1/me/health
+sudo tailscale funnel --bg --yes --set-path /api/devices/pair         http://127.0.0.1:3737/api/devices/pair
+sudo tailscale funnel --bg --yes --set-path /api/devices/self/revoke  http://127.0.0.1:3737/api/devices/self/revoke
+```
+
+`tailscale funnel status` lists the handlers. The readings a reviewer sees are
+the owner's own (section 1); revoke the device in Vatra when done (section 4d).
