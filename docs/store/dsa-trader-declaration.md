@@ -60,3 +60,19 @@ runs; it does **not** make it purchasable in the EU, so it does not move S30-02.
 - The measurement above is reproducible with
   `node .copilot-tmp/check-storefronts.mjs 6827931747 us,gb,ch,ro,de,fr,it,es,pl,nl`
   (or any `https://itunes.apple.com/lookup?id=6827931747&country=<cc>` call).
+
+## Current state (2026-12-04, read from the console)
+
+The declaration is not merely absent — it exists and was **Rejected**. In App
+Store Connect → **Business** → **Compliance**, the row reads
+`Digital Services Act | 27 Countries or Regions | Nov 10, 2026 | Rejected`,
+and the banner above it says "To make your content available on the App Store in
+the European Union (EU), you need to let us know whether or not you are a
+trader", with a **Complete Compliance Requirements** button. That button opens a
+**Digital Services Act Compliance** dialog with two choices — "I'm a trader under
+the DSA" (the account holds an active Paid Apps Agreement, so this is the true
+one) or "I'm not a trader under the DSA or I don't plan to distribute in the EU"
+— and, for the trader route, the address, phone and email that are posted on the
+product page. The owner opens the Digital Services Act row on the same page to
+read why the 2026-11-10 submission was returned, corrects it, and saves. Nothing
+here is a code change and no agent may make a legal declaration.
