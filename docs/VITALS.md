@@ -474,9 +474,9 @@
 
 ## S30
 
-| key    | title                                                                       | status  | group | owner | priority | updated                  | notes |
-| ------ | --------------------------------------------------------------------------- | ------- | ----- | ----- | -------- | ------------------------ | ----- |
-| S30-02 | Declare trader status under the EU DSA, or every app is invisible in the EU | blocked | S30   |       |          | 2026-12-03T10:17:28.563Z |       |
+| key    | title                                                                       | status  | group | owner | priority | updated                  | notes                                                                                                                                                                                                                                                                                                                                              |
+| ------ | --------------------------------------------------------------------------- | ------- | ----- | ----- | -------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S30-02 | Declare trader status under the EU DSA, or every app is invisible in the EU | blocked | S30   |       |          | 2026-12-04T08:41:06.602Z | 2026-12-04: the App Store Connect console shows the DSA declaration was submitted and REJECTED (Digital Services Act, 27 Countries or Regions, Nov 10 2026, Rejected); a Complete Compliance Requirements button opens a trader/non-trader dialog the owner completes. Detail in docs/tracker.csv S30-02 and docs/store/dsa-trader-declaration.md. |
 
 ## S4
 
