@@ -214,7 +214,54 @@ fn fan_probe() -> i32 {
         }
         Err(e) => eprintln!("fans: {e}"),
     }
+    // The PWM control registers, read-only: the numbers ADR 0054 requires to
+    // be validated on the actual board before any write is switched on. This
+    // prints the register each header's duty would go to (the table's own
+    // data) and what is in it now, so a person can compare it against the
+    // board's own fan utility. Bit 7 set means the chip's firmware curve is
+    // driving the header (`it87.c`: `pwm_mode` reads it as "Automatic"); the
+    // low seven bits are the manual duty. Nothing here writes.
+    match vitals_sensors::fan_plan::FanPlanner::new(io.name()) {
+        Ok(planner) => {
+            println!(
+                "pwm control registers for {} (bit 7 set = the chip's own curve):",
+                planner.spec().family
+            );
+            for index in 0..planner.spec().duty_registers.len() {
+                let header = format!("Fan {}", index + 1);
+                match planner.plan(&header, vitals_sensors::fan_plan::MAX_PERCENT) {
+                    Ok(plan) => match io.read_pwm(&plan) {
+                        Ok(byte) => println!(
+                            "  {header}  reg {:#04x} = {}",
+                            plan.register,
+                            describe_pwm(byte)
+                        ),
+                        Err(e) => eprintln!("  {header}: read failed: {e}"),
+                    },
+                    Err(e) => println!("  {header}: {e}"),
+                }
+            }
+        }
+        Err(e) => println!("pwm control registers: {e}"),
+    }
     exit::OK
+}
+
+/// A PWM control byte as "automatic" or "manual at N %", for `fan-probe`.
+///
+/// The inverse of [`vitals_sensors::fan_plan`]'s encoder, rounded the same way,
+/// so a value this prints as "manual at 63 %" is a value a write of 63 % would
+/// produce. Read-only and pure, so the formatting is pinned by a test.
+#[cfg(windows)]
+fn describe_pwm(byte: u8) -> String {
+    use vitals_sensors::fan_plan::{PWM_AUTO_BIT, PWM_DUTY_MASK};
+    let duty = u32::from(byte & PWM_DUTY_MASK);
+    let percent = (duty * 100 + u32::from(PWM_DUTY_MASK) / 2) / u32::from(PWM_DUTY_MASK);
+    if byte & PWM_AUTO_BIT != 0 {
+        format!("{byte:#04x} (automatic, chip curve)")
+    } else {
+        format!("{byte:#04x} (manual, {percent}%)")
+    }
 }
 
 /// Privileged, one header at a time: arm software PWM, write a manual duty,
@@ -396,5 +443,33 @@ mod tests {
             !lowering_is_refused(HeaderKind::Fan, 0x10, 25, false),
             "raising is always allowed"
         );
+    }
+
+    #[test]
+    fn describe_pwm_names_the_chip_curve_and_the_manual_duty() {
+        // Bit 7 set means the firmware's own curve drives the header
+        // (`it87.c`: `pwm_mode` reads it as "Automatic"), whatever the low bits
+        // hold; without it, the low seven bits are the manual duty.
+        assert_eq!(describe_pwm(0x80), "0x80 (automatic, chip curve)");
+        assert_eq!(describe_pwm(0xf0), "0xf0 (automatic, chip curve)");
+        assert_eq!(describe_pwm(0x00), "0x00 (manual, 0%)");
+        assert_eq!(describe_pwm(0x7f), "0x7f (manual, 100%)");
+    }
+
+    #[test]
+    fn describe_pwm_round_trips_every_duty_the_planner_can_produce() {
+        // `fan-probe` must show the percentage a write of that number would
+        // produce, so the formatter has to invert the encoder across the whole
+        // allowed range, not just at the ends.
+        use vitals_sensors::fan_plan::{FanPlanner, MAX_PERCENT, MIN_PERCENT};
+        let planner = FanPlanner::new("IT8689E").expect("a known chip");
+        for percent in MIN_PERCENT..=MAX_PERCENT {
+            let value = planner.plan("Fan 1", percent).expect("in range").value;
+            assert_eq!(
+                describe_pwm(value),
+                format!("{value:#04x} (manual, {percent}%)"),
+                "the formatter disagreed with the encoder at {percent}%"
+            );
+        }
     }
 }
