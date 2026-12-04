@@ -246,3 +246,30 @@ in this order ([`docs/signing.md`](../signing.md) section 4):
 - The Foundation's own form could not be read, so any field it asks for beyond
   those above is UNVERIFIED; the requirements listed in section 3 are quoted
   from [`docs/repository-security.md`](../repository-security.md) section 4.
+
+## 7. Submitting the application (2026-12-04)
+
+The Foundation takes applications at <https://signpath.org/apply> ("Apply for
+Free Code Signing"), an embedded form. It asks for the project's repository URL,
+its download-page URL and a description, all in section 4 above and, for
+convenience, the repository is `https://github.com/dragoscv/vitals` and the
+download page is `https://vitals.dragoscatalin.ro/download/`.
+
+Two things a reviewer checks are already true here: `LICENSE` at the repository
+root, and a README that says what the product is and where it downloads. The
+form also expects the download page to reference SignPath; this repository's
+security notice already says signing is being set up. The application is made
+under the project's own SignPath account, with two-factor authentication
+enabled, so it is the owner's to submit — this repository cannot submit it.
+
+**After approval** the Foundation requires a **code signing policy** on the
+project's home page, with the term "Code signing policy" also referenced from
+the download and release pages, containing this exact sentence:
+
+> Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
+together with the signing team's roles (committers/reviewers and approvers) and
+a link to the privacy policy, and the SignPath GitHub App installed with those
+roles defined. That is a follow-up slice; `.github/workflows/release.yml` does
+not change until a policy exists, because the Windows leg signs only when
+`WINDOWS_CERTIFICATE` is present (section 2).
