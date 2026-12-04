@@ -106,7 +106,7 @@ S15-06,"Release pipeline for Android: signed APK/AAB, GitHub Release, Obtainium"
 S15-07,Play Store listing and internal track,done,S15,,,2026-11-30T14:55:43.755Z,
 S15-08,Google TV app,done,S15,,,2026-11-30T14:55:43.756Z,
 S15-09,Samsung Tizen TV app,done,S15,,,2026-11-30T14:55:43.756Z,
-S15-10,Wear OS: the 1.7.0 watch app has never been installed on the Galaxy Watch,done,S15,,,2026-12-04T11:01:55.625Z,
+S15-10,Wear OS: the 1.7.0 watch app has never been installed on the Galaxy Watch,done,S15,,,2026-12-04T12:07:21.841Z,"Installed watch build also declares a Wear tile (VitalsTileService) and two complications (CpuComplicationService, TemperatureComplicationService); the watch carries the ro.horae.watchface.fitvitalsarc face. Not exercised: tile/complication rendering on a live face, PC pairing. 2026-12-04."
 S16-01,"Every dependency at latest stable, Tauri 2.12 on both sides",done,S16,,,2026-11-30T14:55:43.758Z,
 S16-02,"Local API read-only, attach pipe DACL, LAN headers and limits",done,S16,,,2026-11-30T14:55:43.759Z,
 S16-03,Supply chain and repository protection,done,S16,,,2026-11-30T14:55:43.759Z,
