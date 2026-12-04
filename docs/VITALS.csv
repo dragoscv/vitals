@@ -364,7 +364,8 @@ S3-02,Periodic history flush,done,S3,,,2026-11-30T14:55:43.693Z,
 S3-03,Enforce retentionDays,done,S3,,,2026-11-30T14:55:43.693Z,
 S3-04,Flight recorder,done,S3,,,2026-11-30T14:55:43.693Z,
 S3-05,History widget on the dashboard,done,S3,,,2026-11-30T14:55:43.694Z,
-S30-02,"Declare trader status under the EU DSA, or every app is invisible in the EU",blocked,S30,,,2026-12-04T08:41:06.602Z,"2026-12-04: the App Store Connect console shows the DSA declaration was submitted and REJECTED (Digital Services Act, 27 Countries or Regions, Nov 10 2026, Rejected); a Complete Compliance Requirements button opens a trader/non-trader dialog the owner completes. Detail in docs/tracker.csv S30-02 and docs/store/dsa-trader-declaration.md."
+S30-02,"Declare trader status under the EU DSA, or every app is invisible in the EU",blocked,S30,,,2026-12-04T13:13:16.176Z,"2026-12-04: the App Store Connect console shows the DSA declaration was submitted and REJECTED (Digital Services Act, 27 Countries or Regions, Nov 10 2026, Rejected); a Complete Compliance Requirements button opens a trader/non-trader dialog the owner completes. Detail in docs/tracker.csv S30-02 and docs/store/dsa-trader-declaration.md.
+Owner RE-SUBMITTED the DSA declaration with his individual details + address proof (an envelope to the owner and a PDF proof of address that also carried DEZUX). Trader = the owner himself; awaiting Apple verification; EU storefronts stay dark until it passes. 2026-12-04."
 S4-01,New crate vitals-server on axum 0.8.9,done,S4,,,2026-11-30T14:55:43.694Z,
 S4-02,Bearer auth middleware,done,S4,,,2026-11-30T14:55:43.695Z,
 S4-03,REST endpoints,done,S4,,,2026-11-30T14:55:43.695Z,
