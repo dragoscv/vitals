@@ -369,7 +369,7 @@ Re-checked 2026-12-03: the code half is landed (commits f6fc204f, 79dbbe00, 356d
 re-checked 2026-12-04: fan-probe unelevated = PawnIO Access denied, no vitals-* service; still needs the owner's UAC elevation
 Re-checked 2026-12-07: the RELEASED 1.7.0 vitals-sensors.exe has no fan-probe subcommand (usage: service|read|install|uninstall|version); fan-probe was added on main after the release (4b166465), so the board read needs a build from main AND elevation. The PawnIO access-denied result stands (0x80070005 unelevated). One owner action at the machine: run fan-probe from an elevated console on a build from main, compare registers with the board's fan utility, then a single raising write on a NON-pump header proves the table end to end before Capability::FanControl may move to available. Stays blocked on the owner at the machine.
 Owner input prepared 2026-12-07: cargo build -p vitals-sensors --release at the 1.8.0 tree (BUILD OK 37.3s); fan-probe binary staged at E:\gh\.scratch\20261207-vitals-fan-probe\vitals-sensors-fanprobe.exe sha256 0983AA4620DB7427A84FA34E0EF56CEA18D8301CBBA9BDB7CAEFC450231908A9. Still blocked: only the owner at the machine can confirm a fan physically responded."
-S29-13,"Release 1.8.0: fan control's foundation, sensor-driven fans, and a configurable iPhone widget",in-progress,S29,,,2026-12-07T05:23:59.676Z,
+S29-13,"Release 1.8.0: fan control's foundation, sensor-driven fans, and a configurable iPhone widget",done,S29,,,2026-12-07T06:59:01.992Z,
 S3-01,Implement vitals-store on rusqlite,done,S3,,,2026-11-30T14:55:43.692Z,
 S3-02,Periodic history flush,done,S3,,,2026-11-30T14:55:43.693Z,
 S3-03,Enforce retentionDays,done,S3,,,2026-11-30T14:55:43.693Z,
