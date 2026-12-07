@@ -18,6 +18,7 @@
     "dev-server:cloud": "pwsh -NoProfile -File scripts/dev-server-cloud.ps1",
     "format": "prettier --cache --write \"{apps,packages,docs,scripts,.github}/**/*.{ts,tsx,js,jsx,json,md,css}\" \"*.{json,md,mjs}\"",
     "format:check": "prettier --cache --check \"{apps,packages,docs,scripts,.github}/**/*.{ts,tsx,js,jsx,json,md,css}\" \"*.{json,md,mjs}\"",
+    "gate:rename-display": "node scripts/ci/check-rename-display.mjs",
     "clean": "turbo run clean && rimraf node_modules",
     "rust:fmt": "cargo fmt --all",
     "rust:lint": "cargo clippy --workspace --all-targets -- -D warnings",

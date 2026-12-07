@@ -367,6 +367,11 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      # The retired brand term must not reappear as display copy anywhere new.
+      # Baseline ratchet: rename/codai-to-codwen.baseline.json may only shrink.
+      - name: Rename display ratchet (retired brand term)
+        run: pnpm gate:rename-display
+
       # The bundle is the one input `check-size.ps1` needs; the installer is
       # measured by the build job below, which is the only place it exists.
       - name: Build frontend
