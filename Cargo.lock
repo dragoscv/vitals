@@ -3456,9 +3456,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "piper"
@@ -5911,7 +5911,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vitals-agents"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -5923,7 +5923,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-bench"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "serde",
  "vitals-core",
@@ -5932,7 +5932,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-cli"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -5955,7 +5955,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-core"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "proptest",
  "serde",
@@ -5966,7 +5966,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-desktop"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "hmac",
  "parking_lot",
@@ -6007,7 +6007,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-helper"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "anyhow",
  "interprocess",
@@ -6025,7 +6025,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-ipc"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "interprocess",
  "parking_lot",
@@ -6038,14 +6038,14 @@ dependencies = [
 
 [[package]]
 name = "vitals-linux"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "vitals-core",
 ]
 
 [[package]]
 name = "vitals-macos"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "libc",
  "serde_json",
@@ -6056,7 +6056,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-mcp"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -6065,7 +6065,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-mqtt"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "rumqttc",
  "serde",
@@ -6078,7 +6078,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-sensors"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -6090,7 +6090,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-server"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -6117,7 +6117,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-store"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -6130,7 +6130,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-watchdog"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -6146,7 +6146,7 @@ dependencies = [
 
 [[package]]
 name = "vitals-win"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "base64 0.22.1",
  "png 0.18.1",
