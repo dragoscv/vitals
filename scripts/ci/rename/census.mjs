@@ -1,5 +1,5 @@
 // VENDORED from @codwen/standard src/rename/census.mjs — do NOT edit here.
-// Regenerate: node scripts/ci/rename/sync.mjs   (fails when it differs from the standard checkout)
+// Regenerate from @codwen/standard (E:/gh/standard/src): vendored, never hand-edited.
 // Census — one read-only pass over a repository that finds EVERY occurrence of the rename terms,
 // classifies each one, and reports them grouped. This is the step agents skip, and skipping it is
 // why a rename is slow (grep-file-by-file) and wrong (missed variants, corrupted ids).
