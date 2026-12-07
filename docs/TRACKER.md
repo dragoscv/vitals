@@ -10589,3 +10589,25 @@ They were re-checked live on 2026-12-07 and none can be closed truthfully:
 
 The stores carry the latest release (v1.7.0) and this machine runs it (re-installed
 from the published installer, hash verified against `SHA256SUMS.txt`).
+
+## S29 — Release 1.8.0 (2026-12-07)
+
+**Cut after 1.7.0, and the wave is fan control's foundation.** 1.8.0 carries the
+privileged fan helper and its planner — the write itself still refused until the
+register table is validated on the board (S29-12) — fans driven by readings from
+outside the machine (external sensors, profiles drawn against the rise above the
+room, scenarios with margins), reading a room sensor back from an MQTT broker, the
+configurable iPhone widget App Store review asked for, a `vitals serve` start-up
+note that named a page the CLI does not ship, and a `pin-project-lite` update off a
+yanked release.
+
+**The tag publishes.** `scripts/version.ps1 -Set 1.8.0` set every manifest; the
+CHANGELOG `[Unreleased]` section became `[1.8.0] — 2026-12-07`; the MSIX what's-new
+(English and Romanian) and the Play changelogs name 1.8.0, and `docs/api/README.md`
+and both site terms pages were updated. Pushing `v1.8.0` starts `release.yml`, whose
+`publish` job waits for the owner's approval in the release environment; the two
+Apple listings stay **held** at the versions Apple is reviewing.
+
+**One red main was cleared first.** CI's `cargo audit` had been failing on main
+because `pin-project-lite` 0.2.17 was yanked; it is 0.2.19 now, so the tag commit
+can be green.

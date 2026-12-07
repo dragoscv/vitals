@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-07
+
 ### Added
 
 - Fan control gained its foundation without gaining a way to do harm. The

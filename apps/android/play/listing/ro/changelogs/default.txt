@@ -1,5 +1,5 @@
-Vitals 1.7.0
-• Setările au un tab Conturi (contul tău Codwen şi Vatra, fiecare cu momentul ultimei utilizări şi deconectare proprie) şi un tab Cerinţe
-• Pagina Sănătate nu mai cere cont şi parolă
-• Pe PC-ul cu care se împerechează: headerele ventilatoarelor pot fi denumite, iar pagina Termice arată ce a făcut de fapt fiecare ventilator
-• O citire pe care PC-ul nu o măsoară rămâne o liniuţă, niciodată un zero
+Vitals 1.8.0
+• Pagina Termice spune dacă mai multă viteză a ventilatoarelor aducea vreun grad
+• Un profil de ventilatoare poate urmări creșterea peste temperatura camerei
+• Citește un senzor de cameră înapoi dintr-un broker MQTT
+• O citire oprită este necunoscută, niciodată zero
