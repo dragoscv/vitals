@@ -10555,3 +10555,37 @@ is quoted in `docs/tracker.csv`, so a plain substring search for `S26-73,` misse
 and the first attempt wrote the Store row's ledger entry over that item. The row
 append itself was refused because the parser saw the quoted id, the ledger item was
 restored from its own prior record, and the Store row went to the free id `S26-78`.
+
+## The open rows re-checked, and the Microsoft Store closed (2026-12-07)
+
+**The Microsoft Store published, so S26-78 is closed.** MSIX 1.7.0.0 (Submission 10)
+passed certification. Partner Center showed "In Microsoft Store" on 2026-12-04, and
+it is confirmed from this machine with no credentials: the public listing
+`https://apps.microsoft.com/detail/9p95rk5vmgpj` answers HTTP 200 with the title
+"Vitals: System Monitor". Every surface 1.7.0 names is now reached — winget,
+Chocolatey, Scoop, npm, Google Play, the Apple App Store (iOS 1.7.0) and the
+Microsoft Store.
+
+**Five rows remain open, each blocked on a party this repository cannot act for.**
+They were re-checked live on 2026-12-07 and none can be closed truthfully:
+
+- **S30-01** — the unified Apple record `6827931747` now carries **iOS 1.7.0
+  `READY_FOR_SALE`** (it was in review on 2026-12-03), so the iPhone half shipped.
+  macOS 1.7.0 and tvOS 1.0 stay `PREPARE_FOR_SUBMISSION`: a macOS version needs a
+  screenshot per locale and the `vmui-mac` guest cannot produce one (its disk is
+  missing, so the VM will not boot), and tvOS has no app. Both need a Mac.
+- **S30-02** — the EU storefronts are still dark: the public iTunes lookup returns
+  `resultCount` 1 for US/GB/CH and **0 for RO/DE/FR/IT**. The trader declaration the
+  owner re-submitted on 2026-12-04 has not cleared Apple's verification.
+- **S29-12** — the on-board fan validation still needs one elevated run. The
+  released 1.7.0 `vitals-sensors.exe` has **no `fan-probe` subcommand** (it was
+  added on main after the release), so the read needs a build from main _and_
+  elevation; unelevated, PawnIO answers `0x80070005`.
+- **S24-10** — the Mac battery reading needs a Mac that has a battery; the GCE guest
+  has none.
+- **S26-40** — `gh secret list` still reports no `WINDOWS_CERTIFICATE`, so the
+  unsigned path stands (a commercial OV/EV certificate or a SignPath Foundation
+  signature).
+
+The stores carry the latest release (v1.7.0) and this machine runs it (re-installed
+from the published installer, hash verified against `SHA256SUMS.txt`).
