@@ -1,0 +1,18 @@
+{
+  "offenders": [
+    "apps/desktop/src/features/storage/devclean/DevClean.test.tsx::codai",
+    "docs/TRACKER.md::Codai",
+    "docs/TRACKER.md::codai",
+    "docs/VITALS.csv::Codai",
+    "docs/VITALS.csv::codai",
+    "docs/VITALS.md::Codai",
+    "docs/VITALS.md::codai",
+    "docs/audit/launch-readiness-2026-10-17.md::codai",
+    "docs/audit/reality-check-2026-11-12.md::codai",
+    "docs/integrations/codwen-project-health.md::codai",
+    "docs/store/app-review-reply-mac-1.2.0.md::codai",
+    "docs/tracker.csv::Codai",
+    "docs/tracker.csv::codai",
+    "scripts/verify.ps1::codai"
+  ]
+}
