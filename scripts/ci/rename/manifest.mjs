@@ -1,5 +1,5 @@
 // VENDORED from @codwen/standard src/rename/manifest.mjs — do NOT edit here.
-// Regenerate: node scripts/ci/rename/sync.mjs   (fails when it differs from the standard checkout)
+// Regenerate from @codwen/standard (E:/gh/standard/src): vendored, never hand-edited.
 // Rename manifests — one file describes ONE rename/rebrand, and it is the single source of truth
 // every part of the toolkit reads (census, apply, gate, plan and the pre-commit guard). Because
 // they all read the same file, the sweep and the gate can never disagree about what a term means in
