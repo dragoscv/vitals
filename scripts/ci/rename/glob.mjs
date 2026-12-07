@@ -1,5 +1,5 @@
 // VENDORED from @codwen/standard src/glob.mjs — do NOT edit here.
-// Regenerate: node scripts/ci/rename/sync.mjs   (fails when it differs from the standard checkout)
+// Regenerate from @codwen/standard (E:/gh/standard/src): vendored, never hand-edited.
 // Fast, dependency-free globbing for the standard runner.
 //
 // The whole point of this package is that `codwen check` answers in milliseconds on a real repo.
