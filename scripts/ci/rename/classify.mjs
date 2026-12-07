@@ -1,5 +1,5 @@
 // VENDORED from @codwen/standard src/rename/classify.mjs — do NOT edit here.
-// Regenerate: node scripts/ci/rename/sync.mjs   (fails when it differs from the standard checkout)
+// Regenerate from @codwen/standard (E:/gh/standard/src): vendored, never hand-edited.
 // Classify ONE occurrence of a rename term into exactly one of four classes. This is the decision
 // that makes a sweep correct, and the reason a blind `sed`/`-replace` is forbidden:
 //
