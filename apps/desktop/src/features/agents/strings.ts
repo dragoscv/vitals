@@ -16,6 +16,7 @@ const en = {
   tab: {
     overview: 'Overview',
     resources: 'Resources',
+    terminals: 'Terminals',
     sessions: 'Sessions',
     queues: 'Queues',
     worktrees: 'Worktrees',
@@ -371,6 +372,28 @@ const en = {
       cli: 'AI CLI',
     },
   },
+  terminals: {
+    mine: {
+      title: 'Terminals agentq owns',
+      count_one: '{{count}} process',
+      count_other: '{{count}} processes',
+      empty: 'agentq is running nothing on this machine right now.',
+      exeUnknown: 'not in the live process table',
+      footnoteLabel: 'How these rows are known',
+      footnote:
+        'One row per process agentq recorded for work it is running — a queue ticket it holds, a release run, a background job. The program name is read from the live process table, matched by pid. A row says which program agentq started, and nothing about whether its window is on screen: a frame carries no window information. A recorded process that has since exited reads “not in the live process table” rather than being filled in from the work’s label.',
+    },
+    others: {
+      title: 'Other terminals',
+      count_one: '{{count}} process',
+      count_other: '{{count}} processes',
+      empty: 'No terminal is running outside agentq’s work.',
+      hint: 'Console programs the live process table shows that agentq recorded no work for. A window that appears on its own is usually one of these — a scheduled task or a stray script — and the program name and pid are what identify it. Vitals reads cmd, PowerShell, pwsh, Windows Terminal, wsl, bash and sh as terminals; a bare console host is left out.',
+    },
+    pid: 'PID {{pid}}',
+    parent: 'parent {{pid}}',
+    uptime: 'up {{ago}}',
+  },
   fleet: {
     stop: 'Stop the fleet',
     stopping: 'Stopping…',
@@ -506,6 +529,7 @@ const ro = {
   tab: {
     overview: 'Prezentare',
     resources: 'Resurse',
+    terminals: 'Terminale',
     sessions: 'Sesiuni',
     queues: 'Cozi',
     worktrees: 'Worktree-uri',
@@ -867,6 +891,30 @@ const ro = {
       codwen: 'Codwen',
       cli: 'CLI AI',
     },
+  },
+  terminals: {
+    mine: {
+      title: 'Terminale deținute de agentq',
+      count_one: '{{count}} proces',
+      count_few: '{{count}} procese',
+      count_other: '{{count}} de procese',
+      empty: 'Momentan agentq nu rulează nimic pe acest calculator.',
+      exeUnknown: 'nu mai apare în tabloul de procese',
+      footnoteLabel: 'De unde se știu aceste rânduri',
+      footnote:
+        'Un rând pentru fiecare proces pe care agentq l-a înregistrat pentru lucrul pe care îl rulează — un tichet de coadă ținut, o rulare de release, un job de fundal. Numele programului vine din tabloul de procese viu, potrivit după pid. Un rând spune ce program a pornit agentq, și nimic despre faptul că fereastra lui ar fi pe ecran: cadrul nu conține informații despre ferestre. Un proces înregistrat care între timp s-a încheiat apare ca „nu mai apare în tabloul de procese”, nu completat din eticheta lucrului.',
+    },
+    others: {
+      title: 'Alte terminale',
+      count_one: '{{count}} proces',
+      count_few: '{{count}} procese',
+      count_other: '{{count}} de procese',
+      empty: 'Nu rulează niciun terminal în afara lucrului agentq.',
+      hint: 'Programe de consolă pe care tabloul de procese viu le arată și pentru care agentq nu a înregistrat niciun lucru. O fereastră care apare singură este de obicei una dintre acestea — un task programat sau un script rătăcit — iar numele programului și pid-ul sunt cele care o identifică. Vitals citește cmd, PowerShell, pwsh, Windows Terminal, wsl, bash și sh ca terminale; o simplă gazdă de consolă nu este listată.',
+    },
+    pid: 'PID {{pid}}',
+    parent: 'părinte {{pid}}',
+    uptime: 'pornit de {{ago}}',
   },
   fleet: {
     stop: 'Oprește flota',

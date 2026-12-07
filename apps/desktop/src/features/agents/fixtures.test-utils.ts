@@ -11,9 +11,44 @@ import type {
   CollabJob,
   CollabSnapshot,
   CollabThread,
+  Process,
 } from '@vitals/protocol';
 
 export const NOW = Date.parse('2026-10-17T03:30:00Z');
+
+/**
+ * One row of the live process table.
+ *
+ * Network and gpu default to `null` for the same reason the other fixtures do
+ * — that is what Windows sends — and `cpu` is a share of the whole machine.
+ */
+export function makeProcess(over: Partial<Process> = {}): Process {
+  return {
+    key: { pid: 4242, startTime: NOW - 60_000 },
+    parent: 1,
+    name: 'pwsh.exe',
+    description: null,
+    kind: 'background',
+    state: 'running',
+    flags: 0,
+    integrity: null,
+    protection: 'none',
+    cpu: 1.5,
+    memoryPrivate: 64 * 1024 * 1024,
+    memoryWorkingSet: 96 * 1024 * 1024,
+    diskRead: 0,
+    diskWrite: 0,
+    netRx: null,
+    netTx: null,
+    gpu: null,
+    gpuMemory: null,
+    threadCount: 8,
+    handleCount: 100,
+    user: 'vladu',
+    uptimeSecs: 120,
+    ...over,
+  };
+}
 
 /**
  * One tool's resource row.

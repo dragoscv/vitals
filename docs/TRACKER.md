@@ -10611,3 +10611,30 @@ Apple listings stay **held** at the versions Apple is reviewing.
 **One red main was cleared first.** CI's `cargo audit` had been failing on main
 because `pin-project-lite` 0.2.17 was yanked; it is 0.2.19 now, so the tag commit
 can be green.
+
+## S18 — AI page: the Terminals tab (2026-12-07)
+
+**S18-13.** The owner asked to see, on the AI page, which of this machine's
+terminals belong to agentq. The page already receives what it needs —
+`get_agent_usage` returns `AgentUsageSnapshot.work`, one row per process agentq
+recorded — so the tab is UI only: no Rust change and no protocol regeneration.
+`TerminalsPanel` draws one row per recorded process (pid, the program name read
+from the live process table by pid, resource, cpu, memory), and reads "not in the
+live process table" when the process has exited rather than passing the work's
+label off as an executable; a second "Other terminals" list holds the console
+programs the table shows that agentq recorded no work for, which is where a
+window that appeared on its own turns up. A frame carries no window information,
+so a row is a claim about the process agentq recorded, never about a visible
+window. `useAgents` exposes the live table; the pure helpers
+(`isTerminalProcess`, `agentqPids`, `processForPid`, `strayTerminals`) live in
+`model.ts` and are unit-tested. Strings in both locales.
+
+**Same day, the window flashes themselves.** A separate audit found nine
+scheduled tasks registered ad hoc with a bare console executor (so each tick
+flashed a `cmd`/PowerShell window) and rewrote all nine to run through
+`wscript` + `hidden-run.vbs`; a hidden `codai-console-flash-heal` task now
+re-heals any task that regresses. That is machine hygiene, not Vitals code, and
+its record lives outside this tracker.
+
+**Verified.** `vitest src/features/agents` 114 passed (17 files); eslint 0;
+`tsc --noEmit` 0; prettier clean; `scripts/verify.ps1` all gates pass.

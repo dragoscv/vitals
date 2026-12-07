@@ -29,6 +29,9 @@ export const AGENTS_EVENT = 'vitals://agents';
 export const NO_HOST = 'no-host';
 const RENEW_MS = 15_000;
 
+/** The table before the first frame; a constant so it is one identity. */
+const NO_PROCESSES: ReadonlyMap<string, Process> = new Map();
+
 export interface AgentsSource {
   subscribe(id: number | null): Promise<{ id: number; snapshot: AgentsSnapshot }>;
   unsubscribe(id: number): Promise<void>;
@@ -77,6 +80,14 @@ export interface AgentsState {
   readonly snapshot: AgentsSnapshot | null;
   /** Resource use per tool, or `null` before the first measurement. */
   readonly usage: AgentUsageSnapshot | null;
+  /**
+   * The live process table, keyed by `pid:startTime`.
+   *
+   * Held here rather than read where it is used because the metrics hub
+   * mutates the map in place: a reader holding the old reference would render
+   * a table that changes under it without a render to show for it.
+   */
+  readonly processes: ReadonlyMap<string, Process>;
   readonly pending: boolean;
   readonly error: string | null;
   /** Wall clock, ticking once a second so durations count up between pushes. */
@@ -102,6 +113,7 @@ export function useAgents(source?: AgentsSource, doc: Document = document): Agen
   const visible = useVisible(doc);
   const [snapshot, setSnapshot] = useState<AgentsSnapshot | null>(null);
   const [usage, setUsage] = useState<AgentUsageSnapshot | null>(null);
+  const [processes, setProcesses] = useState<ReadonlyMap<string, Process>>(NO_PROCESSES);
   const [pending, setPending] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -161,16 +173,24 @@ export function useAgents(source?: AgentsSource, doc: Document = document): Agen
   // dashboard and the Processes screen already keep installed. Subscribing
   // here matters for the case where the AI page is the *first* screen of a
   // launch: without a subscriber the hub would never start folding frames and
-  // there would be no table to fold resources from. `onSnapshot` does nothing
-  // — the fold is driven by the agents push below, so there is one timer per
-  // page, not two competing ones.
+  // there would be no table to fold resources from. The fold itself is driven
+  // by the agents push below, so there is one timer per page, not two
+  // competing ones; this subscription only keeps the table the terminals tab
+  // names a pid against, at the hub's own cadence rather than a second one.
   useEffect(() => {
     // A browser build or a test has no sampler, so there is nothing to fold
     // and the panel stays empty rather than showing a fabricated zero.
     if (!hasTauriHost()) return undefined;
     let alive = true;
     let unlisten: (() => void) | null = null;
-    void subscribeToMetrics({ onSnapshot: () => undefined })
+    void subscribeToMetrics({
+      onSnapshot: (frame) => {
+        // A copy per frame: the hub's map is mutated in place by the delta
+        // reconciler, so the same reference would arrive every time and React
+        // would skip the render that the new rows need.
+        if (alive) setProcesses(new Map(frame.processes));
+      },
+    })
       .then((u) => {
         if (alive) unlisten = u;
         else u();
@@ -210,5 +230,5 @@ export function useAgents(source?: AgentsSource, doc: Document = document): Agen
 
   const run = useCallback((action: AgentqAction) => srcRef.current.run(action), []);
 
-  return { snapshot, usage, pending, error, now, run };
+  return { snapshot, usage, processes, pending, error, now, run };
 }

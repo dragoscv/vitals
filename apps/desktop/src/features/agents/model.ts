@@ -18,6 +18,7 @@ import type {
   AgentUsageKind,
   AgentUsageSnapshot,
   AgentsSnapshot,
+  Process,
   RepoStat,
   SessionState,
 } from '@vitals/protocol';
@@ -25,6 +26,7 @@ import type {
 export type AgentsTab =
   | 'overview'
   | 'resources'
+  | 'terminals'
   | 'sessions'
   | 'queues'
   | 'worktrees'
@@ -41,6 +43,10 @@ export const agentsTabs: readonly AgentsTab[] = [
   // question the page exists to answer, and it needs no agentq state to
   // answer it.
   'resources',
+  // Then "whose window is this": one row per process agentq recorded, and
+  // the console processes its records do not account for, which is where a
+  // window that appeared on its own turns up.
+  'terminals',
   'sessions',
   'queues',
   'worktrees',
@@ -100,6 +106,81 @@ export function usageWork(snapshot: AgentUsageSnapshot | null): readonly AgentqW
  */
 export function workDetail(work: AgentqWorkUsage): string | null {
   return work.purpose ?? work.command;
+}
+
+/**
+ * Program names Vitals reads as a terminal.
+ *
+ * A console is only ever identified here by the program that owns it, because
+ * that is the one fact the process table carries: Windows Terminal's window
+ * class is not on the wire, and `conhost`/`OpenConsole` are hosts a hidden
+ * console creates too, so listing them would report windows that nobody can
+ * see. A terminal emulator the user runs themselves is out of scope for the
+ * same reason — nothing in the frame says whether it is visible.
+ */
+const TERMINAL_NAMES: ReadonlySet<string> = new Set([
+  'cmd',
+  'powershell',
+  'pwsh',
+  'windowsterminal',
+  'wsl',
+  'bash',
+  'sh',
+]);
+
+export function isTerminalProcess(process: Process): boolean {
+  const name = process.name.toLowerCase();
+  return TERMINAL_NAMES.has(name.endsWith('.exe') ? name.slice(0, -4) : name);
+}
+
+/**
+ * The pids agentq recorded for work it is running.
+ *
+ * This is the only statement the wire carries about ownership: agentq records
+ * the process it started for a ticket, a release or a job. A descendant the
+ * work spawned is rolled into that work's usage figures and is not named
+ * anywhere, so a row here is a claim about the process agentq recorded and
+ * nothing more.
+ */
+export function agentqPids(usage: AgentUsageSnapshot | null): ReadonlySet<number> {
+  const pids = new Set<number>();
+  for (const work of usageWork(usage)) pids.add(work.pid);
+  return pids;
+}
+
+/**
+ * The live row for a pid, or null when the table no longer lists it.
+ *
+ * Null is a real answer — the process exited between agentq's last read and
+ * this frame — and the panel shows a dash for the program name rather than
+ * reusing the work's label as if it were the executable.
+ */
+export function processForPid(
+  processes: ReadonlyMap<string, Process>,
+  pid: number,
+): Process | null {
+  for (const process of processes.values()) {
+    if (process.key.pid === pid) return process;
+  }
+  return null;
+}
+
+/**
+ * Terminal processes the live table shows that agentq's records do not own.
+ *
+ * Sorted by program name and then by pid so the list is stable between
+ * frames: a row that only moves when it changes is a row a person can read.
+ */
+export function strayTerminals(
+  usage: AgentUsageSnapshot | null,
+  processes: Iterable<Process>,
+): readonly Process[] {
+  const owned = agentqPids(usage);
+  return [...processes]
+    .filter((process) => isTerminalProcess(process) && !owned.has(process.key.pid))
+    .sort(
+      (a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.key.pid - b.key.pid,
+    );
 }
 
 /**

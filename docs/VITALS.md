@@ -203,6 +203,7 @@
 | S18-10 | Live check of the AI page: VS Code titles, codai sign-in opens the browser                    | done   | S18   |       |          | 2026-11-30T14:55:43.788Z |       |
 | S18-11 | Signed in to codai live: cloud copies of local chats listed twice, cloud rows claimed 0 turns | done   | S18   |       |          | 2026-11-30T14:55:43.789Z |       |
 | S18-12 | Ship the AI agents page in 1.0.4                                                              | done   | S18   |       |          | 2026-11-30T14:55:43.790Z |       |
+| S18-13 | AI page: a Terminals tab naming agentq's own processes and the terminals it did not start     | done   | S18   |       |          | 2026-12-07T10:01:01.490Z |       |
 
 ## S19
 

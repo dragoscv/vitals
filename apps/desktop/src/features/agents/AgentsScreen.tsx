@@ -35,12 +35,13 @@ import { CloudPanel, InsightsPanel, JobsPanel, JournalPanel } from './ActivityPa
 import { ActionsPanel } from './ActionsPanel';
 import { CloudAccount } from './CloudAccount';
 import { FleetStopButton } from './FleetStopButton';
-import { agentsTabs, headline, since, usageRows, type AgentsTab } from './model';
+import { agentsTabs, headline, since, usageRows, usageWork, type AgentsTab } from './model';
 import { Kpi } from './parts';
 import { MachineCard, QueuesPanel, WorktreesPanel, type RequestAction } from './QueuesPanel';
 import { ProjectsPanel } from './ProjectsPanel';
 import { AgentqWork, ResourcesInUse, ResourcesPanel } from './ResourcesPanel';
 import { SessionsPanel } from './SessionsPanel';
+import { TerminalsPanel } from './TerminalsPanel';
 import { AGENTS_NS } from './strings';
 import { NO_HOST, useAgents, type AgentsSource } from './useAgents';
 
@@ -152,6 +153,9 @@ export function AgentsScreen({ source }: AgentsScreenProps): React.JSX.Element {
   // the panes below are keyed off the same fold, so it cannot disagree with
   // what the tab shows.
   const usingCount = usageRows(state.usage).length;
+  // Same source as the tab's first list, so the badge cannot disagree with
+  // what the panel shows.
+  const terminalCount = usageWork(state.usage).length;
   const now = state.now;
   const machineCap =
     s.machine?.cap ?? s.resources.find((r) => r.kind === 'machine')?.capacity ?? null;
@@ -242,6 +246,7 @@ export function AgentsScreen({ source }: AgentsScreenProps): React.JSX.Element {
               {t(`tab.${id}`)}
               {id === 'sessions' && <Count n={s.sessions.length} />}
               {id === 'resources' && usingCount > 0 && <Count n={usingCount} />}
+              {id === 'terminals' && terminalCount > 0 && <Count n={terminalCount} />}
               {id === 'queues' && <Count n={h.queued} />}
               {id === 'jobs' && h.suspectJobs > 0 && <Count n={h.suspectJobs} warn />}
               {id === 'cloud' && s.cloudDown.length > 0 && <Count n={s.cloudDown.length} warn />}
@@ -281,6 +286,9 @@ export function AgentsScreen({ source }: AgentsScreenProps): React.JSX.Element {
               </TabsContent>
               <TabsContent value="resources">
                 <ResourcesPanel usage={state.usage} now={now} />
+              </TabsContent>
+              <TabsContent value="terminals">
+                <TerminalsPanel usage={state.usage} now={now} processes={state.processes} />
               </TabsContent>
               <TabsContent value="sessions">
                 <SessionsPanel snapshot={s} now={now} />

@@ -259,7 +259,7 @@ function WorkRow({ work, now }: { readonly work: AgentqWorkUsage; readonly now: 
  * surface, so the word carries the meaning on a text token and the dot only
  * makes a wall of rows scannable.
  */
-function workKindTone(kind: AgentqWorkKind): string {
+export function workKindTone(kind: AgentqWorkKind): string {
   switch (kind) {
     case 'build':
       return 'bg-[var(--color-chart-cpu)]';
