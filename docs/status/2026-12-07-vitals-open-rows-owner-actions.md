@@ -12,6 +12,13 @@ that unblocks it, and the gate that closes it. The same text lives on each row i
   declaration, or submit to a store on the owner's behalf. Nothing below was
   attempted by an agent; the agent side is the verification, not the action.
 
+- **Update 2026-12-07 (second pass):** each row was re-checked against its live
+  gate. **S30-01 is CLOSED** — the owner asked for the macOS submission and it was
+  made with the repository's own tool (see below). The other four stay `blocked`:
+  S30-02 (Apple is verifying the DSA declaration — `In Review`), S26-40 (no
+  `WINDOWS_CERTIFICATE` secret yet), S29-12 (no elevated fan-probe yet), S24-10
+  (no Mac laptop).
+
 ---
 
 ## S29-12 — the fan PWM write, proved on the board
@@ -58,9 +65,9 @@ runs the Authenticode branch.
 
 **Re-verified 2026-12-07** with the public iTunes lookup (no credentials): app id
 `6827931747` returns `resultCount 1` for US/GB/CH and `0` for RO/DE/FR/IT/ES/PL/NL.
-The declaration exists but was **returned**: App Store Connect → Business →
-Compliance shows `Digital Services Act | 27 Countries or Regions | Nov 10, 2026 |
-Rejected`. The owner re-submitted it on 2026-12-04 under his individual details.
+Read live in the console, App Store Connect → Business → Compliance now shows
+`Digital Services Act | 27 Countries or Regions | Dec 4, 2026 | In Review` — the
+owner re-submitted the declaration on 2026-12-04 and Apple is verifying it.
 
 **Owner action:** open App Store Connect → **Business**, open the **Digital
 Services Act** row to read why the 2026-11-10 submission was returned, correct it
@@ -69,7 +76,7 @@ and save. Checklist and field list: `docs/store/dsa-trader-declaration.md`.
 **Closes when:** Apple's verification passes and the EU storefronts return
 `resultCount 1`.
 
-## S30-01 — submit the macOS version (tvOS is new scope)
+## S30-01 — the macOS version is submitted (CLOSED 2026-12-07; tvOS stays new scope)
 
 **Re-verified 2026-12-07.** `node scripts/ios-store.mjs --check --platform macos`
 now reports **COMPLETE**: build 672 VALID; both locales' description, keywords and
@@ -82,12 +89,12 @@ record `6827932703` is already off sale. **No tvOS app target exists** (`rg` fin
 `tvos` only in three scripts' platform maps and one comment), so a tvOS app is
 genuinely new scope, not a blocked step.
 
-**Owner action:** decide whether to submit the macOS 1.7.0 version. If yes:
-`node scripts/apple-submit.mjs --platform macos` (plan, writes nothing), then the
-same command with `--yes`.
-
-**Closes when:** the macOS version is `WAITING_FOR_REVIEW`/approved (and, separately,
-a tvOS target is built).
+**Closed 2026-12-07.** The owner asked for the submission and it was made with the
+repository's own tool: `node scripts/apple-submit.mjs --platform macos --yes`
+created review submission `41a67035-a803-4b0c-af2f-22c787754555` and moved the
+version to `WAITING_FOR_REVIEW`. `node scripts/ios-store.mjs --check --platform
+macos` reads it back as `MAC_OS 1.7.0 · WAITING_FOR_REVIEW`. A tvOS target is still
+genuinely new scope and would get its own row.
 
 ## S24-10 — the Mac battery reading needs a Mac laptop
 

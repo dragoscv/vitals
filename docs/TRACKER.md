@@ -175,6 +175,47 @@ CSV records the state.
 
 ## Verification log
 
+### 2026-12-07 — the five blocked rows re-checked, and S30-01 closed (macOS submitted)
+
+Every row still open after 1.8.0 is `blocked` off-machine, so this is the re-verification of
+each, and the one that could be closed. Nothing here was an agent making a legal declaration or
+running UAC; the macOS submission is a version submission the owner asked for, done with the
+repository's own tool.
+
+**S30-01 closed.** The macOS record was complete but unsubmitted. The plan run
+(`node scripts/apple-submit.mjs --platform macos`) printed `MAC_OS: the record is complete` /
+`version 1.7.0 (PREPARE_FOR_SUBMISSION)`, and the same command with `--yes` created review
+submission `41a67035-a803-4b0c-af2f-22c787754555` and put it WAITING_FOR_REVIEW. Read back with
+`node scripts/ios-store.mjs --check --platform macos`:
+
+```
+MAC_OS 1.7.0 · WAITING_FOR_REVIEW · first version
+  build              build 672 (VALID)
+  en-GB screenshots  APP_DESKTOP (4 image(s))
+  ro screenshots     APP_DESKTOP (4 image(s))
+  ...
+COMPLETE — every App Store record the submission needs is present.
+```
+
+tvOS stays genuinely new scope: no tvOS app target exists in the repository, so it needs its own
+row if it is wanted.
+
+**S30-02 re-checked, still blocked.** App Store Connect → Business → Compliance now reads
+`Digital Services Act | 27 Countries or Regions | Dec 4, 2026 | In Review` (the 2026-11-10
+submission was `Rejected`). The public lookup still returns `resultCount 1` for us/gb/ch and `0`
+for ro/de/fr/it/es/pl/nl, so the row is not closeable until Apple approves the declaration.
+
+**S26-40 re-checked, still blocked.** `gh secret list` returns the same twelve secrets and no
+`WINDOWS_CERTIFICATE`, so the SignPath application has not been accepted yet.
+
+**S29-12 re-checked, still blocked.** No elevated `fan-probe` has been run and no fan has been
+seen to move.
+
+**S24-10 re-checked, still blocked.** No Mac laptop with a battery is available for the reading.
+
+The handover page for all five is `docs/status/2026-12-07-vitals-open-rows-owner-actions.md`; the
+state lives in `docs/tracker.csv` and `docs/VITALS.ledger.jsonl`.
+
 ### 2026-11-27 — S24-08 desktop half, the row closed, and release 1.5.0 prepared
 
 The phone and TV half of this row was written on the 25th. This is the desktop half, which
