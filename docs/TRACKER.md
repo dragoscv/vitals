@@ -175,6 +175,16 @@ CSV records the state.
 
 ## Verification log
 
+### 2026-12-08 — Apple approved macOS 1.7.0; the Mac edition is live
+
+The macOS submission made on the 7th came back approved: `node scripts/ios-store.mjs
+--check --platform macos` reads `MAC_OS 1.7.0 · READY_FOR_SALE · has a live version`
+(build 672 VALID), and the iOS half is `READY_FOR_SALE` too. The `--check` reports
+`missing whatsNew` for a live version, which is expected — App Store Connect does not
+accept whats-new text on a version that is already on sale — and both Apple gates stay
+green (`check-apple-hold` exit 0, `check-apple-app-ids` 19/0). So S30-01 is closed end
+to end: submitted the 7th, approved and live the 8th.
+
 ### 2026-12-07 — the five blocked rows re-checked, and S30-01 closed (macOS submitted)
 
 Every row still open after 1.8.0 is `blocked` off-machine, so this is the re-verification of
