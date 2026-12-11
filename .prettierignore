@@ -32,3 +32,8 @@ Cargo.lock
 
 # Agent scratch space
 .copilot-tmp/
+
+# The generated ledger shims - owned by the generator, not by a formatter.
+scripts/track.mjs
+scripts/codwen.mjs
+scripts/check-ledger.mjs
