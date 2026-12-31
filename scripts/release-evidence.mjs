@@ -390,7 +390,12 @@ function localHashFor(name) {
   return { kind: 'unread', why: `no file named ${name} or ${name}.zip under ${assetsDir}` };
 }
 
-const cell = (value) => String(value ?? '').replace(/\|/g, '\\|');
+// A cell's own backslashes go first: escaping only the pipe would let an
+// existing `\|` through as an escaped pipe and shift the table's columns.
+const cell = (value) =>
+  String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|');
 // A prettier-clean pipe table: columns are padded to the widest cell, the
 // separator row is as wide as that — the exact shape `prettier --check` wants,
 // so the generated page never needs reformatting afterwards.

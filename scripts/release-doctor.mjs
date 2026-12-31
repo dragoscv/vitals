@@ -224,10 +224,12 @@ function checkManifests() {
 // 2. the CHANGELOG section for the version: present, dated, not empty.
 function checkChangelog() {
   const text = read('CHANGELOG.md');
-  const heading = new RegExp(
-    `^##\\s+\\[${rawVersion.replace(/\./g, '\\.')}\\]\\s*[—–-]\\s*(\\d{4}-\\d{2}-\\d{2})`,
-    'm',
-  );
+  // Every regex metacharacter is escaped, not only the dot: `rawVersion`
+  // comes from the caller (`--version`) and a code scan reads an unescaped
+  // backslash or bracket as regex injection. A version never needs any of
+  // them to act as a pattern.
+  const escaped = rawVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const heading = new RegExp(`^##\\s+\\[${escaped}\\]\\s*[—–-]\\s*(\\d{4}-\\d{2}-\\d{2})`, 'm');
   const m = text.match(heading);
   if (!m) {
     stale('CHANGELOG.md section', `[${rawVersion}] dated`, 'no dated heading for this version');

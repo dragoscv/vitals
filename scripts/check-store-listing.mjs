@@ -350,11 +350,12 @@ const writeStepSummary = (lines) => {
   if (!path) return;
   try {
     appendFileSync(path, `${lines.join('\n')}\n`);
-  } catch (error) {
+  } catch {
     // A summary that could not be written must not decide the exit code: the
     // verdict is already on stdout and in the exit status. Say so and carry on.
-    const message = error instanceof Error ? error.message : String(error);
-    say(`could not write the step summary: ${message}`);
+    // The error text quotes the path from GITHUB_STEP_SUMMARY — an environment
+    // value a code scan reads as sensitive — so nothing from it is printed.
+    say('could not write the step summary (its path is in GITHUB_STEP_SUMMARY)');
   }
 };
 

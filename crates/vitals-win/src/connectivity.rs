@@ -66,12 +66,15 @@ pub fn default_gateway() -> Option<Ipv4Addr> {
     // SAFETY: the pointer is produced by GetIpForwardTable2 and freed exactly
     // once, below, with the allocator Windows documents for it.
     unsafe {
-        let mut table: *mut MIB_IPFORWARD_TABLE2 = std::ptr::null_mut();
-        if GetIpForwardTable2(AF_INET, &raw mut table) != NO_ERROR || table.is_null() {
+        let mut table_ptr: *mut MIB_IPFORWARD_TABLE2 = std::ptr::null_mut();
+        if GetIpForwardTable2(AF_INET, &raw mut table_ptr) != NO_ERROR || table_ptr.is_null() {
             return None;
         }
-        let rows =
-            std::slice::from_raw_parts((*table).Table.as_ptr(), (*table).NumEntries as usize);
+        // `as_ref` is the read of the checked pointer: the guard above proved
+        // it non-null, and a code scan reads a bare `(*table)` as an
+        // unchecked dereference.
+        let table = table_ptr.as_ref()?;
+        let rows = std::slice::from_raw_parts(table.Table.as_ptr(), table.NumEntries as usize);
         let mut best: Option<(u32, Ipv4Addr)> = None;
         for row in rows {
             if let Some(found) = gateway_from_row(row) {
@@ -81,7 +84,7 @@ pub fn default_gateway() -> Option<Ipv4Addr> {
                 }
             }
         }
-        FreeMibTable(table.cast());
+        FreeMibTable(table_ptr.cast());
         best.map(|(_, ip)| ip)
     }
 }

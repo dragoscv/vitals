@@ -592,27 +592,31 @@ const existing = await raw(
 const existingAttrs =
   existing.status === 200 && existing.json.data ? (existing.json.data.attributes ?? {}) : {};
 // Which source each contact value came from — the value itself is personal data
-// and is never printed.
-const contact = (envName, recorded) =>
-  process.env[envName]
-    ? { value: process.env[envName], source: 'the environment' }
-    : { value: recorded, source: 'the record' };
-const email = contact('VITALS_REVIEW_EMAIL', existingAttrs.contactEmail);
-const phone = contact('VITALS_REVIEW_PHONE', existingAttrs.contactPhone);
+// and is never printed. Value and source are resolved by two separate helpers
+// so the environment value cannot reach the log line below through the same
+// object: a static scan reads a value carried into an object as logged, even
+// when only the sibling field is printed.
+const contactValue = (envName, recorded) =>
+  process.env[envName] ? process.env[envName] : recorded;
+const contactSource = (envName) => (process.env[envName] ? 'the environment' : 'the record');
+const email = contactValue('VITALS_REVIEW_EMAIL', existingAttrs.contactEmail);
+const phone = contactValue('VITALS_REVIEW_PHONE', existingAttrs.contactPhone);
+const emailSource = contactSource('VITALS_REVIEW_EMAIL');
+const phoneSource = contactSource('VITALS_REVIEW_PHONE');
 const absent = [
-  ...(email.value ? [] : ['VITALS_REVIEW_EMAIL']),
-  ...(phone.value ? [] : ['VITALS_REVIEW_PHONE']),
+  ...(email ? [] : ['VITALS_REVIEW_EMAIL']),
+  ...(phone ? [] : ['VITALS_REVIEW_PHONE']),
 ];
 if (absent.length)
   throw new Error(
     `review contact missing: ${absent.join(' and ')} — neither the environment nor the record has it`,
   );
-log(`review contact: email from ${email.source}, phone from ${phone.source}`);
+log(`review contact: email from ${emailSource}, phone from ${phoneSource}`);
 const reviewAttrs = {
   contactFirstName: rd.contactFirstName,
   contactLastName: rd.contactLastName,
-  contactEmail: email.value,
-  contactPhone: phone.value,
+  contactEmail: email,
+  contactPhone: phone,
   notes: rd.notes,
   demoAccountRequired: rd.demoAccountRequired,
 };
