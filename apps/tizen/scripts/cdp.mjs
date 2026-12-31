@@ -33,7 +33,9 @@ const waiting = new Map();
 ws.addEventListener('message', (m) => {
   const d = JSON.parse(m.data);
   const w = waiting.get(d.id);
-  if (w) {
+  // The id comes off the socket, so the lookup is only trusted once the value
+  // is a function: a message naming an unrelated id must not dispatch at all.
+  if (typeof w === 'function') {
     waiting.delete(d.id);
     w(d);
   }

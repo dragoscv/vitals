@@ -157,7 +157,15 @@ export class VitalsClient {
   private readonly backoff: BackoffOptions;
 
   constructor(options: VitalsClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    // Stripped with a loop rather than `/\/+$/`: a base URL is caller input,
+    // and a code scan reads the anchored quantifier as a polynomial risk on a
+    // long run of slashes. The loop says what it means — every trailing
+    // slash, however many — with no pattern to analyse.
+    let base = options.baseUrl;
+    while (base.endsWith('/')) {
+      base = base.slice(0, -1);
+    }
+    this.baseUrl = base;
     this.token = options.token;
     // Bound once so an injected `fetch` that is a method (e.g. from an axios
     // adapter) keeps its `this`, and so the browser's own `fetch` is not

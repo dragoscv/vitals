@@ -79,10 +79,26 @@ pub fn read(target: &str) -> Result<Option<String>> {
             code: code.cast_signed(),
         });
     }
-    // SAFETY: on success `out` points at a CREDENTIALW the OS owns until CredFree.
+    // SAFETY: on success `out` is non-null and points at a CREDENTIALW the OS
+    // owns until CredFree. `as_ref` is the read of the checked pointer; a bare
+    // `&*out` reads to a code scan as an unchecked dereference.
+    let Some(credential) = (unsafe { out.as_ref() }) else {
+        // Unreachable while CredReadW succeeded; failing to an error beats
+        // dereferencing a pointer the OS did not hand us.
+        // SAFETY: no preconditions.
+        let code = unsafe { GetLastError() };
+        return Err(Error::Os {
+            context: "CredReadW".into(),
+            code: code.cast_signed(),
+        });
+    };
+    // SAFETY: `credential` borrows from the OS allocation, which is freed
+    // exactly once below, after the blob has been copied out of it.
     let secret = unsafe {
-        let c = &*out;
-        let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
+        let bytes = std::slice::from_raw_parts(
+            credential.CredentialBlob,
+            credential.CredentialBlobSize as usize,
+        );
         let s = String::from_utf8_lossy(bytes).into_owned();
         CredFree(out.cast());
         s

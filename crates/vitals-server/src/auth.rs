@@ -290,7 +290,7 @@ mod tests {
         assert!(
             a.chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
-            "must survive a URL fragment unescaped: {a}"
+            "must survive a URL fragment unescaped (base64url characters only)"
         );
     }
 

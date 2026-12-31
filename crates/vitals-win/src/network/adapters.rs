@@ -160,15 +160,20 @@ pub fn enumerate_adapters() -> Vec<AdapterInfo> {
     }
 
     // SAFETY: the call succeeded, so `table` points to an initialised
-    // MIB_IF_TABLE2 owned by the system until we free it below.
-    let count = unsafe { (*table).NumEntries } as usize;
+    // MIB_IF_TABLE2 owned by the system until we free it below. `as_ref` is
+    // the read of the checked pointer; a bare `(*table)` reads to a code scan
+    // as an unchecked dereference.
+    let Some(table_ref) = (unsafe { table.as_ref() }) else {
+        return Vec::new();
+    };
+    let count = table_ref.NumEntries as usize;
 
     let mut out = Vec::with_capacity(count);
 
     for i in 0..count {
         // SAFETY: `Table` is a flexible array member of `NumEntries` rows;
         // `i` is bounded by that count.
-        let row = unsafe { &*(*table).Table.as_ptr().add(i) };
+        let row = unsafe { &*table_ref.Table.as_ptr().add(i) };
         if let Some(adapter) = convert(row) {
             out.push(adapter);
         }

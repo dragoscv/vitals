@@ -10689,3 +10689,116 @@ its record lives outside this tracker.
 
 **Verified.** `vitest src/features/agents` 114 passed (17 files); eslint 0;
 `tsc --noEmit` 0; prettier clean; `scripts/verify.ps1` all gates pass.
+
+## S31 - the 2026-12-31 security sweep: every audit red closed, nine alerts left open with a reason (2026-12-31)
+
+**Found.** A fleet audit that day measured this repository at 11 open Dependabot
+alerts (1 critical, 2 high, 7 moderate, 1 low), 21 open code-scanning alerts
+(5 critical, 16 high), and OSV findings on both lockfiles - 2 critical (vite's
+network-exposed dev server; pnpm's global-virtual-store escape) and 7 high
+(domutils x2, ws x4, js-yaml).
+
+**The dependency side.** The transitive fixes the direct dependants have not
+shipped stay as overrides in `pnpm-workspace.yaml`, each with its advisory named:
+`ws >=8.23.4`, `minimatch >=11.0.25`, `js-yaml >=4.3.3 <5`, `semver@6 >=6.3.2`,
+`semver@7 >=7.8.6`, and the floors of the existing vite and
+postcss-selector-parser lines raised to `>=8.3.7` and `>=7.1.8`. The catalogue
+pin moves `vite` 8.3.5 -> 8.4.6, `rimraf` 6.1.4 -> 6.1.7 (which lifts `glob` to
+15.0.20 and clears its four advisories), and `packageManager` to `pnpm@12.10.0`
+
+- the critical escape is only fixed from 12.10.0, and pnpm 12.3.4's
+  managed-version switch really downloads and runs the pin (`pnpm --version`
+  prints 12.10.0 after the edit).
+
+The one deliberate risk is the css chain: svgo 4.1.0 - the newest published -
+still pins the vulnerable css-select 6 line, so the sweep lifts it
+(`css-select >=7.0.0`, `css-what >=8.1.0`, domutils 4.1.2) and proves the lift
+twice: a direct svgo probe (default preset, a css-select-driven plugin with a
+descendant selector, a css-what style path) and the `apps/site` build, the only
+svgo consumer in this repository. `pnpm audit` afterwards reports zero findings
+at every severity, not only none at `--audit-level high`.
+
+**The code side.** Thirteen of the twenty-one open code-scanning alerts are
+fixed (twelve sites; `release-doctor.mjs` carried two rules): a full regex
+metacharacter escape in `release-doctor.mjs` and `styles.test.ts`, the
+backslash-before-pipe escape in `release-evidence.mjs`'s table cells, the
+contact value/source split in `ios-store.mjs` (the environment value can no
+longer reach the log line), the summary-write scrub in
+`check-store-listing.mjs`, the `typeof` guard on the CDP message dispatch in
+`apps/tizen/scripts/cdp.mjs`, the failing assertion in `auth.rs` no longer
+interpolating the generated secret, the trailing-slash strip in
+`packages/client` as a loop instead of an anchored quantifier, and four FFI
+reads in `vitals-win` (connectivity, credentials, power, adapters) turned from
+bare dereferences into checked `as_ref()` reads - same behaviour, with the
+null case failing safe instead of undefined.
+
+Eight stay open, each with its reason: the three hand-parsed request bodies in
+`router.rs` are the deliberate authorisation-before-validation pattern (raw
+`Bytes`, then `serde_json`); the RFC 4231 vector key and the fixture secret in
+`channels.rs` are `#[cfg(test)]` values whose literals are the purpose of the
+tests; `crash.rs`'s deliberate write through null is the access violation its
+child-process test exists to record; the COM vtable read in `wmi.rs` is
+guarded by a documented safety contract at every call site; and the
+`check-store-listing.mjs --json` payload was reviewed field by field (no
+credential reaches it). The rule the sweep used: a marker that a value is
+test-only or by-contract is not a fix.
+
+**The Rust side.** `cargo update` moves the four crates the RustSec advisories
+name: serde_json 1.0.158, tao 0.37.3, zbus 5.19.2 (+ zbus_macros), zvariant
+5.15.2 (+ zvariant_utils). The reviewed unmaintained list in `.cargo/audit.toml`
+is untouched, as its own comment instructs. On the way, `cargo audit --deny
+warnings` surfaced a pre-existing red on main - serde 1.0.229 (+ serde_core,
+serde_derive) and field-offset 0.3.6 are yanked upstream, on main too - and the
+sweep refreshed them to 1.0.230 / 0.3.8 so the gate is green again.
+
+The rows: S31-01 (dependency and pnpm side), S31-02 (code-scanning triage),
+S31-03 (RustSec and the yank refresh).
+
+### Verification log
+
+- `pnpm install` - exit 0 in 46 s; its own supply-chain verification passed
+  ("Lockfile passes supply-chain policies (857 entries)").
+- `pnpm audit --audit-level high` - exit 0, "No known vulnerabilities found";
+  the full json audit counts 0 low / 0 moderate / 0 high / 0 critical (was
+  4 / 17 / 7 / 1 over 29 findings).
+- svgo chain probe on the lifted deps - OK; resolved css-what 8.1.0 and
+  domutils 4.1.2 while css-select 7 served the selector plugin.
+- `vitest run src/styles.test.ts` 26/26; `pnpm --filter @vitals/client test` 44/44.
+- `eslint` (changed files) 0; `prettier --check` (changed files) clean.
+- `cargo clippy -p vitals-server -p vitals-win --all-targets -- -D warnings` 0.
+- `cargo test -p vitals-server -p vitals-win` - the vitals-win lib suite then
+  ran 887/887 green; one sampler attribution test had flaked once under load
+  in the first pass and passed on two isolated re-runs (3.3 s / 4.3 s) and on
+  the re-run.
+- the overhead budget test failed its DEBUG budget on this machine (median
+  127.5 ms against 120 ms) while the test itself reported system busy 100%
+  across 32 logical processors and 1260 processes - the documented
+  saturated-workstation class whose red the test file explicitly names,
+  against a CI that is green on a hosted runner. The release invocation was
+  not run here (its release profile is cold on a saturated machine and the
+  number it would produce is dominated by the load, not by the sampler); CI
+  runs the suite on every push.
+- `cargo audit --deny warnings` - exit 0 after the yank refresh.
+- `apps/site` build via the agentq build queue - exit 0; dist/index.html written: True.
+- full `vitals-win` suite re-run - exit 101, 887 passed.
+- `scripts/verify.ps1 -Lane checks,rust,ts -SkipPerf` - exit 1. PASS bindings: no drift 197,4s [rust local] | LANE_RESULT|rust|bindings: no drift|pass|197.4|local | PASS rust: target size budget 25,6s [rust local] | LANE_RESULT|rust|rust: target size budget|pass|25.6|local | Gate Passed Seconds Where | 3 gate(s) FAILED: ts: typecheck + lint + tests, notices: current, rust: tests (wall 3048.1s, serial 6347.2s)
+  (the perf budget and the linux/android lanes were deliberately not run in
+  this sweep; CI runs them.)
+
+- THIRD_PARTY_NOTICES.md was stale after the version bumps (the notices gate
+  said so) and was regenerated; `scripts/third-party-notices.ps1 -Check` now
+  exits 0.
+- the four `@vitals/ui` component tests that timed out at 5 s during the
+  saturated verify run (each taking 6-10 s beside a 33-process Rust rebuild)
+  were re-run isolated: exit 0, 22 tests passed.
+- the verify reds on this machine are exactly the two documented environment
+  classes plus their relatives, and none is about this change: the debug
+  overhead budget, the @vitals/ui interaction-test timeouts, and
+  vitals-bench conditions::tests::a_busy_benchmark_does_not_taint_itself,
+  which failed while the machine ran 30+ other agents builds and reported
+  the cause in its own words - "the benchmark counted itself as background
+  load: 91.35" - a test that cannot pass on a saturated machine by
+  construction. The notices staleness this sweep then fixed; every gate
+  that judges this change itself - drift, tracker,
+  cargo-deny bans/licenses/sources, clippy, format, the bundle and its size
+  budget - passed.

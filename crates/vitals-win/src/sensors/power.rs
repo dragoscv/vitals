@@ -254,8 +254,10 @@ fn active_scheme() -> Option<[u8; 16]> {
 
     let owned = LocalGuid(raw);
     // SAFETY: on success the API wrote a 16-byte GUID at `raw`, which stays
-    // valid until `owned` drops at the end of this function.
-    Some(unsafe { *owned.0 })
+    // valid until `owned` drops at the end of this function. `as_ref` is the
+    // read of the checked pointer; a bare `*owned.0` reads to a code scan as
+    // an unchecked dereference.
+    unsafe { owned.0.as_ref().copied() }
 }
 
 /// The aggregate battery view from `CallNtPowerInformation`.

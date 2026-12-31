@@ -248,11 +248,15 @@ describe('screens made of panes', () => {
   // under a fixed title, so section headers and buttons scrolled away. At a
   // normal size the body now fits and each pane scrolls itself; only a small
   // window stacks the panes and scrolls the body.
+  // Every regex metacharacter is escaped, not only the dot: a code scan reads
+  // a partial escape as incomplete sanitisation, and none of the selectors
+  // below needs a character to act as a pattern.
+  const escapeSelector = (selector: string): string =>
+    selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const rule = (css: string, selector: string): string =>
     // Anchored to the start of a line, so `.pane-scroll` does not match the
     // descendant rule `.pane-stack > .pane .pane-scroll`.
-    new RegExp(`(?:^|\\n)\\s*${selector.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ??
-    '';
+    new RegExp(`(?:^|\\n)\\s*${escapeSelector(selector)}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
   it('sizes every card to its content and scrolls the body, not the card', async () => {
     // S16-17: sharing the height between cards made each growing card a
