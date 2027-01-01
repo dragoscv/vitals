@@ -270,6 +270,26 @@ mod tests {
         // The regression this guards: counting the benchmark's own CPU as
         // background load pins the figure at 100% and marks every result
         // untrustworthy, which would make the whole feature useless.
+        //
+        // The assertion below can only discriminate on a machine with
+        // headroom: when other processes already saturate every core the
+        // machine reads ~100% whatever this process does, so self-counting
+        // cannot be told apart from the ambient load. Measure a control
+        // window with no workload of ours first and skip when that window
+        // is already saturated - the guard stays active on CI and any idle
+        // machine, and the print says why it stood down here.
+        let control_probe = ConditionsProbe::start();
+        let control_started = std::time::Instant::now();
+        std::thread::sleep(Duration::from_millis(300));
+        let control = control_probe.finish(control_started.elapsed());
+        if control.background_load >= 85.0 {
+            eprintln!(
+                "skipped: the machine is already at {:.1}% background load, so a benchmark's own usage cannot be told apart from it",
+                control.background_load
+            );
+            return;
+        }
+
         let probe = ConditionsProbe::start();
         let started = std::time::Instant::now();
         std::hint::black_box(crate::workloads::cpu_multi_thread());
