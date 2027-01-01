@@ -26,8 +26,8 @@ vitals-win = { workspace = true }
 # Already in the tree through tauri-plugin-notification, so no new download:
 # the toast XML, the WinRT notifier and the Activated handler that carries a
 # button's argument back into this process.
-tauri-winrt-notification = "0.8.1"
-windows-sys = { version = "0.61.2", features = [
+tauri-winrt-notification = "0.9.0"
+windows-sys = { version = "0.101.0", features = [
         "Win32_Foundation",
         "Win32_Security",
         "Win32_System_Threading",
