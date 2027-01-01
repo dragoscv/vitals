@@ -319,9 +319,18 @@ $checks = @(
     @{ Name = 'deps: licences + sources'; Script = 'if (-not (Get-Command cargo-deny -ErrorAction SilentlyContinue)) { Write-Host "cargo-deny missing: cargo binstall cargo-deny"; exit 1 }; cargo deny --all-features check licenses bans sources' }
 )
 
+# `tests/overhead.rs` asserts its timing budget in debug too, and that rerun of
+# the same measurement is the spelling that fails on a saturated workstation by
+# design (127.5 ms against the 120 ms debug budget at 100% system-busy,
+# 2026-11-20; again 2027-01-01 with the agent fleet on the machine) - the very
+# reason scripts/land-gate.ps1 skips the release one. -SkipPerf is that
+# decision, so the debug spelling stands down with it; the binary's two
+# functional tests still run, and CI's hosted runner keeps both budgets
+# (ci.yml runs `cargo test --workspace` unfiltered).
+$rustTests = if ($SkipPerf) { 'cargo test --workspace -- --skip stays_within_budget' } else { 'cargo test --workspace' }
 $rust = @(
     @{ Name = 'rust: clippy'; Script = 'cargo clippy --workspace --all-targets -- -D warnings' }
-    @{ Name = 'rust: tests'; Script = 'cargo test --workspace' }
+    @{ Name = 'rust: tests'; Script = $rustTests }
     @{ Name = 'bindings: no drift'; Script = 'cargo test -p vitals-core --features ts --quiet | Out-Null; if ($LASTEXITCODE -eq 0) { git diff --exit-code -- packages/protocol/src/generated }' }
 )
 if (-not $SkipPerf) {
